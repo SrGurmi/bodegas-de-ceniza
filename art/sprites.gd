@@ -86,6 +86,85 @@ const HEART_EMPTY: PackedStringArray = [
 ]
 
 # ----------------------------------------------------------------------------
+# Recogibles.
+# ----------------------------------------------------------------------------
+const PICKUPS: Dictionary = {
+	"coin": [
+		".kkk.",
+		"kyYyk",
+		"kyyyk",
+		"kYwyk",
+		"kyYyk",
+		".kkk.",
+	],
+	"coin_big": [
+		"..kkk..",
+		".kyyyk.",
+		"kyYwYyk",
+		"kyyyyyk",
+		"kyYyYyk",
+		".kyyyk.",
+		"..kkk..",
+	],
+	"bomb": [
+		"....kk.",
+		"...kok.",
+		"..kkk..",
+		".kMMMk.",
+		"kMmMMMk",
+		"kMMMMMk",
+		".kMMMk.",
+		"..kkk..",
+	],
+	"key": [
+		".kkk.",
+		"kyyyk",
+		"kykyk",
+		".kyk.",
+		"..ky.",
+		"..kyk",
+		"..ky.",
+		"..kyk",
+	],
+	"chest": [
+		".kkkkkkkk.",
+		"koooooook.",
+		"kOOOOOOOOk",
+		"kooooyoook",
+		"kooooyoook",
+		"kOOOOOOOOk",
+		".kkkkkkkk.",
+	],
+	"chest_locked": [
+		".kkkkkkkk.",
+		"kmmmmmmmmk",
+		"kMMMMMMMMk",
+		"kmmmkykmmk",
+		"kmmmkkkmmk",
+		"kMMMMMMMMk",
+		".kkkkkkkk.",
+	],
+	"chest_open": [
+		"kkkkkkkkkk",
+		"kOOOOOOOOk",
+		"kkkkkkkkkk",
+		"kooooooook",
+		"kOOOOOOOOk",
+		".kkkkkkkk.",
+	],
+	"bomb_lit": [
+		"....kk.",
+		"...krk.",
+		"..kkk..",
+		".kMMMk.",
+		"kMmMMMk",
+		"kMMMMMk",
+		".kMMMk.",
+		"..kkk..",
+	],
+}
+
+# ----------------------------------------------------------------------------
 # Enemigos. Clave = sprite_id de EnemyData.
 # ----------------------------------------------------------------------------
 const ENEMIES: Dictionary = {

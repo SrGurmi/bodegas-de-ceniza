@@ -19,6 +19,11 @@ func _ready() -> void:
 	_builders[&"heart_full"] = func() -> Texture2D: return PixelArt.from_stencil(Sprites.HEART_FULL, Sprites.PAL)
 	_builders[&"heart_half"] = func() -> Texture2D: return PixelArt.from_stencil(Sprites.HEART_HALF, Sprites.PAL)
 	_builders[&"heart_empty"] = func() -> Texture2D: return PixelArt.from_stencil(Sprites.HEART_EMPTY, Sprites.PAL)
+	_builders[&"explosion"] = func() -> Texture2D: return PixelArt.circle(18, Color(1.0, 0.85, 0.5, 0.85), Color(1.0, 0.4, 0.2, 0.9))
+	for key: String in Sprites.PICKUPS.keys():
+		var rows: PackedStringArray = PackedStringArray(Sprites.PICKUPS[key])
+		_builders[StringName("pickup_" + key)] = func() -> Texture2D:
+			return PixelArt.from_stencil(rows, Sprites.PAL)
 	for key: String in Sprites.ENEMIES.keys():
 		var rows: PackedStringArray = PackedStringArray(Sprites.ENEMIES[key])
 		_builders[StringName("enemy_" + key)] = func() -> Texture2D:

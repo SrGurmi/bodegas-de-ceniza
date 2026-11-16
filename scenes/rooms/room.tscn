@@ -17,5 +17,11 @@ y_sort_enabled = true
 
 [node name="Hazards" type="Node2D" parent="."]
 
+[node name="Pickups" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Bombs" type="Node2D" parent="."]
+y_sort_enabled = true
+
 [node name="Enemies" type="Node2D" parent="."]
 y_sort_enabled = true

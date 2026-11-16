@@ -30,6 +30,8 @@ signal explosion_at(position: Vector2, radius: float)
 signal item_collected(item: Resource)
 signal item_pedestal_shown(item: Resource)
 signal pickup_collected(kind: StringName, amount: int)
+signal bomb_requested(position: Vector2)
+signal secret_revealed
 
 # Partida
 signal run_started(seed_value: int)

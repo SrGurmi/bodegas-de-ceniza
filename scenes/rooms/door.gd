@@ -4,6 +4,7 @@ extends Node2D
 ## Estados: abierta, cerrada (enemigos), con llave, oculta (secreta sin revelar).
 
 signal entered(direction: Vector2i)
+signal unlock_requested(direction: Vector2i)
 
 enum DoorState { OPEN, CLOSED, LOCKED, HIDDEN }
 
@@ -61,8 +62,12 @@ func _refresh() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if state == DoorState.OPEN and body is Player:
+	if not body is Player:
+		return
+	if state == DoorState.OPEN:
 		entered.emit(direction)
+	elif state == DoorState.LOCKED:
+		unlock_requested.emit(direction)
 
 
 static func accent_for(kind: FloorLayout.RoomKind) -> Color:

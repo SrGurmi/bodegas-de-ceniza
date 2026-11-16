@@ -14,6 +14,7 @@ func _ready() -> void:
 	Events.floor_generated.connect(_on_floor)
 	Events.room_entered.connect(_on_room_entered)
 	Events.room_cleared.connect(func(_c: Vector2i) -> void: queue_redraw())
+	Events.secret_revealed.connect(queue_redraw)
 
 
 func _on_floor(layout: FloorLayout) -> void:

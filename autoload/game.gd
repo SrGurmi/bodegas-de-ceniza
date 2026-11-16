@@ -22,6 +22,55 @@ var rng_enemies: RandomNumberGenerator = RandomNumberGenerator.new()
 var stats: PlayerStats = PlayerStats.new()
 var collected_item_ids: Array[StringName] = []
 
+# Inventario de consumibles.
+const START_BOMBS: int = 1
+var coins: int = 0
+var bombs: int = START_BOMBS
+var keys: int = 0
+
+
+func add_coins(n: int) -> void:
+	coins = clampi(coins + n, 0, 99)
+	_emit_inventory()
+
+
+func add_bombs(n: int) -> void:
+	bombs = clampi(bombs + n, 0, 99)
+	_emit_inventory()
+
+
+func add_keys(n: int) -> void:
+	keys = clampi(keys + n, 0, 99)
+	_emit_inventory()
+
+
+func spend_coins(n: int) -> bool:
+	if coins < n:
+		return false
+	coins -= n
+	_emit_inventory()
+	return true
+
+
+func use_key() -> bool:
+	if keys <= 0:
+		return false
+	keys -= 1
+	_emit_inventory()
+	return true
+
+
+func use_bomb() -> bool:
+	if bombs <= 0:
+		return false
+	bombs -= 1
+	_emit_inventory()
+	return true
+
+
+func _emit_inventory() -> void:
+	Events.player_inventory_changed.emit(coins, bombs, keys)
+
 
 func _process(delta: float) -> void:
 	if run_active and not get_tree().paused:
@@ -37,8 +86,12 @@ func new_run(requested_seed: int = 0) -> void:
 	collected_item_ids.clear()
 	stats = PlayerStats.new()
 	stats.recalculate([])
+	coins = 0
+	bombs = START_BOMBS
+	keys = 0
 	_seed_rngs()
 	Events.run_started.emit(seed_value)
+	_emit_inventory()
 
 
 func end_run(victory: bool) -> void:

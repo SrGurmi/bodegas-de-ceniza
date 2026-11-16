@@ -61,28 +61,57 @@ func _build_room(cell: Vector2i) -> Room:
 	var info: FloorLayout.RoomInfo = layout.get_room(cell)
 	var room: Room = ROOM_SCENE.instantiate()
 	room.cell = cell
+	room.kind = info.kind
 	room.position = room_world_origin(cell)
 	_world.add_child(room)
 	Game.reseed_for_room(cell)
 	room.build(ContentDB.template_scene(info.template_id), Game.rng_floor, Game.floor_number)
 	room.is_cleared = info.cleared
+	room.restore_state(info.state)
+	room.stock(Game.rng_loot)
 	for n: Vector2i in info.neighbors:
 		var ninfo: FloorLayout.RoomInfo = layout.get_room(n)
 		var dir: Vector2i = n - cell
-		var state: Door.DoorState = Door.DoorState.OPEN
-		var hidden: bool = (ninfo.kind == FloorLayout.RoomKind.SECRET or info.kind == FloorLayout.RoomKind.SECRET) \
-			and not layout.secret_revealed
-		if hidden:
-			state = Door.DoorState.HIDDEN
-		room.add_door(dir, ninfo.kind, state)
+		room.add_door(dir, ninfo.kind, _door_state_for(info, ninfo))
 	room.door_entered.connect(_on_door_entered)
+	room.door_unlock_requested.connect(_on_unlock_requested)
+	room.secret_door_found.connect(_on_secret_door_found)
 	room.cleared.connect(func() -> void: _on_room_cleared(cell))
 	return room
+
+
+## Estado inicial de la puerta entre dos salas: oculta (secreta sin revelar), con llave
+## (tienda siempre; tesoro a partir de la planta 2) o abierta.
+func _door_state_for(from: FloorLayout.RoomInfo, to: FloorLayout.RoomInfo) -> Door.DoorState:
+	var secret: bool = from.kind == FloorLayout.RoomKind.SECRET or to.kind == FloorLayout.RoomKind.SECRET
+	if secret and not layout.secret_revealed:
+		return Door.DoorState.HIDDEN
+	if layout.is_edge_open(from.cell, to.cell):
+		return Door.DoorState.OPEN
+	var needs_key: bool = to.kind == FloorLayout.RoomKind.SHOP \
+		or (to.kind == FloorLayout.RoomKind.TREASURE and Game.floor_number >= 2)
+	return Door.DoorState.LOCKED if needs_key else Door.DoorState.OPEN
+
+
+func _on_unlock_requested(dir: Vector2i) -> void:
+	if not Game.use_key():
+		return
+	layout.open_edge(current_cell, current_cell + dir)
+	current.unlock_door(dir)
+	Audio.play(&"door", -8.0, 1.6)
+
+
+func _on_secret_door_found(dir: Vector2i) -> void:
+	layout.secret_revealed = true
+	current.reveal_door(dir)
+	Events.secret_revealed.emit()
 
 
 func _enter_room(cell: Vector2i, from_dir: Vector2i) -> void:
 	var info: FloorLayout.RoomInfo = layout.get_room(cell)
 	var previous: Room = current
+	if previous != null:
+		layout.get_room(previous.cell).state = previous.capture_state()
 	var room: Room = _build_room(cell)
 	current = room
 	current_cell = cell
@@ -143,6 +172,7 @@ func debug_skip_room() -> void:
 	if target == current_cell:
 		return
 	var old: Room = current
+	layout.get_room(old.cell).state = old.capture_state()
 	old.queue_free()
 	current = null
 	_enter_room(target, Vector2i.ZERO)

@@ -22,6 +22,22 @@ var start_cell: Vector2i = Vector2i.ZERO
 var boss_cell: Vector2i = Vector2i.ZERO
 var secret_cell: Vector2i = Vector2i(999, 999)
 var secret_revealed: bool = false
+## Puertas con llave ya abiertas, por pareja de celdas.
+var open_edges: Dictionary = {}
+
+
+static func edge_key(a: Vector2i, b: Vector2i) -> String:
+	var lo: Vector2i = a if (a.x < b.x or (a.x == b.x and a.y < b.y)) else b
+	var hi: Vector2i = b if lo == a else a
+	return "%d,%d|%d,%d" % [lo.x, lo.y, hi.x, hi.y]
+
+
+func open_edge(a: Vector2i, b: Vector2i) -> void:
+	open_edges[edge_key(a, b)] = true
+
+
+func is_edge_open(a: Vector2i, b: Vector2i) -> bool:
+	return open_edges.has(edge_key(a, b))
 
 
 func has_room(cell: Vector2i) -> bool:

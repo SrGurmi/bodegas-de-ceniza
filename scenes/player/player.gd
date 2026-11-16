@@ -36,6 +36,8 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 	_shoot(delta)
 	_animate(delta)
+	if Input.is_action_just_pressed("bomb") and Game.use_bomb():
+		Events.bomb_requested.emit(global_position)
 
 
 func _move(delta: float) -> void:
