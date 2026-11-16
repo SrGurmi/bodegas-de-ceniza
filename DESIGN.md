@@ -69,10 +69,23 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
 - `PlayerStats` (Resource) guarda bases como constantes y recalcula los finales desde la lista de
   objetos (`recalculate(items)`). Vida en medios corazones.
 
+### Plantas
+- `game/floor_generator.gd` (puro): árbol de 10-15 salas ramificado desde el inicio; solo se acepta
+  una celda con exactamente un vecino, así no hay bucles. Jefe = callejón más lejano; tesoro y
+  tienda = callejones cercanos; desafío opcional. La secreta va en la celda vacía con más vecinos
+  (nunca junto al jefe) y no cuenta como atajo para las distancias.
+- Solo hay una `Room` instanciada; `FloorLayout.RoomInfo` guarda lo persistente (visitada, limpia,
+  estado). Las salas se colocan en coordenadas de mundo `celda × 480×224` y la cámara se desliza
+  con `Tween` entre ellas.
+- `Game.reseed_for_room(cell)` resiembra `rng_loot` y `rng_enemies` con `hash([semilla, sal,
+  planta, celda])`: el contenido de una sala no depende del orden de visita.
+- Depuración (F1 en builds de debug): G invencible, K limpiar sala, N saltar a la siguiente sala
+  no visitada, I darse objeto. `BDC_SEED=123 godot` fija la semilla.
+
 ## Hitos
 1. ✅ Proyecto base, Input Map, capas, jugador que se mueve y dispara, colisiones con muros y rocas.
-2. Enemigos básicos, vida, daño y game over.
-3. Generación de plantas, puertas, minimapa y transiciones.
+2. ✅ Enemigos básicos, vida, daño y game over.
+3. ✅ Generación de plantas, puertas, minimapa y transiciones.
 4. Recogibles, bombas, llaves, cofres, tienda y sala secreta.
 5. Sistema de objetos y sinergias.
 6. Jefes y progresión entre plantas.

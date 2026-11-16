@@ -17,6 +17,29 @@ const ENEMIES: Array[EnemyData] = [
 ]
 
 
+const TEMPLATE_DIR: String = "res://content/room_templates/"
+
+
+## Identificadores de plantilla por tipo con dificultad <= `max_difficulty` (0 = cualquiera).
+## Para salas normales prefiere la dificultad exacta y cae a menores si no hay.
+static func template_ids(kind: StringName, difficulty: int) -> Array[String]:
+	var exact: Array[String] = []
+	var lower: Array[String] = []
+	for layout: Dictionary in RoomLayouts.LAYOUTS:
+		if StringName(layout["kind"]) != kind:
+			continue
+		var d: int = int(layout["difficulty"])
+		if d == difficulty or kind != &"normal":
+			exact.append(layout["id"])
+		elif d < difficulty:
+			lower.append(layout["id"])
+	return exact if not exact.is_empty() else lower
+
+
+static func template_scene(id: String) -> PackedScene:
+	return load(TEMPLATE_DIR + id + ".tscn")
+
+
 static func enemy(id: StringName) -> EnemyData:
 	for e: EnemyData in ENEMIES:
 		if e.id == id:

@@ -27,6 +27,14 @@ func _ready() -> void:
 			return PixelArt.silhouette(PixelArt.image_from_stencil(rows, Sprites.PAL), Color.WHITE)
 
 
+## Textura de puerta con color de acento (por tipo de sala), abierta o cerrada. Con caché.
+func door_texture(accent: Color, closed: bool) -> Texture2D:
+	var key: StringName = StringName("door_%s_%s" % [accent.to_html(false), "c" if closed else "o"])
+	if not _cache.has(key):
+		_cache[key] = ImageTexture.create_from_image(Sprites.door_frame(accent, closed))
+	return _cache[key]
+
+
 func tex(id: StringName) -> Texture2D:
 	if _cache.has(id):
 		return _cache[id]

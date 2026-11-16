@@ -19,6 +19,13 @@ func _ready() -> void:
 	_build_sounds()
 
 
+func _exit_tree() -> void:
+	# Parar las reproducciones en curso evita instancias huérfanas al cerrar.
+	for p: AudioStreamPlayer in _players:
+		p.stop()
+		p.stream = null
+
+
 func play(sound_name: StringName, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
 	if not _streams.has(sound_name):
 		return

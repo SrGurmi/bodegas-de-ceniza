@@ -52,6 +52,13 @@ func _seed_rngs() -> void:
 	rng_enemies.seed = hash([seed_value, RNG_SALT_ENEMIES, floor_number])
 
 
+## Resiembra los generadores de botín y enemigos para una sala concreta: así el contenido
+## de cada sala no depende del orden en que se visiten.
+func reseed_for_room(cell: Vector2i) -> void:
+	rng_loot.seed = hash([seed_value, RNG_SALT_LOOT, floor_number, cell])
+	rng_enemies.seed = hash([seed_value, RNG_SALT_ENEMIES, floor_number, cell])
+
+
 func next_floor() -> void:
 	floor_number += 1
 	_seed_rngs()

@@ -3,18 +3,18 @@
 [ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_ypp71"]
 [ext_resource type="TileSet" path="res://art/tileset.tres" id="2_rbabw"]
 
-[node name="RoomTemplate" type="Node2D" unique_id=387038022]
+[node name="RoomTemplate" type="Node2D" unique_id=612828624]
 script = ExtResource("1_ypp71")
 template_id = "boss_01"
 kind = &"boss"
 difficulty = 0
 
-[node name="Tiles" type="TileMapLayer" parent="." unique_id=406807424]
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=224784524]
 tile_set = ExtResource("2_rbabw")
 
-[node name="Spawns" type="Node2D" parent="." unique_id=1128720282]
+[node name="Spawns" type="Node2D" parent="." unique_id=768431609]
 
-[node name="Boss_1" type="Marker2D" parent="Spawns" unique_id=95478627]
+[node name="Boss_1" type="Marker2D" parent="Spawns" unique_id=1655356299]
 position = Vector2(216, 88)
 metadata/role = &"boss"
 metadata/tier = 1

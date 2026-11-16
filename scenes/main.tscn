@@ -1,10 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/projectiles/projectile_pool.gd" id="2"]
 [ext_resource type="Script" path="res://scenes/game_camera.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/game_over.tscn" id="5"]
+[ext_resource type="Script" path="res://scenes/floor_manager.gd" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="7"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -24,8 +26,13 @@ player_shots = false
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("3")
 
+[node name="FloorManager" type="Node" parent="."]
+script = ExtResource("6")
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="HUD" parent="UI" instance=ExtResource("4")]
+
+[node name="Minimap" parent="UI" instance=ExtResource("7")]
 
 [node name="GameOver" parent="UI" instance=ExtResource("5")]

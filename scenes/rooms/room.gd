@@ -1,23 +1,28 @@
 class_name Room
 extends Node2D
-## Sala activa: suelo, muros, plantilla instanciada, enemigos y peligros.
-## Las puertas y recompensas llegan en los hitos 3-4.
+## Sala activa: suelo, muros, puertas, plantilla instanciada, enemigos y peligros.
+## Solo existe una sala instanciada a la vez; el estado persistente vive en FloorLayout.RoomInfo.
 
 signal cleared
+signal door_entered(direction: Vector2i)
 
 const TILESET_PATH: String = "res://art/tileset.tres"
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
+const DOOR_SCENE: PackedScene = preload("res://scenes/rooms/door.tscn")
 
 var template: RoomTemplate
 var cell: Vector2i = Vector2i.ZERO
 var is_cleared: bool = false
 var floor_number: int = 1
+var doors: Dictionary = {}  # Vector2i -> Door
+var _had_enemies: bool = false
 
 @onready var floor_layer: TileMapLayer = $Floor
 @onready var wall_layer: TileMapLayer = $Walls
 @onready var contents: Node2D = $Contents
 @onready var enemies: Node2D = $Enemies
 @onready var hazards: Node2D = $Hazards
+@onready var door_container: Node2D = $Doors
 
 
 func _ready() -> void:
@@ -39,6 +44,65 @@ func build(template_scene: PackedScene, rng: RandomNumberGenerator, floor_num: i
 	_place_hazards()
 
 
+# ---------------------------------------------------------------- puertas
+
+## Celdas de muro que ocupa la puerta en la dirección dada (2 tiles).
+static func door_cells(dir: Vector2i) -> Array[Vector2i]:
+	var cx: int = Tiles.ROOM_W / 2
+	var cy: int = Tiles.ROOM_H / 2
+	match dir:
+		Vector2i.UP: return [Vector2i(cx - 1, 0), Vector2i(cx, 0)]
+		Vector2i.DOWN: return [Vector2i(cx - 1, Tiles.ROOM_H - 1), Vector2i(cx, Tiles.ROOM_H - 1)]
+		Vector2i.LEFT: return [Vector2i(0, cy - 1), Vector2i(0, cy)]
+		Vector2i.RIGHT: return [Vector2i(Tiles.ROOM_W - 1, cy - 1), Vector2i(Tiles.ROOM_W - 1, cy)]
+	return []
+
+
+## Posición local del centro de la puerta.
+static func door_position(dir: Vector2i) -> Vector2:
+	var half: Vector2 = Vector2(Tiles.ROOM_PX) * 0.5
+	var d: Vector2 = Vector2(dir)
+	return half + d * (half - Vector2(Tiles.SIZE, Tiles.SIZE) * 0.5)
+
+
+func add_door(dir: Vector2i, target_kind: FloorLayout.RoomKind, state: Door.DoorState) -> Door:
+	var door: Door = DOOR_SCENE.instantiate()
+	door.setup(dir, target_kind, state)
+	door.position = door_position(dir)
+	door_container.add_child(door)
+	door.entered.connect(func(d: Vector2i) -> void: door_entered.emit(d))
+	doors[dir] = door
+	if state != Door.DoorState.HIDDEN:
+		_carve_door(dir)
+	return door
+
+
+func _carve_door(dir: Vector2i) -> void:
+	for c: Vector2i in door_cells(dir):
+		wall_layer.erase_cell(c)
+		floor_layer.set_cell(c, Tiles.SOURCE_ID, Tiles.DOOR_SLOT)
+
+
+## Revela una puerta oculta (sala secreta).
+func reveal_door(dir: Vector2i) -> void:
+	if not doors.has(dir):
+		return
+	var door: Door = doors[dir]
+	if door.state != Door.DoorState.HIDDEN:
+		return
+	_carve_door(dir)
+	door.set_state(Door.DoorState.CLOSED if alive_enemies() > 0 else Door.DoorState.OPEN)
+
+
+func set_doors_closed(closed: bool) -> void:
+	for door: Door in doors.values():
+		if door.state == Door.DoorState.HIDDEN or door.state == Door.DoorState.LOCKED:
+			continue
+		door.set_state(Door.DoorState.CLOSED if closed else Door.DoorState.OPEN)
+
+
+# ---------------------------------------------------------------- enemigos
+
 ## Instancia los enemigos de los marcadores. Usa `rng` (rng_enemies) para elegir especie.
 func spawn_enemies(rng: RandomNumberGenerator) -> void:
 	if is_cleared or template == null:
@@ -50,15 +114,17 @@ func spawn_enemies(rng: RandomNumberGenerator) -> void:
 			continue
 		var data: EnemyData = options[rng.randi_range(0, options.size() - 1)]
 		spawn_enemy(data, template.to_global(m.position), rng.randi())
-	if enemies.get_child_count() == 0:
+	_had_enemies = enemies.get_child_count() > 0
+	if not _had_enemies:
 		_mark_cleared()
 
 
 func spawn_enemy(data: EnemyData, world_pos: Vector2, rng_seed: int) -> Enemy:
 	var e: Enemy = ENEMY_SCENE.instantiate()
 	e.setup(data, floor_number, rng_seed)
-	e.global_position = world_pos
+	# Primero al árbol: global_position fuera del árbol se guarda como posición local.
 	enemies.add_child(e)
+	e.global_position = world_pos
 	return e
 
 
@@ -95,9 +161,14 @@ func _check_cleared() -> void:
 
 func _mark_cleared() -> void:
 	is_cleared = true
+	set_doors_closed(false)
+	if _had_enemies:
+		Audio.play(&"door", -12.0, 1.3)
 	cleared.emit()
 	Events.room_cleared.emit(cell)
 
+
+# ---------------------------------------------------------------- escenario
 
 func _paint_floor(rng: RandomNumberGenerator) -> void:
 	for y: int in Tiles.ROOM_H:
@@ -143,4 +214,4 @@ func clear_template_cell(inner_cell: Vector2i) -> void:
 
 
 func template_cell_at(world_pos: Vector2) -> Vector2i:
-	return Tiles.world_to_cell(world_pos - Vector2(Tiles.INNER_ORIGIN))
+	return Tiles.world_to_cell(to_local(world_pos) - Vector2(Tiles.INNER_ORIGIN))
