@@ -19,6 +19,7 @@ signal floor_changed(floor_number: int)
 
 # Combate
 signal enemy_died(enemy: Node2D, position: Vector2)
+signal enemy_spawn_requested(data: EnemyData, position: Vector2, summoner: Node2D)
 signal boss_spawned(boss_name: String, max_hp: float)
 signal boss_health_changed(current: float, max_hp: float)
 signal boss_defeated

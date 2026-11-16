@@ -68,6 +68,16 @@ static func shade(c: Color, amount: float) -> Color:
 	return c.lerp(Color.BLACK, -amount)
 
 
+## Silueta: todos los píxeles opacos pasan a `color` (destello al recibir daño).
+static func silhouette(src: Image, color: Color) -> ImageTexture:
+	var img: Image = Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGBA8)
+	for y: int in src.get_height():
+		for x: int in src.get_width():
+			if src.get_pixel(x, y).a > 0.5:
+				img.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(img)
+
+
 ## Pega `src` sobre `dst` en la posición dada, respetando el alfa.
 static func blit(dst: Image, src: Image, pos: Vector2i) -> void:
 	dst.blend_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), pos)

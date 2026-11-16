@@ -16,12 +16,14 @@ func _initialize() -> void:
 		_out_dir = args[0]
 	if args.size() >= 2:
 		for entry: String in args[1].split(","):
-			var parts: PackedStringArray = entry.split(":")
-			_script.append({"frame": int(parts[0]), "action": parts[1]})
+			var sep: int = entry.find(":")
+			_script.append({"frame": int(entry.substr(0, sep)), "action": entry.substr(sep + 1)})
 	else:
 		_script = [{"frame": 20, "action": "shot"}, {"frame": 25, "action": "quit"}]
 	var main: PackedScene = load("res://scenes/main.tscn")
-	root.add_child(main.instantiate())
+	var inst: Node = main.instantiate()
+	root.add_child(inst)
+	current_scene = inst
 
 
 func _process(_delta: float) -> bool:

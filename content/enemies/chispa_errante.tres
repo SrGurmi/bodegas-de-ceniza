@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chispa_errante"
+display_name = "Chispa errante"
+behavior = 7
+sprite_id = &"chispa"
+max_hp = 6.0
+speed = 90.0
+contact_damage = 1
+flying = true
+tier = 1
+radius = 3.5
+attack_interval = 3.0

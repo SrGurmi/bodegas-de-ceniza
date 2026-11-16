@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mercurio_pequeno"
+display_name = "Gota de mercurio"
+behavior = 0
+sprite_id = &"mercurio_small"
+max_hp = 4.0
+speed = 70.0
+contact_damage = 1
+tier = 0
+radius = 3.0

@@ -58,6 +58,144 @@ const SHOT: PackedStringArray = [
 ]
 
 # ----------------------------------------------------------------------------
+# Interfaz: corazones (7x6).
+# ----------------------------------------------------------------------------
+const HEART_FULL: PackedStringArray = [
+	".kk.kk.",
+	"krrkrrk",
+	"krwrrrk",
+	".krrrk.",
+	"..krk..",
+	"...k...",
+]
+const HEART_HALF: PackedStringArray = [
+	".kk.kk.",
+	"krrkMMk",
+	"krwkMMk",
+	".krkMk.",
+	"..krk..",
+	"...k...",
+]
+const HEART_EMPTY: PackedStringArray = [
+	".kk.kk.",
+	"kMMkMMk",
+	"kMMMMMk",
+	".kMMMk.",
+	"..kMk..",
+	"...k...",
+]
+
+# ----------------------------------------------------------------------------
+# Enemigos. Clave = sprite_id de EnemyData.
+# ----------------------------------------------------------------------------
+const ENEMIES: Dictionary = {
+	"limo": [
+		"...kkkk...",
+		"..kPppPk..",
+		".kppppppk.",
+		"kpwkppkwpk",
+		"kpkkppkkpk",
+		"kppppppppk",
+		".kPpppPPk.",
+		"..kkkkkk..",
+	],
+	"rata": [
+		"........kk",
+		".kk....kMk",
+		"kmMk..kMk.",
+		"kmmmkkmk..",
+		"kmrmmmmk..",
+		".kmmmmmk..",
+		"..kkkkk...",
+	],
+	"retorta": [
+		"...kk.....",
+		"..kckk....",
+		"..kck.....",
+		".kcccckk..",
+		"kcccccrck.",
+		"kccrrrrck.",
+		"kcrrrrrck.",
+		".krrrrrk..",
+		"..kkkkk...",
+	],
+	"carnero": [
+		".kk....kk.",
+		"koOk..kOok",
+		"kOOnnnnOOk",
+		".knnnnnnk.",
+		".knwnnwnk.",
+		".knnnnnnk.",
+		".knnkknnk.",
+		"..kk..kk..",
+	],
+	"sapo": [
+		"...kk..kk.",
+		"..kwkkkwk.",
+		".kGgggggGk",
+		"kggggggggk",
+		"kGggggggGk",
+		".kGGggGGk.",
+		"kkk.kk.kkk",
+	],
+	"mercurio": [
+		"...kkkk...",
+		"..kmwmmk..",
+		".kmwmmmmk.",
+		"kmmmmmmmMk",
+		"kmmmmmmMMk",
+		"kMmmmMMMMk",
+		".kMMMMMMk.",
+		"..kkkkkk..",
+	],
+	"mercurio_small": [
+		".kkk.",
+		"kmwmk",
+		"kmmMk",
+		"kMMMk",
+		".kkk.",
+	],
+	"alambique": [
+		"...kkk....",
+		"..kcckk...",
+		"..kccck...",
+		".kccccck..",
+		"kcpppppck.",
+		"kppppppck.",
+		"kPpppppPk.",
+		".kOoooOk..",
+		"..kkkkk...",
+	],
+	"chispa": [
+		"..kyk..",
+		".kyyyk.",
+		"kyywyyk",
+		".kyyyk.",
+		"..kyk..",
+		"...k...",
+	],
+	"gusano": [
+		"..kkkk....",
+		".kmmmmk...",
+		"kmwkmwkk..",
+		"kmmmmmmmk.",
+		".kMmmmmmmk",
+		"..kkMMMMk.",
+		"....kkkk..",
+	],
+	"homunculo": [
+		"...kkkk...",
+		"..ksssk...",
+		"..kskksk..",
+		"..kssssk..",
+		".kkpppkk..",
+		"kskppppks.",
+		".kkpppkk..",
+		"..kk.kk...",
+	],
+}
+
+# ----------------------------------------------------------------------------
 # Tiles del escenario (procedurales). Posiciones en el atlas (columna, fila).
 # ----------------------------------------------------------------------------
 const ATLAS_COLUMNS: int = 4

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"alambique"
+display_name = "Alambique errante"
+behavior = 6
+sprite_id = &"alambique"
+max_hp = 14.0
+speed = 22.0
+contact_damage = 1
+tier = 2
+radius = 6.0
+shot_speed = 90.0
+attack_interval = 2.4

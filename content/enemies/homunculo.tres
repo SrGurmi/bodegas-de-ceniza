@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://content/enemies/rata_de_bodega.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"homunculo"
+display_name = "Homúnculo"
+behavior = 9
+sprite_id = &"homunculo"
+max_hp = 16.0
+speed = 40.0
+contact_damage = 1
+tier = 2
+radius = 5.0
+attack_interval = 3.5
+spawn_child = ExtResource("2")
+spawn_count = 1

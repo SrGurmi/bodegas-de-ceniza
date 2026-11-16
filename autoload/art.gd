@@ -16,6 +16,15 @@ func _ready() -> void:
 		return ImageTexture.create_from_image(Sprites.door_frame(Sprites.WALL_BASE, false))
 	_builders[&"door_closed"] = func() -> Texture2D:
 		return ImageTexture.create_from_image(Sprites.door_frame(Sprites.WALL_BASE, true))
+	_builders[&"heart_full"] = func() -> Texture2D: return PixelArt.from_stencil(Sprites.HEART_FULL, Sprites.PAL)
+	_builders[&"heart_half"] = func() -> Texture2D: return PixelArt.from_stencil(Sprites.HEART_HALF, Sprites.PAL)
+	_builders[&"heart_empty"] = func() -> Texture2D: return PixelArt.from_stencil(Sprites.HEART_EMPTY, Sprites.PAL)
+	for key: String in Sprites.ENEMIES.keys():
+		var rows: PackedStringArray = PackedStringArray(Sprites.ENEMIES[key])
+		_builders[StringName("enemy_" + key)] = func() -> Texture2D:
+			return PixelArt.from_stencil(rows, Sprites.PAL)
+		_builders[StringName("enemy_" + key + "_flash")] = func() -> Texture2D:
+			return PixelArt.silhouette(PixelArt.image_from_stencil(rows, Sprites.PAL), Color.WHITE)
 
 
 func tex(id: StringName) -> Texture2D:
