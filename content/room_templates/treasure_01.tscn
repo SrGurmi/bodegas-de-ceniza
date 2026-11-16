@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_jy5u6"]
+[ext_resource type="TileSet" path="res://art/tileset.tres" id="2_q6g1u"]
+
+[node name="RoomTemplate" type="Node2D" unique_id=1398717534]
+script = ExtResource("1_jy5u6")
+template_id = "treasure_01"
+kind = &"treasure"
+difficulty = 0
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=939021825]
+tile_map_data = PackedByteArray(0, 0, 11, 0, 3, 0, 0, 0, 0, 0, 2, 0, 0, 0, 16, 0, 3, 0, 0, 0, 0, 0, 2, 0, 0, 0, 11, 0, 8, 0, 0, 0, 1, 0, 2, 0, 0, 0, 16, 0, 8, 0, 0, 0, 0, 0, 2, 0, 0, 0)
+tile_set = ExtResource("2_q6g1u")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=516539119]
+
+[node name="Pedestal_1" type="Marker2D" parent="Spawns" unique_id=419115991]
+position = Vector2(216, 88)
+metadata/role = &"pedestal"
+metadata/tier = 1

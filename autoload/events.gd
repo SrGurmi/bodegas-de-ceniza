@@ -1,0 +1,36 @@
+extends Node
+## Bus de señales global. Los sistemas se comunican por aquí, nunca con rutas de nodos.
+
+# Jugador
+signal player_spawned(player: Node2D)
+signal player_health_changed(current_halves: int, max_halves: int)
+signal player_stats_changed(stats: PlayerStats)
+signal player_damaged(amount_halves: int)
+signal player_died
+signal player_inventory_changed(coins: int, bombs: int, keys: int)
+signal active_item_changed(item: Resource, charge: int)
+
+# Salas y plantas
+signal floor_generated(layout: FloorLayout)
+signal room_entered(cell: Vector2i)
+signal room_cleared(cell: Vector2i)
+signal room_transition_started(from_cell: Vector2i, to_cell: Vector2i)
+signal floor_changed(floor_number: int)
+
+# Combate
+signal enemy_died(enemy: Node2D, position: Vector2)
+signal boss_spawned(boss_name: String, max_hp: float)
+signal boss_health_changed(current: float, max_hp: float)
+signal boss_defeated
+signal camera_shake_requested(strength: float)
+signal explosion_at(position: Vector2, radius: float)
+
+# Objetos
+signal item_collected(item: Resource)
+signal item_pedestal_shown(item: Resource)
+signal pickup_collected(kind: StringName, amount: int)
+
+# Partida
+signal run_started(seed_value: int)
+signal run_ended(victory: bool)
+signal debug_toggled(enabled: bool)

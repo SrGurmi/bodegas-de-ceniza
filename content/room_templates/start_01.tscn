@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_ssrt1"]
+[ext_resource type="TileSet" path="res://art/tileset.tres" id="2_8152h"]
+
+[node name="RoomTemplate" type="Node2D" unique_id=1606850318]
+script = ExtResource("1_ssrt1")
+template_id = "start_01"
+kind = &"start"
+difficulty = 0
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=2106776378]
+tile_set = ExtResource("2_8152h")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=350013357]
