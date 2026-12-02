@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_uj4f7"]
+
+[resource]
+script = ExtResource("1_uj4f7")
+id = &"corazon_de_piedra"
+display_name = "Corazón de piedra"
+description = "Duro y pesado"
+pools = Array[int]([0, 1])
+hearts = 2
+heal = 4
+move_speed = -20.0
+icon_shape = &"heart"
+icon_color = Color(0.5411765, 0.5254902, 0.59607846, 1)
+icon_color2 = Color(0.36862746, 0.3529412, 0.45490196, 1)

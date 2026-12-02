@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_v5mi3"]
+
+[resource]
+script = ExtResource("1_v5mi3")
+id = &"corona_de_espinas"
+display_name = "Corona de espinas"
+description = "Duele devolverlo"
+pools = Array[int]([0, 1])
+quality = 2
+flags = Array[StringName]([&"thorns"])
+icon_shape = &"crown"
+icon_color = Color(0.43529412, 0.5411765, 0.22745098, 1)
+icon_color2 = Color(0.8509804, 0.27058825, 0.30980393, 1)

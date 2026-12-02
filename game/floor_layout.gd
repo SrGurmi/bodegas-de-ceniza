@@ -21,6 +21,9 @@ var rooms: Dictionary = {}  # Vector2i -> RoomInfo
 var start_cell: Vector2i = Vector2i.ZERO
 var boss_cell: Vector2i = Vector2i.ZERO
 var secret_cell: Vector2i = Vector2i(999, 999)
+## Mapa revelado por objetos (lupa, brújula). La sala secreta solo se marca con `secret_shown`.
+var map_revealed: bool = false
+var secret_shown: bool = false
 var secret_revealed: bool = false
 ## Puertas con llave ya abiertas, por pareja de celdas.
 var open_edges: Dictionary = {}

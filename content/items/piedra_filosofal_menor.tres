@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_xfkto"]
+
+[resource]
+script = ExtResource("1_xfkto")
+id = &"piedra_filosofal_menor"
+display_name = "Piedra filosofal menor"
+description = "Cura un corazón"
+active = true
+charge = 4
+pools = Array[int]([0, 2])
+icon_shape = &"stone"
+icon_color = Color(0.8509804, 0.27058825, 0.30980393, 1)
+icon_color2 = Color(1, 0.6039216, 0.65882355, 1)

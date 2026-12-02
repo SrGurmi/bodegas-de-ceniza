@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_42f2e"]
+
+[resource]
+script = ExtResource("1_42f2e")
+id = &"aceite_de_lampara"
+display_name = "Aceite de lámpara"
+description = "Lágrimas ardientes"
+pools = Array[int]([0, 3])
+quality = 2
+shot_effects = Array[StringName]([&"burn"])
+icon_shape = &"lamp"
+icon_color = Color(0.7607843, 0.45490196, 0.22745098, 1)
+icon_color2 = Color(1, 0.6901961, 0.22745098, 1)
+tear_color = Color(1, 0.5411765, 0.22745098, 1)

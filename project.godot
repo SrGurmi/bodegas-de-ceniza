@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Bodegas de Ceniza"
 config/description="Roguelike twin-stick de mazmorras: un aprendiz de alquimista desciende por las bodegas de una torre encantada."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/ui/title_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -22,6 +22,9 @@ Events="*res://autoload/events.gd"
 Game="*res://autoload/game.gd"
 Audio="*res://autoload/audio.gd"
 Art="*res://autoload/art.gd"
+Fx="*res://autoload/fx.gd"
+Settings="*res://autoload/settings.gd"
+Music="*res://autoload/music.gd"
 
 [debug]
 
@@ -29,16 +32,23 @@ gdscript/warnings/untyped_declaration=1
 
 [display]
 
-window/size/viewport_width=480
-window/size/viewport_height=270
-window/size/window_width_override=1440
-window/size/window_height_override=810
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
 
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[gui]
+
+theme/default_font_antialiasing=0
+theme/default_font_hinting=0
+theme/default_font_subpixel_positioning=0
+theme/custom="res://ui/theme.tres"
 
 [input]
 
@@ -132,7 +142,6 @@ debug_toggle={
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194332,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
-
 debug_god={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":71,"key_label":0,"unicode":103,"location":0,"echo":false,"script":null)
@@ -176,3 +185,5 @@ debug_give_item={
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+2d/snap/snap_2d_transforms_to_pixel=true

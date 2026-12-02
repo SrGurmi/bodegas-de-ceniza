@@ -18,6 +18,53 @@ const ENEMIES: Array[EnemyData] = [
 
 
 const TEMPLATE_DIR: String = "res://content/room_templates/"
+const ITEM_DIR: String = "res://content/items/"
+
+static var _items: Array[ItemData] = []
+
+
+## Todos los objetos del catálogo (cargados una vez, en el orden de ItemTable).
+static func items() -> Array[ItemData]:
+	if _items.is_empty():
+		for entry: Dictionary in ItemTable.ITEMS:
+			var item: ItemData = load(ITEM_DIR + String(entry["id"]) + ".tres") as ItemData
+			if item != null:
+				_items.append(item)
+	return _items
+
+
+static func item(id: StringName) -> ItemData:
+	for it: ItemData in items():
+		if it.id == id:
+			return it
+	return null
+
+
+## Objeto aleatorio del grupo `pool`, sin repetir los de `exclude` (ids). La calidad alta
+## pesa menos. Si el grupo se agota, cae al tesoro y luego a cualquiera.
+static func random_item(pool: ItemData.Pool, rng: RandomNumberGenerator, exclude: Array) -> ItemData:
+	for attempt_pool: int in [pool, ItemData.Pool.TREASURE, -1]:
+		var options: Array[ItemData] = []
+		var weights: Array[float] = []
+		var total: float = 0.0
+		for it: ItemData in items():
+			if exclude.has(it.id):
+				continue
+			if attempt_pool >= 0 and not it.pools.has(attempt_pool):
+				continue
+			var w: float = [1.0, 1.0, 0.8, 0.55, 0.35][clampi(it.quality, 0, 4)]
+			options.append(it)
+			weights.append(w)
+			total += w
+		if options.is_empty():
+			continue
+		var roll: float = rng.randf() * total
+		for i: int in options.size():
+			roll -= weights[i]
+			if roll <= 0.0:
+				return options[i]
+		return options[-1]
+	return null
 
 
 ## Identificadores de plantilla por tipo con dificultad <= `max_difficulty` (0 = cualquiera).

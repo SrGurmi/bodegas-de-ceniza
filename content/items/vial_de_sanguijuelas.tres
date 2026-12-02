@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_tu8ln"]
+
+[resource]
+script = ExtResource("1_tu8ln")
+id = &"vial_de_sanguijuelas"
+display_name = "Vial de sanguijuelas"
+description = "Matar te cura"
+pools = Array[int]([0, 3])
+quality = 3
+flags = Array[StringName]([&"heal_on_kill"])
+icon_shape = &"vial"
+icon_color = Color(0.56078434, 0.15294118, 0.19215687, 1)
+icon_color2 = Color(0.2901961, 0.16470589, 0.16470589, 1)

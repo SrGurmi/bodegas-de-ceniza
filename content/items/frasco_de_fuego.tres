@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_ag4fy"]
+
+[resource]
+script = ExtResource("1_ag4fy")
+id = &"frasco_de_fuego"
+display_name = "Frasco de fuego"
+description = "Quema la sala"
+active = true
+charge = 3
+pools = Array[int]([0, 2])
+icon_shape = &"flask_fire"
+icon_color = Color(1, 0.5411765, 0.22745098, 1)
+icon_color2 = Color(0.7490196, 0.9137255, 0.9411765, 1)

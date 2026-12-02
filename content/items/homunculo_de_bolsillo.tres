@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_u80tx"]
+
+[resource]
+script = ExtResource("1_u80tx")
+id = &"homunculo_de_bolsillo"
+display_name = "Homúnculo de bolsillo"
+description = "Un amigo que dispara"
+pools = Array[int]([0, 3])
+quality = 3
+familiar = &"shooter"
+icon_shape = &"homunculus"
+icon_color = Color(0.8784314, 0.6039216, 0.5411765, 1)
+icon_color2 = Color(0.47843137, 0.22745098, 0.5411765, 1)

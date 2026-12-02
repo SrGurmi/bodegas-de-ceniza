@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_j54lm"]
+
+[resource]
+script = ExtResource("1_j54lm")
+id = &"mortero_y_mazo"
+display_name = "Mortero y mazo"
+description = "Lágrimas enormes"
+pools = Array[int]([0, 2])
+damage = 0.8
+shot_speed = -40.0
+shot_size_multiplier = 1.7
+icon_shape = &"mortar"
+icon_color = Color(0.5411765, 0.5254902, 0.59607846, 1)
+icon_color2 = Color(0.7882353, 0.654902, 0.4862745, 1)

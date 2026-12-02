@@ -9,14 +9,17 @@ signal door_entered(direction: Vector2i)
 signal door_unlock_requested(direction: Vector2i)
 signal secret_door_found(direction: Vector2i)
 
-const TILESET_PATH: String = "res://art/tileset.tres"
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const DOOR_SCENE: PackedScene = preload("res://scenes/rooms/door.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/pickup.tscn")
 const BOMB_SCENE: PackedScene = preload("res://scenes/pickups/bomb.tscn")
 
 const CLEAR_REWARD_CHANCE: float = 0.4
-const SECRET_DOOR_REVEAL_RADIUS: float = 44.0
+const SECRET_DOOR_REVEAL_RADIUS: float = 72.0
+## Grosor del muro físico (más allá del borde interior).
+const WALL_THICKNESS: float = 40.0
+const DECALS_MIN: int = 4
+const DECALS_MAX: int = 9
 
 var template: RoomTemplate
 var cell: Vector2i = Vector2i.ZERO
@@ -29,9 +32,11 @@ var _had_enemies: bool = false
 var _rewarded: bool = false
 var _stocked: bool = false
 var _broken_rocks: Array[Vector2i] = []
+var _has_trapdoor: bool = false
 
-@onready var floor_layer: TileMapLayer = $Floor
-@onready var wall_layer: TileMapLayer = $Walls
+@onready var background: Sprite2D = $Background
+@onready var decals: Node2D = $Decals
+@onready var walls: StaticBody2D = $Walls
 @onready var contents: Node2D = $Contents
 @onready var enemies: Node2D = $Enemies
 @onready var hazards: Node2D = $Hazards
@@ -41,11 +46,12 @@ var _broken_rocks: Array[Vector2i] = []
 
 
 func _ready() -> void:
-	var ts: TileSet = load(TILESET_PATH)
-	floor_layer.tile_set = ts
-	wall_layer.tile_set = ts
+	walls.collision_layer = Layers.WORLD
+	decals.add_to_group(&"room_decals")
 	Events.enemy_died.connect(_on_enemy_died)
-	Events.enemy_spawn_requested.connect(_on_spawn_requested)
+	# Diferido: estas señales pueden llegar desde una consulta física (una lágrima mata a un
+	# enemigo que se divide) y crear cuerpos ahí no está permitido.
+	Events.enemy_spawn_requested.connect(_on_spawn_requested, CONNECT_DEFERRED)
 	Events.bomb_requested.connect(_on_bomb_requested)
 	Events.explosion_at.connect(_on_explosion)
 
@@ -53,11 +59,15 @@ func _ready() -> void:
 ## Construye la sala con la plantilla dada. `rng` decide las variantes de suelo.
 func build(template_scene: PackedScene, rng: RandomNumberGenerator, floor_num: int = 1) -> void:
 	floor_number = floor_num
-	_paint_floor(rng)
-	_paint_walls()
+	background.texture = Art.room_background(floor_number)
 	template = template_scene.instantiate()
 	template.position = Vector2(Tiles.INNER_ORIGIN)
 	contents.add_child(template)
+	template.tiles.tile_set = Art.tileset(floor_number)
+	_place_decals(rng)
+	_place_torches(rng)
+	if kind == FloorLayout.RoomKind.START and floor_number == 1:
+		_paint_controls_hint()
 	_place_hazards()
 
 
@@ -71,11 +81,26 @@ func stock(rng: RandomNumberGenerator) -> void:
 			_stock_shop(rng)
 		FloorLayout.RoomKind.SECRET:
 			_stock_secret(rng)
+			_stock_pedestals(rng, ItemData.Pool.SECRET)
+		FloorLayout.RoomKind.TREASURE:
+			_stock_pedestals(rng, ItemData.Pool.TREASURE)
+		FloorLayout.RoomKind.START:
+			if template.kind == &"final":
+				for m: Marker2D in template.markers(&"pedestal"):
+					var relic: Relic = Relic.new()
+					relic.position = template.position + m.position + Vector2(0, 10)
+					pickups.add_child(relic)
 
 
 # ---------------------------------------------------------------- estado persistente
 
 func capture_state() -> Dictionary:
+	var peds: Array = []
+	for p: Node in pickups.get_children():
+		var ped: Pedestal = p as Pedestal
+		if ped != null:
+			peds.append({"pos": ped.position, "id": ped.item.id if ped.item != null else &"",
+				"price": ped.price, "pool": ped.pool})
 	var items: Array = []
 	for p: Node in pickups.get_children():
 		var pk: Pickup = p as Pickup
@@ -87,6 +112,8 @@ func capture_state() -> Dictionary:
 		"rewarded": _rewarded,
 		"stocked": _stocked,
 		"broken_rocks": _broken_rocks.duplicate(),
+		"pedestals": peds,
+		"trapdoor": _has_trapdoor,
 	}
 
 
@@ -100,46 +127,57 @@ func restore_state(state: Dictionary) -> void:
 	for item: Dictionary in state.get("pickups", []):
 		var p: Pickup = spawn_pickup(item["kind"], item["pos"], item["price"])
 		p.velocity = Vector2.ZERO
+	if bool(state.get("trapdoor", false)):
+		spawn_trapdoor()
+	for ped: Dictionary in state.get("pedestals", []):
+		var id: StringName = ped["id"]
+		spawn_pedestal(ContentDB.item(id) if id != &"" else null, ped["pos"], int(ped["price"]), ped["pool"])
 
 
 # ---------------------------------------------------------------- puertas
 
-## Celdas de muro que ocupa la puerta en la dirección dada (2 tiles).
-static func door_cells(dir: Vector2i) -> Array[Vector2i]:
-	var cx: int = Tiles.ROOM_W / 2
-	var cy: int = Tiles.ROOM_H / 2
-	match dir:
-		Vector2i.UP: return [Vector2i(cx - 1, 0), Vector2i(cx, 0)]
-		Vector2i.DOWN: return [Vector2i(cx - 1, Tiles.ROOM_H - 1), Vector2i(cx, Tiles.ROOM_H - 1)]
-		Vector2i.LEFT: return [Vector2i(0, cy - 1), Vector2i(0, cy)]
-		Vector2i.RIGHT: return [Vector2i(Tiles.ROOM_W - 1, cy - 1), Vector2i(Tiles.ROOM_W - 1, cy)]
-	return []
-
-
-## Posición local del centro de la puerta.
+## Posición local del centro de la puerta: en el borde del interior, a mitad del muro.
 static func door_position(dir: Vector2i) -> Vector2:
-	var half: Vector2 = Vector2(Tiles.ROOM_PX) * 0.5
-	var d: Vector2 = Vector2(dir)
-	return half + d * (half - Vector2(Tiles.SIZE, Tiles.SIZE) * 0.5)
+	var inner: Rect2 = Tiles.inner_rect()
+	return inner.get_center() + Vector2(dir) * inner.size * 0.5
 
 
 func add_door(dir: Vector2i, target_kind: FloorLayout.RoomKind, state: Door.DoorState) -> Door:
 	var door: Door = DOOR_SCENE.instantiate()
-	door.setup(dir, target_kind, state)
+	door.setup(dir, target_kind, state, floor_number)
 	door.position = door_position(dir)
 	door_container.add_child(door)
 	door.entered.connect(func(d: Vector2i) -> void: door_entered.emit(d))
 	door.unlock_requested.connect(func(d: Vector2i) -> void: door_unlock_requested.emit(d))
 	doors[dir] = door
-	if state != Door.DoorState.HIDDEN:
-		_carve_door(dir)
 	return door
 
 
-func _carve_door(dir: Vector2i) -> void:
-	for c: Vector2i in door_cells(dir):
-		wall_layer.erase_cell(c)
-		floor_layer.set_cell(c, Tiles.SOURCE_ID, Tiles.DOOR_SLOT)
+## Crea la colisión de los muros, con un hueco en cada lado que tiene puerta (la puerta
+## pone su propio bloqueo cuando está cerrada u oculta). Llamar tras añadir las puertas.
+func build_walls() -> void:
+	for c: Node in walls.get_children():
+		c.queue_free()
+	var inner: Rect2 = Tiles.inner_rect()
+	var gap: float = Tiles.SIZE
+	var t: float = WALL_THICKNESS
+	for dir: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var horizontal: bool = dir.y != 0
+		var length: float = (inner.size.x if horizontal else inner.size.y) + t * 2.0
+		var center: Vector2 = door_position(dir) + Vector2(dir) * t * 0.5
+		var segments: Array[Vector2] = []  # (offset a lo largo, longitud)
+		if doors.has(dir):
+			var half: float = (length - gap) * 0.5
+			segments = [Vector2(-(gap + half) * 0.5, half), Vector2((gap + half) * 0.5, half)]
+		else:
+			segments = [Vector2(0.0, length)]
+		for seg: Vector2 in segments:
+			var shape: CollisionShape2D = CollisionShape2D.new()
+			var rect: RectangleShape2D = RectangleShape2D.new()
+			rect.size = Vector2(seg.y, t) if horizontal else Vector2(t, seg.y)
+			shape.shape = rect
+			shape.position = center + (Vector2(seg.x, 0.0) if horizontal else Vector2(0.0, seg.x))
+			walls.add_child(shape)
 
 
 ## Revela una puerta oculta (sala secreta).
@@ -149,7 +187,6 @@ func reveal_door(dir: Vector2i) -> void:
 	var door: Door = doors[dir]
 	if door.state != Door.DoorState.HIDDEN:
 		return
-	_carve_door(dir)
 	door.set_state(Door.DoorState.CLOSED if alive_enemies() > 0 else Door.DoorState.OPEN)
 
 
@@ -171,6 +208,12 @@ func set_doors_closed(closed: bool) -> void:
 func spawn_enemies(rng: RandomNumberGenerator) -> void:
 	if is_cleared or template == null:
 		return
+	if kind == FloorLayout.RoomKind.BOSS:
+		for m: Marker2D in template.markers(&"boss"):
+			var boss: Boss = boss_for_floor(floor_number)
+			boss.setup(floor_number, rng.randi())
+			enemies.add_child(boss)
+			boss.global_position = template.to_global(m.position)
 	for m: Marker2D in template.markers(&"enemy"):
 		var tier: int = int(m.get_meta("tier", 1))
 		var options: Array[EnemyData] = ContentDB.enemies_for(tier, floor_number)
@@ -181,6 +224,15 @@ func spawn_enemies(rng: RandomNumberGenerator) -> void:
 	_had_enemies = enemies.get_child_count() > 0
 	if not _had_enemies:
 		_mark_cleared()
+
+
+## Jefe de cada planta (la 5, El Pozo, no tiene jefe).
+static func boss_for_floor(n: int) -> Boss:
+	match clampi(n, 1, 4):
+		1: return BossBarrica.new()
+		2: return BossAlambique.new()
+		3: return BossMaestro.new()
+	return BossAtanor.new()
 
 
 func spawn_enemy(data: EnemyData, world_pos: Vector2, rng_seed: int) -> Enemy:
@@ -204,12 +256,18 @@ func center() -> Vector2:
 	return Vector2(Tiles.ROOM_PX) * 0.5
 
 
-func _on_enemy_died(_enemy: Node2D, _pos: Vector2) -> void:
+func _on_enemy_died(enemy: Node2D, pos: Vector2) -> void:
+	# Lágrimas de Midas: el enemigo marcado puede soltar una moneda.
+	if enemy != null and enemy.has_meta(&"midas") and enemy.get_parent() == enemies \
+			and Game.rng_loot.randf() < 0.35 + Game.stats.luck * 0.03:
+		spawn_pickup.call_deferred(Pickup.Kind.COIN, to_local(pos), 0, true)
 	_check_cleared.call_deferred()
 
 
 func _on_spawn_requested(data: EnemyData, world_pos: Vector2, summoner: Node2D) -> void:
 	if is_cleared and summoner == null:
+		return
+	if summoner != null and not is_instance_valid(summoner):
 		return
 	var e: Enemy = spawn_enemy(data, world_pos, Game.rng_enemies.randi())
 	if summoner != null and summoner.has_method("register_summoned"):
@@ -227,8 +285,12 @@ func _mark_cleared() -> void:
 	is_cleared = true
 	set_doors_closed(false)
 	if _had_enemies:
-		Audio.play(&"door", -12.0, 1.3)
-		_drop_clear_reward()
+		Audio.play(&"door_open", -6.0)
+		Game.charge_active(1)
+		if kind == FloorLayout.RoomKind.BOSS:
+			_boss_rewards()
+		else:
+			_drop_clear_reward()
 	cleared.emit()
 	Events.room_cleared.emit(cell)
 
@@ -241,9 +303,34 @@ func spawn_pickup(pickup_kind: Pickup.Kind, local_pos: Vector2, price: int = 0, 
 	p.position = local_pos
 	if scatter:
 		p.velocity = Vector2.from_angle(Game.rng_loot.randf_range(0.0, TAU)) * Game.rng_loot.randf_range(40.0, 90.0)
-	p.chest_opened.connect(_on_chest_opened)
+	p.chest_opened.connect(_on_chest_opened, CONNECT_DEFERRED)
 	pickups.add_child(p)
 	return p
+
+
+## Al vencer al jefe: objeto de jefe, un corazón y la trampilla a la siguiente planta.
+func _boss_rewards() -> void:
+	if _rewarded:
+		return
+	_rewarded = true
+	var c: Vector2 = center()
+	var it: ItemData = Game.roll_item(ItemData.Pool.BOSS, Game.rng_loot)
+	if it != null:
+		spawn_pedestal(it, c + Vector2(-64, 8), 0, ItemData.Pool.BOSS)
+	spawn_pickup(Pickup.Kind.HEART_FULL, c + Vector2(0, 60), 0, true)
+	spawn_trapdoor()
+	Music.play_floor(floor_number)
+
+
+func spawn_trapdoor() -> void:
+	if _has_trapdoor:
+		return
+	_has_trapdoor = true
+	var t: Trapdoor = Trapdoor.new()
+	t.floor_number = floor_number
+	t.position = center() + Vector2(64, 8)
+	t.z_index = -5
+	pickups.add_child(t)
 
 
 ## Recompensa aleatoria al limpiar una sala con enemigos (una vez).
@@ -252,7 +339,7 @@ func _drop_clear_reward() -> void:
 		return
 	_rewarded = true
 	var rng: RandomNumberGenerator = Game.rng_loot
-	var chance: float = CLEAR_REWARD_CHANCE + Game.stats.luck * 0.05
+	var chance: float = CLEAR_REWARD_CHANCE + Game.stats.luck * 0.05 + (0.2 if Game.has_flag(&"more_drops") else 0.0)
 	if rng.randf() > chance:
 		return
 	spawn_pickup(random_reward(rng), center(), 0, true)
@@ -281,12 +368,35 @@ func _on_chest_opened(world_pos: Vector2) -> void:
 		spawn_pickup(k, to_local(world_pos), 0, true)
 
 
+func spawn_pedestal(item: ItemData, local_pos: Vector2, price: int = 0, pool: ItemData.Pool = ItemData.Pool.TREASURE) -> Pedestal:
+	var ped: Pedestal = Pedestal.new()
+	ped.setup(item, price, pool)
+	ped.position = local_pos
+	pickups.add_child(ped)
+	return ped
+
+
+func _stock_pedestals(rng: RandomNumberGenerator, pool: ItemData.Pool) -> void:
+	for m: Marker2D in template.markers(&"pedestal"):
+		var it: ItemData = Game.roll_item(pool, rng)
+		if it != null:
+			spawn_pedestal(it, template.position + m.position + Vector2(0, 10), 0, pool)
+
+
 func _stock_shop(rng: RandomNumberGenerator) -> void:
 	var stock_options: Array = [
 		[Pickup.Kind.HEART_FULL, 3], [Pickup.Kind.BOMB, 5], [Pickup.Kind.KEY, 5],
 		[Pickup.Kind.CHEST, 8], [Pickup.Kind.COIN_BIG, 0],
 	]
-	for m: Marker2D in template.markers(&"shop"):
+	var slots: Array[Marker2D] = template.markers(&"shop")
+	for i: int in slots.size():
+		var m: Marker2D = slots[i]
+		# El hueco central vende un objeto; el resto, consumibles.
+		if i == slots.size() / 2:
+			var it: ItemData = Game.roll_item(ItemData.Pool.SHOP, rng)
+			if it != null:
+				spawn_pedestal(it, template.position + m.position + Vector2(0, 10), 15, ItemData.Pool.SHOP)
+				continue
 		var pick: Array = stock_options[rng.randi_range(0, stock_options.size() - 2)]
 		spawn_pickup(pick[0], template.position + m.position, pick[1])
 
@@ -295,7 +405,7 @@ func _stock_secret(rng: RandomNumberGenerator) -> void:
 	var n: int = rng.randi_range(2, 4)
 	for i: int in n:
 		var k: Pickup.Kind = random_reward(rng)
-		spawn_pickup(k, center() + Vector2(-24 + 16 * i, 20), 0, true)
+		spawn_pickup(k, center() + Vector2(-48 + 32 * i, 40), 0, true)
 
 
 # ---------------------------------------------------------------- bombas
@@ -307,6 +417,7 @@ func _on_bomb_requested(world_pos: Vector2) -> void:
 
 
 func _on_explosion(world_pos: Vector2, radius: float) -> void:
+	Fx.explosion(world_pos, radius)
 	destroy_rocks_near(world_pos, radius)
 	for dir: Vector2i in doors.keys():
 		var door: Door = doors[dir]
@@ -328,12 +439,16 @@ func destroy_rocks_near(world_pos: Vector2, radius: float) -> void:
 			_break_rock(c)
 			any = true
 	if any:
-		Audio.play(&"rock_break", -6.0)
+		Audio.play(&"rock_break", -8.0, randf_range(0.8, 1.0))
 
 
 func _break_rock(inner_cell: Vector2i) -> void:
 	if template == null:
 		return
+	if template.tiles.get_cell_source_id(inner_cell) != -1 and is_inside_tree():
+		var pos: Vector2 = template.to_global(Tiles.cell_to_world(inner_cell))
+		Fx.burst(pos, SpritesWorld.theme(floor_number)["rock"], 16, 150.0, 3.0, 0.6, 60.0)
+		Fx.stain(pos, Color(0.1, 0.08, 0.08), 0.9)
 	template.tiles.erase_cell(inner_cell)
 	if not _broken_rocks.has(inner_cell):
 		_broken_rocks.append(inner_cell)
@@ -341,25 +456,70 @@ func _break_rock(inner_cell: Vector2i) -> void:
 
 # ---------------------------------------------------------------- escenario
 
-func _paint_floor(rng: RandomNumberGenerator) -> void:
-	for y: int in Tiles.ROOM_H:
-		for x: int in Tiles.ROOM_W:
-			var r: float = rng.randf()
-			var atlas: Vector2i = Tiles.FLOOR
-			if r > 0.92:
-				atlas = Tiles.FLOOR_ALT
-			elif r > 0.88:
-				atlas = Tiles.FLOOR_CRACK
-			floor_layer.set_cell(Vector2i(x, y), Tiles.SOURCE_ID, atlas)
+## Instrucciones pintadas en el suelo de la primera sala (como tiza vieja).
+func _paint_controls_hint() -> void:
+	var lines: Array[String] = ["WASD  moverse        Flechas  disparar", "E  bomba     Espacio  objeto     Esc  pausa"]
+	var y: float = Tiles.inner_rect().end.y - 54.0
+	for t: String in lines:
+		var l: Label = Label.new()
+		l.text = t
+		l.size = Vector2(Tiles.INNER_PX.x, 12)
+		l.position = Vector2(Tiles.INNER_ORIGIN.x, y)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8, 0.28))
+		decals.add_child(l)
+		y += 18.0
 
 
-func _paint_walls() -> void:
-	for x: int in Tiles.ROOM_W:
-		wall_layer.set_cell(Vector2i(x, 0), Tiles.SOURCE_ID, Tiles.WALL)
-		wall_layer.set_cell(Vector2i(x, Tiles.ROOM_H - 1), Tiles.SOURCE_ID, Tiles.WALL)
-	for y: int in Tiles.ROOM_H:
-		wall_layer.set_cell(Vector2i(0, y), Tiles.SOURCE_ID, Tiles.WALL_ALT)
-		wall_layer.set_cell(Vector2i(Tiles.ROOM_W - 1, y), Tiles.SOURCE_ID, Tiles.WALL_ALT)
+## Antorchas en el muro superior (y a veces en los laterales), lejos de las puertas.
+func _place_torches(rng: RandomNumberGenerator) -> void:
+	var inner: Rect2 = Tiles.inner_rect()
+	var spots: Array[Vector2] = [
+		Vector2(inner.position.x + 96, inner.position.y - 26),
+		Vector2(inner.end.x - 96, inner.position.y - 26),
+	]
+	if rng.randf() < 0.5:
+		spots.append(Vector2(inner.position.x - 28, inner.position.y + 44))
+		spots.append(Vector2(inner.end.x + 28, inner.position.y + 44))
+	for p: Vector2 in spots:
+		var t: Torch = Torch.new()
+		t.position = p
+		t.z_index = -18
+		add_child(t)
+
+
+## Decoración del suelo: manchas, huesos, grietas... según el tema de la planta.
+## Solo en casillas libres de la plantilla; las telarañas van a las esquinas.
+func _place_decals(rng: RandomNumberGenerator) -> void:
+	var th: Dictionary = SpritesWorld.theme(floor_number)
+	var kinds: Array = th["decals"]
+	var n: int = rng.randi_range(DECALS_MIN, DECALS_MAX)
+	for i: int in n:
+		var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
+		var variant: int = rng.randi_range(0, 2)
+		var pos: Vector2 = Vector2.ZERO
+		var flip: Vector2i = Vector2i.ZERO
+		var centered: bool = true
+		if kind == "cobweb":
+			flip = Vector2i(rng.randi_range(0, 1), rng.randi_range(0, 1))
+			centered = false
+			var inner: Rect2 = Tiles.inner_rect()
+			pos = Vector2(inner.position.x if flip.x == 0 else inner.end.x - Tiles.SIZE,
+				inner.position.y if flip.y == 0 else inner.end.y - Tiles.SIZE)
+		else:
+			var cell: Vector2i = Vector2i(rng.randi_range(0, Tiles.INNER_W - 1), rng.randi_range(0, Tiles.INNER_H - 1))
+			var jitter: Vector2 = Vector2(rng.randf_range(-6, 6), rng.randf_range(-6, 6))
+			flip.x = 1 if rng.randf() < 0.5 else 0
+			if template.tiles.get_cell_source_id(cell) != -1:
+				continue
+			pos = Vector2(Tiles.INNER_ORIGIN) + Tiles.cell_to_world(cell) + jitter
+		var spr: Sprite2D = Sprite2D.new()
+		spr.texture = Art.decal(floor_number, kind, variant)
+		spr.centered = centered
+		spr.flip_h = flip.x == 1
+		spr.flip_v = flip.y == 1
+		spr.position = pos
+		decals.add_child(spr)
 
 
 ## Crea un Hazard por cada tile de pinchos de la plantilla.
@@ -370,7 +530,7 @@ func _place_hazards() -> void:
 		var h: Hazard = Hazard.new()
 		var shape: CollisionShape2D = CollisionShape2D.new()
 		var rect: RectangleShape2D = RectangleShape2D.new()
-		rect.size = Vector2(10, 10)
+		rect.size = Vector2(22, 22)
 		shape.shape = rect
 		h.add_child(shape)
 		h.position = template.position + Tiles.cell_to_world(c)

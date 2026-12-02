@@ -3,32 +3,27 @@
 [ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_8sgyo"]
 [ext_resource type="TileSet" path="res://art/tileset.tres" id="2_crv22"]
 
-[node name="RoomTemplate" type="Node2D" unique_id=2136456187]
+[node name="RoomTemplate" type="Node2D" unique_id=1502498975]
 script = ExtResource("1_8sgyo")
 template_id = "normal_02"
 
-[node name="Tiles" type="TileMapLayer" parent="." unique_id=1021849277]
-tile_map_data = PackedByteArray("AAAJAAMAAAABAAIAAAAKAAMAAAABAAIAAAALAAMAAAAAAAIAAAAQAAMAAAABAAIAAAARAAMAAAAAAAIAAAASAAMAAAABAAIAAAAJAAQAAAAAAAIAAAASAAQAAAAAAAIAAAAJAAcAAAAAAAIAAAASAAcAAAAAAAIAAAAJAAgAAAAAAAIAAAAKAAgAAAABAAIAAAALAAgAAAAAAAIAAAAQAAgAAAAAAAIAAAARAAgAAAAAAAIAAAASAAgAAAAAAAIAAAA=")
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=800877432]
+tile_map_data = PackedByteArray("AAAEAAEAAAACAAAAAAAFAAEAAAAAAAAAAAAJAAEAAAABAAAAAAAKAAEAAAAAAAAAAAAEAAIAAAABAAAAAAAKAAIAAAABAAAAAAAEAAQAAAAAAAAAAAAKAAQAAAAAAAAAAAAEAAUAAAABAAAAAAAFAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAA=")
 tile_set = ExtResource("2_crv22")
 
-[node name="Spawns" type="Node2D" parent="." unique_id=1334309963]
+[node name="Spawns" type="Node2D" parent="." unique_id=540368342]
 
-[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=489723234]
-position = Vector2(104, 24)
+[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=522004587]
+position = Vector2(48, 48)
 metadata/role = &"enemy"
 metadata/tier = 1
 
-[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=1317859311]
-position = Vector2(328, 24)
+[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=262693146]
+position = Vector2(432, 48)
 metadata/role = &"enemy"
 metadata/tier = 1
 
-[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=359036058]
-position = Vector2(104, 168)
-metadata/role = &"enemy"
-metadata/tier = 1
-
-[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=1633528261]
-position = Vector2(328, 168)
+[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=912919262]
+position = Vector2(48, 176)
 metadata/role = &"enemy"
 metadata/tier = 1

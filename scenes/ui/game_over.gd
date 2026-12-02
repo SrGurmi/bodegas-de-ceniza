@@ -1,44 +1,111 @@
 extends Control
-## Pantalla de fin de partida (muerte o victoria) con resumen: semilla, objetos, tiempo.
-## R mantenida reinicia.
+## Fin de partida (muerte o victoria): resumen con semilla, planta, tiempo y objetos.
+## Mantener R reinicia; Esc vuelve al título.
 
 signal restart_requested
+signal quit_requested
 
 const HOLD_TIME: float = 0.8
+const PANEL_SIZE: Vector2 = Vector2(400, 230)
 
 var _hold: float = 0.0
-
-@onready var title: Label = $Panel/Title
-@onready var summary: Label = $Panel/Summary
-@onready var hint: Label = $Panel/Hint
-@onready var bar: ColorRect = $Panel/HoldBar
+var _panel: PixelPanel
+var _title: Label
+var _summary: Label
+var _hint: Label
+var _bar: ColorRect
+var _icons: Control
 
 
 func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for c: Node in get_children():
+		c.queue_free()
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0.03, 0.02, 0.06, 0.8)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	_panel = PixelPanel.new()
+	_panel.size = PANEL_SIZE
+	_panel.position = (Vector2(640, 360) - PANEL_SIZE) * 0.5
+	add_child(_panel)
+	_title = _label(Vector2(0, 16), Vector2(PANEL_SIZE.x, 44), 16, Color("f0c548"))
+	_title.add_theme_constant_override("outline_size", 6)
+	_title.add_theme_constant_override("line_spacing", 4)
+	_summary = _label(Vector2(0, 70), Vector2(PANEL_SIZE.x, 50), 8, Color("e8e0f0"))
+	_summary.add_theme_constant_override("line_spacing", 4)
+	_icons = IconRow.new()
+	_icons.position = Vector2(20, 124)
+	_icons.size = Vector2(PANEL_SIZE.x - 40, 56)
+	_panel.add_child(_icons)
+	_hint = _label(Vector2(0, 190), Vector2(PANEL_SIZE.x, 12), 8, Color("9a90b0"))
+	_bar = ColorRect.new()
+	_bar.color = Color("7ee08a")
+	_bar.position = Vector2(PANEL_SIZE.x * 0.5 - 60, 206)
+	_bar.size = Vector2(0, 4)
+	_panel.add_child(_bar)
+
+
+func _label(pos: Vector2, size_: Vector2, font_size: int, color: Color) -> Label:
+	var l: Label = Label.new()
+	l.position = pos
+	l.size = size_
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_constant_override("outline_size", 4)
+	_panel.add_child(l)
+	return l
 
 
 func show_summary(victory: bool) -> void:
 	visible = true
-	title.text = "Has recuperado la Piedra Madre" if victory else "Nix ha caído"
-	var items: String = "ninguno" if Game.collected_item_ids.is_empty() else ", ".join(Game.collected_item_ids)
-	summary.text = "Semilla: %s\nPlanta: %d\nTiempo: %s\nObjetos: %s" % [
-		Game.seed_to_text(), Game.floor_number, Game.formatted_time(), items]
-	hint.text = "Mantén R para volver a empezar"
+	_title.text = "¡Has recuperado\nla Piedra Madre!" if victory else "Nix ha caído"
+	if not victory:
+		_title.position.y = 26
+	_summary.text = "Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d" % [
+		Game.floor_number, SpritesWorld.theme(Game.floor_number)["name"], Game.formatted_time(),
+		Game.seed_to_text(), Game.items.size() + (1 if Game.active_item != null else 0)]
+	_hint.text = "Mantén R para volver a empezar  -  Esc: título"
+	_icons.queue_redraw()
 	_hold = 0.0
-	bar.size.x = 0.0
+	_bar.size.x = 0.0
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.6)
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if Input.is_action_just_pressed("pause"):
+		quit_requested.emit()
+		return
 	if Input.is_action_pressed("restart"):
 		_hold += delta
-		bar.size.x = 120.0 * clampf(_hold / HOLD_TIME, 0.0, 1.0)
+		_bar.size.x = 120.0 * clampf(_hold / HOLD_TIME, 0.0, 1.0)
 		if _hold >= HOLD_TIME:
 			_hold = -10.0
 			restart_requested.emit()
 	else:
 		_hold = 0.0
-		bar.size.x = 0.0
+		_bar.size.x = 0.0
+
+
+## Iconos de los objetos de la partida, centrados.
+class IconRow extends Control:
+	func _draw() -> void:
+		var all: Array[ItemData] = Game.items.duplicate()
+		if Game.active_item != null:
+			all.push_front(Game.active_item)
+		if all.is_empty():
+			draw_string(get_theme_default_font(), Vector2(0, 24), "Sin objetos", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
+			return
+		var per_row: int = int(size.x / 28)
+		var rows: int = ceili(all.size() / float(per_row))
+		for i: int in all.size():
+			@warning_ignore("integer_division")
+			var row: int = i / per_row
+			var in_row: int = per_row if row < rows - 1 else all.size() - row * per_row
+			var x0: float = (size.x - in_row * 28) * 0.5
+			draw_texture(Art.item_icon(all[i]), Vector2(x0 + (i % per_row) * 28, row * 28))

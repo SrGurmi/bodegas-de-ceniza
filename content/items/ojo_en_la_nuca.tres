@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_y5bcy"]
+
+[resource]
+script = ExtResource("1_y5bcy")
+id = &"ojo_en_la_nuca"
+display_name = "Ojo en la nuca"
+description = "Disparas también hacia atrás"
+pools = Array[int]([0, 1])
+quality = 2
+flags = Array[StringName]([&"rear_shot"])
+icon_shape = &"eye"
+icon_color = Color(0.78431374, 0.47843137, 0.8784314, 1)
+icon_color2 = Color(0.2901961, 0.16470589, 0.41568628, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_s4uyi"]
+
+[resource]
+script = ExtResource("1_s4uyi")
+id = &"esencia_espectral"
+display_name = "Esencia espectral"
+description = "Atraviesa rocas"
+pools = Array[int]([0, 3])
+shot_effects = Array[StringName]([&"spectral"])
+icon_shape = &"ghost"
+icon_color = Color(0.9098039, 0.9098039, 1, 1)
+icon_color2 = Color(0.5411765, 0.5254902, 0.7529412, 1)
+tear_color = Color(0.9098039, 0.9098039, 1, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_0ukp4"]
+
+[resource]
+script = ExtResource("1_0ukp4")
+id = &"reloj_de_arena"
+display_name = "Reloj de arena"
+description = "El tiempo se espesa"
+active = true
+charge = 3
+pools = Array[int]([0, 2])
+icon_shape = &"hourglass"
+icon_color = Color(0.8784314, 0.65882355, 0.22745098, 1)
+icon_color2 = Color(0.9411765, 0.8156863, 0.28235295, 1)

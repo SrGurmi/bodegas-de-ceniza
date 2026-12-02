@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_povcb"]
+
+[resource]
+script = ExtResource("1_povcb")
+id = &"cola_de_cometa"
+display_name = "Cola de cometa"
+description = "Lágrimas que aceleran"
+pools = Array[int]([0, 1])
+quality = 2
+shot_effects = Array[StringName]([&"accelerate"])
+icon_shape = &"comet"
+icon_color = Color(1, 0.8156863, 0.3764706, 1)
+icon_color2 = Color(1, 0.5411765, 0.22745098, 1)
+tear_color = Color(1, 0.8156863, 0.3764706, 1)

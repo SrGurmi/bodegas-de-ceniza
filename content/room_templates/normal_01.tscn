@@ -1,24 +1,34 @@
-[gd_scene format=4]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_mpdlc"]
 [ext_resource type="TileSet" path="res://art/tileset.tres" id="2_xrrks"]
 
-[node name="RoomTemplate" type="Node2D" unique_id=1438612553]
+[node name="RoomTemplate" type="Node2D" unique_id=49233261]
 script = ExtResource("1_mpdlc")
 template_id = "normal_01"
 
-[node name="Tiles" type="TileMapLayer" parent="." unique_id=457604409]
-tile_map_data = PackedByteArray("AAADAAIAAAAAAAIAAAAEAAIAAAABAAIAAAAVAAIAAAABAAIAAAAWAAIAAAAAAAIAAAADAAMAAAABAAIAAAAWAAMAAAAAAAIAAAADAAgAAAAAAAIAAAAWAAgAAAABAAIAAAADAAkAAAAAAAIAAAAEAAkAAAAAAAIAAAAVAAkAAAABAAIAAAAWAAkAAAABAAIAAAA=")
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=653369529]
+tile_map_data = PackedByteArray(0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0, 12, 0, 5, 0, 0, 0, 1, 0, 0, 0, 0, 0)
 tile_set = ExtResource("2_xrrks")
 
-[node name="Spawns" type="Node2D" parent="." unique_id=230099903]
+[node name="Spawns" type="Node2D" parent="." unique_id=414142620]
 
-[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=1839839171]
-position = Vector2(200, 56)
+[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=1534374033]
+position = Vector2(144, 80)
 metadata/role = &"enemy"
 metadata/tier = 1
 
-[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=2016315406]
-position = Vector2(216, 136)
+[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=871001035]
+position = Vector2(336, 80)
+metadata/role = &"enemy"
+metadata/tier = 1
+
+[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=1900282358]
+position = Vector2(144, 144)
+metadata/role = &"enemy"
+metadata/tier = 1
+
+[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=1064416554]
+position = Vector2(336, 144)
 metadata/role = &"enemy"
 metadata/tier = 1

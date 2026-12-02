@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_oj0hy"]
+
+[resource]
+script = ExtResource("1_oj0hy")
+id = &"ojo_de_triton"
+display_name = "Ojo de tritón"
+description = "Mira con más malicia"
+pools = Array[int]([0, 1])
+damage = 0.7
+icon_shape = &"eye"
+icon_color = Color(0.48235294, 0.827451, 0.5372549, 1)
+icon_color2 = Color(0.9411765, 0.77254903, 0.28235295, 1)

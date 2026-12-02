@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_e0731"]
+
+[resource]
+script = ExtResource("1_e0731")
+id = &"saco_de_polvora"
+display_name = "Saco de pólvora"
+description = "Bomba gratis"
+active = true
+charge = 2
+pools = Array[int]([0, 2])
+icon_shape = &"pouch"
+icon_color = Color(0.2901961, 0.26666668, 0.34509805, 1)
+icon_color2 = Color(0.78431374, 0.627451, 0.3137255, 1)

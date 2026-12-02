@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_feuf8"]
+
+[resource]
+script = ExtResource("1_feuf8")
+id = &"destilado_aguado"
+display_name = "Destilado aguado"
+description = "Mucho, pero flojo"
+quality = 2
+damage_multiplier = 0.55
+fire_rate = 3.2
+shot_size_multiplier = 0.8
+icon_color = Color(0.7490196, 0.9137255, 0.9411765, 1)
+icon_color2 = Color(0.9098039, 0.972549, 1, 1)
+tear_color = Color(0.7490196, 0.9137255, 0.9411765, 1)

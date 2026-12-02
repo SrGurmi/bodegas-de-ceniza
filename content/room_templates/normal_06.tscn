@@ -1,34 +1,34 @@
-[gd_scene format=4]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_wga2r"]
 [ext_resource type="TileSet" path="res://art/tileset.tres" id="2_16dwp"]
 
-[node name="RoomTemplate" type="Node2D" unique_id=1781020311]
+[node name="RoomTemplate" type="Node2D" unique_id=1232612522]
 script = ExtResource("1_wga2r")
 template_id = "normal_06"
 
-[node name="Tiles" type="TileMapLayer" parent="." unique_id=1855725280]
-tile_map_data = PackedByteArray("AAAGAAMAAAABAAIAAAAJAAMAAAABAAIAAAASAAMAAAAAAAIAAAAVAAMAAAAAAAIAAAAGAAgAAAAAAAIAAAAJAAgAAAAAAAIAAAASAAgAAAAAAAIAAAAVAAgAAAAAAAIAAAA=")
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=205746664]
+tile_map_data = PackedByteArray(0, 0, 6, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 6, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 tile_set = ExtResource("2_16dwp")
 
-[node name="Spawns" type="Node2D" parent="." unique_id=354259115]
+[node name="Spawns" type="Node2D" parent="." unique_id=732326239]
 
-[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=265298208]
-position = Vector2(168, 72)
+[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=1913673419]
+position = Vector2(112, 48)
 metadata/role = &"enemy"
 metadata/tier = 1
 
-[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=968941673]
-position = Vector2(280, 72)
+[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=1000578106]
+position = Vector2(368, 48)
 metadata/role = &"enemy"
 metadata/tier = 1
 
-[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=318033450]
-position = Vector2(168, 120)
+[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=1570402245]
+position = Vector2(112, 176)
 metadata/role = &"enemy"
 metadata/tier = 1
 
-[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=1007186916]
-position = Vector2(280, 120)
+[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=882351128]
+position = Vector2(368, 176)
 metadata/role = &"enemy"
 metadata/tier = 1

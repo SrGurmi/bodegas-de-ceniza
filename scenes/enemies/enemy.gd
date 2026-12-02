@@ -7,8 +7,9 @@ enum State { SPAWNING, IDLE, WANDER, CHASE, WINDUP, CHARGE, STUN, JUMP, SHOOT, O
 
 const SPAWN_DELAY: float = 0.45
 const FLASH_TIME: float = 0.08
-const ACCEL: float = 600.0
-const HIT_KNOCKBACK: float = 70.0
+const ACCEL: float = 1100.0
+const HIT_KNOCKBACK: float = 130.0
+const ACCEL_SCALE: float = 1.8
 
 var data: EnemyData
 var hp: float = 10.0
@@ -26,6 +27,14 @@ var _charge_dir: Vector2 = Vector2.ZERO
 var _orbit_angle: float = 0.0
 var _summoned: Array[Node] = []
 var _floor_scale: float = 1.0
+var _anim_phase: float = 0.0
+var _land_squash: float = 0.0
+var _shot_squash: float = 0.0
+## Estados alterados: nombre -> {time, power, tick}.
+var _status: Dictionary = {}
+var _dead: bool = false
+const STATUS_TINT: Dictionary = {&"burn": Color(1.0, 0.6, 0.35), &"poison": Color(0.6, 1.0, 0.5), &"slow": Color(0.6, 0.8, 1.0), &"confuse": Color(1.0, 0.7, 1.0)}
+const STATUS_TICK: Dictionary = {&"burn": 0.5, &"poison": 1.0, &"slow": 99.0, &"confuse": 99.0}
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var shadow: Sprite2D = $Shadow
@@ -46,7 +55,9 @@ func _ready() -> void:
 	collision_layer = Layers.ENEMY
 	collision_mask = (Layers.FLYING_ENEMY_MASK if data.flying else Layers.GROUND_ENEMY_MASK) | Layers.ENEMY
 	sprite.texture = Art.tex(StringName("enemy_" + data.sprite_id))
-	shadow.texture = Art.tex(&"shadow")
+	shadow.texture = Art.tex(&"shadow_s" if data.radius < 8.0 else (&"shadow_m" if data.radius < 13.0 else &"shadow_l"))
+	if data.flying:
+		shadow.modulate.a = 0.6
 	var circle: CircleShape2D = CircleShape2D.new()
 	circle.radius = data.radius
 	shape.shape = circle
@@ -55,7 +66,9 @@ func _ready() -> void:
 	hitbox_shape.shape = hit_circle
 	hitbox.collision_layer = 0
 	hitbox.collision_mask = Layers.PLAYER
-	sprite.position.y = -data.radius - 2.0
+	sprite.offset = Vector2(0.0, -sprite.texture.get_height() * 0.5)
+	sprite.position.y = _sprite_base_y()
+	_anim_phase = _rng.randf_range(0.0, TAU)
 	_orbit_angle = _rng.randf_range(0.0, TAU)
 	_enter(State.SPAWNING)
 	player = get_tree().get_first_node_in_group(&"player") as Player
@@ -77,6 +90,9 @@ func _physics_process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group(&"player") as Player
 		return
+	_tick_status(delta)
+	if is_queued_for_deletion():
+		return
 	match data.behavior:
 		EnemyData.Behavior.CHASER: _chaser()
 		EnemyData.Behavior.WANDERER: _wanderer()
@@ -88,8 +104,14 @@ func _physics_process(delta: float) -> void:
 		EnemyData.Behavior.ORBITER: _orbiter(delta)
 		EnemyData.Behavior.BURROWER: _burrower()
 		EnemyData.Behavior.SUMMONER: _summoner()
+	# Confundido: deambula sin rumbo en vez de perseguir.
+	if _status.has(&"confuse") and state != State.BURROWED:
+		if int(_timer * 2.0) != int((_timer - delta) * 2.0):
+			_pick_wander()
+		_desired = _wander_dir * data.speed * 0.7
 	_apply_motion(delta)
 	_contact_damage()
+	_animate(delta)
 
 
 func _enter(new_state: State) -> void:
@@ -132,14 +154,14 @@ func _charger() -> void:
 		State.IDLE:
 			if _state_time > 0.3:
 				var d: Vector2 = player.global_position - global_position
-				if absf(d.x) < 10.0 or absf(d.y) < 10.0:
-					_charge_dir = Vector2(signf(d.x), 0.0) if absf(d.y) < 10.0 else Vector2(0.0, signf(d.y))
+				if absf(d.x) < 18.0 or absf(d.y) < 18.0:
+					_charge_dir = Vector2(signf(d.x), 0.0) if absf(d.y) < 18.0 else Vector2(0.0, signf(d.y))
 					_enter(State.WINDUP)
 				else:
 					_wanderer_slow()
 		State.WINDUP:
 			_desired = Vector2.ZERO
-			sprite.position.x = sin(_state_time * 60.0) * 1.0
+			sprite.position.x = sin(_state_time * 60.0) * 2.0
 			if _state_time >= 0.4:
 				sprite.position.x = 0.0
 				_enter(State.CHARGE)
@@ -171,10 +193,11 @@ func _hopper() -> void:
 			var dur: float = 0.4
 			var t: float = clampf(_state_time / dur, 0.0, 1.0)
 			_desired = _charge_dir * data.speed * 2.2
-			sprite.position.y = -data.radius - 2.0 - sin(t * PI) * 14.0
+			sprite.position.y = _sprite_base_y() - sin(t * PI) * 26.0
 			_face(_desired)
 			if _state_time >= dur:
-				sprite.position.y = -data.radius - 2.0
+				sprite.position.y = _sprite_base_y()
+				_land_squash = 1.0
 				_enter(State.IDLE)
 
 
@@ -203,7 +226,7 @@ func _orbiter(delta: float) -> void:
 			_enter(State.ORBIT)
 		State.ORBIT:
 			_orbit_angle += 1.7 * delta
-			var target: Vector2 = player.global_position + Vector2.from_angle(_orbit_angle) * 56.0
+			var target: Vector2 = player.global_position + Vector2.from_angle(_orbit_angle) * 100.0
 			_desired = (target - global_position).limit_length(data.speed)
 			_face(_desired)
 			if _state_time >= data.attack_interval:
@@ -222,13 +245,13 @@ func _burrower() -> void:
 			_enter(State.BURROWED)
 		State.BURROWED:
 			_desired = _dir_to_player() * data.speed
-			if global_position.distance_to(player.global_position) < 14.0 or _state_time > 3.5:
+			if global_position.distance_to(player.global_position) < 24.0 or _state_time > 3.5:
 				_enter(State.EMERGE)
 		State.EMERGE:
 			_desired = Vector2.ZERO
-			shadow.scale = Vector2(1.0, 0.5) * (1.0 + _state_time * 2.0)
+			shadow.scale = Vector2.ONE * (1.0 + _state_time * 2.0)
 			if _state_time >= 0.35:
-				shadow.scale = Vector2(1.0, 0.5)
+				shadow.scale = Vector2.ONE
 				_set_burrowed(false)
 				_enter(State.SURFACED)
 		State.SURFACED:
@@ -238,11 +261,16 @@ func _burrower() -> void:
 
 
 func _summoner() -> void:
-	_summoned = _summoned.filter(func(n: Node) -> bool: return is_instance_valid(n))
+	# Se recorre como Variant: un hijo ya liberado no se puede convertir a Node.
+	var alive: Array[Node] = []
+	for n: Variant in _summoned:
+		if is_instance_valid(n):
+			alive.append(n)
+	_summoned = alive
 	match state:
 		State.IDLE:
 			var d: float = global_position.distance_to(player.global_position)
-			if d < 90.0:
+			if d < 160.0:
 				_desired = -_dir_to_player() * data.speed
 			else:
 				_wanderer_slow()
@@ -251,10 +279,10 @@ func _summoner() -> void:
 				_enter(State.SUMMON)
 		State.SUMMON:
 			_desired = Vector2.ZERO
-			sprite.position.x = sin(_state_time * 50.0) * 1.0
+			sprite.position.x = sin(_state_time * 50.0) * 2.0
 			if _state_time >= 0.5:
 				sprite.position.x = 0.0
-				var offset: Vector2 = Vector2.from_angle(_rng.randf_range(0.0, TAU)) * 18.0
+				var offset: Vector2 = Vector2.from_angle(_rng.randf_range(0.0, TAU)) * 34.0
 				Events.enemy_spawn_requested.emit(data.spawn_child, global_position + offset, self)
 				_enter(State.IDLE)
 
@@ -265,6 +293,24 @@ func register_summoned(child: Node) -> void:
 
 
 # ---------------------------------------------------------------- utilidades
+
+## El sprite se ancla por los pies (offset) para que el aplastamiento no lo despegue del suelo.
+func _sprite_base_y() -> float:
+	return data.radius * 0.45 - (12.0 if data.flying else 0.0)
+
+
+## Animación procedural: respiración en reposo, rebote al andar, aplastamiento al aterrizar o
+## disparar y flotación para los voladores. Da vida sin hojas de animación.
+func _animate(delta: float) -> void:
+	_anim_phase += delta * (9.0 if velocity.length_squared() > 100.0 else 3.0)
+	_land_squash = move_toward(_land_squash, 0.0, delta * 5.0)
+	_shot_squash = move_toward(_shot_squash, 0.0, delta * 6.0)
+	var s: float = sin(_anim_phase) * 0.06
+	var squash: float = _land_squash * 0.25 + _shot_squash * 0.15
+	sprite.scale = Vector2(1.0 - s + squash, 1.0 + s - squash)
+	if data.flying and state != State.JUMP:
+		sprite.position.y = _sprite_base_y() + sin(_anim_phase * 0.7) * 3.0
+
 
 func _dir_to_player() -> Vector2:
 	var d: Vector2 = player.global_position - global_position
@@ -281,15 +327,65 @@ func _face(dir: Vector2) -> void:
 
 
 func _apply_motion(delta: float) -> void:
-	velocity = velocity.move_toward(_desired + _knock, ACCEL * delta)
+	var slow: float = float(_status[&"slow"]["power"]) if _status.has(&"slow") else 1.0
+	velocity = velocity.move_toward(_desired * slow + _knock, ACCEL * delta)
 	_knock = _knock.move_toward(Vector2.ZERO, HIT_KNOCKBACK * 5.0 * delta)
 	move_and_slide()
+
+
+## Empujón externo (lágrimas con retroceso).
+func push(impulse: Vector2) -> void:
+	if not _is_untouchable():
+		_knock = impulse
 
 
 func _set_burrowed(burrowed: bool) -> void:
 	sprite.visible = not burrowed
 	shape.set_deferred("disabled", burrowed)
 	hitbox_shape.set_deferred("disabled", burrowed)
+
+
+## Aplica o renueva un estado alterado (burn, poison, slow).
+func apply_status(kind: StringName, duration: float, power: float) -> void:
+	if _is_untouchable():
+		return
+	var cur: Dictionary = _status.get(kind, {})
+	_status[kind] = {
+		"time": maxf(duration, float(cur.get("time", 0.0))),
+		"power": maxf(power, float(cur.get("power", 0.0))) if kind != &"slow" else minf(power, float(cur.get("power", 1.0))),
+		"tick": float(cur.get("tick", STATUS_TICK[kind])),
+	}
+	_refresh_tint()
+
+
+func _tick_status(delta: float) -> void:
+	if _status.is_empty():
+		return
+	for kind: StringName in _status.keys():
+		var st: Dictionary = _status[kind]
+		st["time"] = float(st["time"]) - delta
+		st["tick"] = float(st["tick"]) - delta
+		if float(st["tick"]) <= 0.0:
+			st["tick"] = STATUS_TICK[kind]
+			var col: Color = STATUS_TINT[kind]
+			Fx.burst(global_position + Vector2(0, -data.radius), col, 3, 30.0, 1.5, 0.4, -40.0)
+			hurt(float(st["power"]), Vector2.ZERO, false)
+			if is_queued_for_deletion():
+				return
+		if float(st["time"]) <= 0.0:
+			_status.erase(kind)
+			_refresh_tint()
+
+
+func _refresh_tint() -> void:
+	var c: Color = Color.WHITE
+	for kind: StringName in _status.keys():
+		c = c * STATUS_TINT[kind]
+	sprite.self_modulate = c
+
+
+func is_targetable() -> bool:
+	return not _is_untouchable()
 
 
 func _is_untouchable() -> bool:
@@ -308,27 +404,33 @@ func _shoot(dir: Vector2) -> void:
 	var pool: ProjectilePool = get_tree().get_first_node_in_group(&"enemy_shots") as ProjectilePool
 	if pool == null:
 		return
-	pool.fire(global_position + Vector2(0, -data.radius), dir * data.shot_speed, 1.0, 260.0, 1.0)
-	Audio.play(&"shoot", -14.0, 0.7)
+	pool.fire(global_position + Vector2(0, -data.radius - 4.0), dir * data.shot_speed, 1.0, 480.0, 1.0)
+	_shot_squash = 1.0
+	Audio.play(&"enemy_shoot", -12.0, _rng.randf_range(0.85, 1.1))
 
 
 ## Daño recibido. `dir` es la dirección del impacto (para el retroceso).
-func hurt(amount: float, dir: Vector2 = Vector2.ZERO) -> void:
-	if _is_untouchable():
+func hurt(amount: float, dir: Vector2 = Vector2.ZERO, flash: bool = true) -> void:
+	if _is_untouchable() or hp <= 0.0:
 		return
 	hp -= amount
-	_flash_left = FLASH_TIME
-	sprite.texture = Art.tex(StringName("enemy_" + data.sprite_id + "_flash"))
+	if flash:
+		_flash_left = FLASH_TIME
+		sprite.texture = Art.tex(StringName("enemy_" + data.sprite_id + "_flash"))
 	_knock = dir * HIT_KNOCKBACK
 	if hp <= 0.0:
 		die()
 
 
 func die() -> void:
+	if _dead:
+		return
+	_dead = true
 	if data.behavior == EnemyData.Behavior.SPLITTER and data.spawn_child != null:
 		for i: int in data.spawn_count:
-			var offset: Vector2 = Vector2.from_angle(TAU * i / data.spawn_count + _rng.randf()) * 8.0
+			var offset: Vector2 = Vector2.from_angle(TAU * i / data.spawn_count + _rng.randf()) * 14.0
 			Events.enemy_spawn_requested.emit(data.spawn_child, global_position + offset, null)
 	Audio.play(&"enemy_die", -8.0, _rng.randf_range(0.9, 1.2))
+	Fx.death(global_position, SpritesActors.gore_color(data.sprite_id), data.radius >= 12.0)
 	Events.enemy_died.emit(self, global_position)
 	queue_free()

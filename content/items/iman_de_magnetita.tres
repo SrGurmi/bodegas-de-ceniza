@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_xboi3"]
+
+[resource]
+script = ExtResource("1_xboi3")
+id = &"iman_de_magnetita"
+display_name = "Imán de magnetita"
+description = "Lágrimas teledirigidas"
+pools = Array[int]([0, 1])
+quality = 3
+shot_effects = Array[StringName]([&"homing"])
+icon_shape = &"magnet"
+icon_color = Color(0.8509804, 0.27058825, 0.30980393, 1)
+icon_color2 = Color(0.6666667, 0.7058824, 0.78431374, 1)
+tear_color = Color(0.78431374, 0.47843137, 0.8784314, 1)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_a1qp1"]
+
+[resource]
+script = ExtResource("1_a1qp1")
+id = &"bobina_de_cobre"
+display_name = "Bobina de cobre"
+description = "Relámpagos encadenados"
+pools = Array[int]([0, 1])
+quality = 3
+shot_effects = Array[StringName]([&"chain"])
+icon_shape = &"coil"
+icon_color = Color(0.7607843, 0.45490196, 0.22745098, 1)
+icon_color2 = Color(0.62352943, 0.8784314, 1, 1)
+tear_color = Color(0.62352943, 0.8784314, 1, 1)

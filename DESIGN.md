@@ -22,23 +22,32 @@ Plantas:
 - La exportación Web solo funciona con Compatibility. Un único renderer evita mantener dos rutas.
 
 ### Resolución y cámara
-- Viewport interno 480×270, `stretch/mode=viewport`, `scale_mode=integer`, filtro `Nearest`.
-- Sala de 30×14 tiles de 16 px = 480×224 px (interior jugable 28×12).
-- La sala se pega al borde inferior de la pantalla; la banda superior de 46 px es para el HUD
-  (corazones, monedas/bombas/llaves, objeto activo, minimapa).
+- Viewport interno 640×360, `stretch/mode=viewport`, `scale_mode=integer`, filtro `Nearest`
+  (ventana 1280×720 por defecto; 1920×1080 = ×3).
+- Proporciones de twin-stick clásico: interior jugable de 15×7 casillas de 32 px (480×224) rodeado
+  de muros gruesos en perspectiva (80 px laterales, 68 px arriba/abajo). La sala ocupa la pantalla
+  entera; el HUD se dibuja sobre el muro superior. Nix mide ~1 casilla.
 
 ### Arte generado por código
-- `art/pixel_art.gd`: utilidades (plantillas de texto, círculos, ruido determinista).
-- `art/sprites.gd`: todas las definiciones (personajes como plantillas de texto, tiles procedurales).
-- `autoload/art.gd`: caché de `ImageTexture` en tiempo de carga (`Art.tex(&"player")`).
-- `tools/generate_content.gd` exporta `art/tiles.png` + `art/tileset.tres` para que las plantillas de
-  sala sean escenas `.tscn` editables en el editor. Se regenera con `tools/gen_content.sh`.
+- `art/canvas.gd`: lienzo con primitivas sombreadas (elipses con volumen, cajas, polígonos),
+  rampas de 5 tonos con desplazamiento de tono, tramado en fronteras y contorno selectivo.
+- `art/sprites_actors.gd` (Nix con cabeza/cuerpo separados, enemigos, familiares),
+  `art/sprites_world.gd` (fondo de sala por tema, rocas/pinchos/fosos, puertas, decoración,
+  antorchas, trampilla), `art/sprites_items.gd` (recogibles, HUD, 39 formas de icono de objeto),
+  `art/sprites_bosses.gd` (4 jefes × 2 fases).
+- Un tema de color y decoración por planta (`SpritesWorld.THEMES`).
+- `autoload/art.gd`: caché de texturas (`Art.tex(&"player_head_0")`, `Art.room_background(planta)`,
+  `Art.tileset(planta)`, `Art.item_icon(item)`...).
+- `tools/generate_content.gd` exporta `art/tiles.png` + `art/tileset.tres` (tema 1, para el editor),
+  las plantillas de sala y los objetos. Se regenera con `tools/gen_content.sh`.
+- Recursos externos (sonido, música, fuentes) son CC0: ver `CREDITS.md`. El arte es todo original.
 
 ### Plantillas de sala
-- Fuente en texto: `tools/room_layouts.gd` (28×12 caracteres por sala). El generador escribe
+- Fuente en texto: `game/room_layouts.gd` (15×7 caracteres por sala). El generador escribe
   `content/room_templates/<id>.tscn` con `TileMapLayer` + `Marker2D` (meta `role`, `tier`).
-- Las plantillas solo contienen el interior (rocas, pinchos, fosos). Suelo y muros los pinta `Room`.
-- Puertas en el centro de cada muro (2 tiles). Las plantillas dejan libres esos carriles.
+- Las plantillas solo contienen el interior (rocas, pinchos, fosos). Fondo y muros los pone `Room`.
+- Puertas de 1 casilla en el centro de cada muro (columna 7 / fila 3); las plantillas dejan libre
+  la casilla de la puerta y la contigua. La colisión de muros se construye con huecos en las puertas.
 
 ### Capas de colisión
 | bit | nombre            | uso                                   |
@@ -63,7 +72,33 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
 ### Proyectiles
 - `ProjectilePool` precrea 96 `Projectile` (Area2D). `fire()` reutiliza; `release()` devuelve al pool.
 - Heredan el 35 % de la velocidad del jugador.
-- Los `ShotModifier` se enganchan con hooks `on_fire`, `on_physics`, `on_hit`, `on_expire`.
+- Los `ShotModifier` se enganchan con hooks `on_fire`, `on_physics`, `on_hit`, `on_expire`. Son
+  estrategias sin estado compartidas entre lágrimas; lo propio de cada una va en `projectile.data`.
+  Implementados en `game/shot_mods.gd`: teledirigida, perforante, espectral, rebote, división,
+  fuego, veneno, escarcha, explosiva, relámpago, onda, bumerán, crecimiento, crítico.
+
+### Objetos
+- `ItemData` (Resource). Catálogo en texto en `game/item_table.gd` (60 pasivos, 11 activos y
+  15 sinergias); el generador escribe `content/items/<id>.tres`. La lista completa para
+  jugadores está en `docs/OBJETOS.md` (se regenera con `tools/generate_docs.gd`).
+- `Game.add_item()` aplica consumibles, curación, banderas y sinergias; `refresh_build()` recalcula
+  estadísticas (`PlayerStats.recalculate`) con los objetos más un ItemData virtual por sinergia.
+- Grupos (tesoro, jefe, tienda, secreta) con peso por calidad; nunca se repite un objeto visto.
+- Activos con carga por sala limpiada (`game/active_items.gd`). Familiares en `scenes/items/familiar.gd`.
+
+### Jefes
+- `scenes/bosses/boss.gd` (base): vida, fase 2 al 50 %, invulnerable en la presentación, estados
+  resistidos, contacto, muerte con secuencia (mata a los esbirros), barra en el HUD.
+- Planta 1 Barrica Madre (saltos + anillos), 2 Gran Alambique (abanicos + espirales),
+  3 Maestro Hueco (teletransporte + calaveras que persiguen), 4 Atanor (embestidas con rastro de
+  fuego + lluvia de brasas). Al vencer: objeto de jefe, corazón y trampilla.
+- Planta 5, El Pozo: una sala con la Piedra Madre; tocarla gana la partida.
+
+### Menús y ajustes
+- Título (`scenes/ui/title_screen.tscn`, escena principal), pausa (Esc/Start), opciones y controles.
+- `Settings` guarda en `user://settings.cfg`: volúmenes (buses Master/SFX/Music), pantalla completa,
+  tamaño de ventana, disparo en 8 direcciones, temblor, partículas, FPS.
+- `Music` hace fundidos entre pistas (título, plantas alternas, jefe).
 
 ### Estadísticas
 - `PlayerStats` (Resource) guarda bases como constantes y recalcula los finales desde la lista de
@@ -75,7 +110,7 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
   tienda = callejones cercanos; desafío opcional. La secreta va en la celda vacía con más vecinos
   (nunca junto al jefe) y no cuenta como atajo para las distancias.
 - Solo hay una `Room` instanciada; `FloorLayout.RoomInfo` guarda lo persistente (visitada, limpia,
-  estado). Las salas se colocan en coordenadas de mundo `celda × 480×224` y la cámara se desliza
+  estado). Las salas se colocan en coordenadas de mundo `celda × 640×360` y la cámara se desliza
   con `Tween` entre ellas.
 - `Game.reseed_for_room(cell)` resiembra `rng_loot` y `rng_enemies` con `hash([semilla, sal,
   planta, celda])`: el contenido de una sala no depende del orden de visita.
@@ -86,14 +121,27 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
 1. ✅ Proyecto base, Input Map, capas, jugador que se mueve y dispara, colisiones con muros y rocas.
 2. ✅ Enemigos básicos, vida, daño y game over.
 3. ✅ Generación de plantas, puertas, minimapa y transiciones.
-4. Recogibles, bombas, llaves, cofres, tienda y sala secreta.
-5. Sistema de objetos y sinergias.
-6. Jefes y progresión entre plantas.
-7. Pulido.
+4. ✅ Recogibles, bombas, llaves, cofres, tienda y sala secreta.
+5. ✅ Sistema de objetos y sinergias.
+6. ✅ Jefes y progresión entre plantas.
+7. ✅ Pulido: escala 640×360 y arte sombreado, partículas, sonido y música CC0, título, pausa,
+   opciones, 60 FPS con 30 enemigos y 200 proyectiles, presets de exportación macOS y Web.
 
 ## Verificación
 ```sh
 godot --headless --quit                                    # importa y compila
 godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 godot -s res://tools/playtest.gd -- /ruta/salida "30:+move_right,60:-move_right,70:shot,80:quit"
+SHEET=items godot --headless -s res://tools/sprite_sheet.gd -- hoja.png   # revisar sprites
+```
+Acciones extra de `playtest.gd`: `give:<id_objeto>`, `god`, `floor:N`, `stress`, `info`,
+`warp_trapdoor`, `tap:<acción>`, `call:Main/FloorManager.debug_goto_boss` (también `_treasure`,
+`_shop`). `PLAYTEST_SCENE=res://scenes/ui/title_screen.tscn` prueba otra escena.
+
+### Exportación
+Presets en `export_presets.cfg` (macOS universal, Web sin hilos). Hacen falta las plantillas de
+exportación de Godot 4.7.2 (Editor > Gestionar plantillas de exportación). Después:
+```sh
+godot --headless --export-release "macOS" "export/macos/Bodegas de Ceniza.zip"
+godot --headless --export-release "Web" export/web/index.html
 ```

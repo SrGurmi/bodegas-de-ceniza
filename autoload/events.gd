@@ -23,15 +23,20 @@ signal enemy_spawn_requested(data: EnemyData, position: Vector2, summoner: Node2
 signal boss_spawned(boss_name: String, max_hp: float)
 signal boss_health_changed(current: float, max_hp: float)
 signal boss_defeated
+signal trapdoor_entered
+signal relic_taken
 signal camera_shake_requested(strength: float)
 signal explosion_at(position: Vector2, radius: float)
 
 # Objetos
 signal item_collected(item: Resource)
+signal synergy_activated(synergy_name: String)
+signal active_item_used(item: Resource)
 signal item_pedestal_shown(item: Resource)
 signal pickup_collected(kind: StringName, amount: int)
 signal bomb_requested(position: Vector2)
 signal secret_revealed
+signal map_reveal_requested(include_secret: bool)
 
 # Partida
 signal run_started(seed_value: int)

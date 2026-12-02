@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_bj6cc"]
+
+[resource]
+script = ExtResource("1_bj6cc")
+id = &"puno_de_bronce"
+display_name = "Puño de bronce"
+description = "Lágrimas que empujan"
+pools = Array[int]([0, 2])
+damage = 0.5
+shot_effects = Array[StringName]([&"knockback"])
+icon_shape = &"fist"
+icon_color = Color(0.7607843, 0.45490196, 0.22745098, 1)
+icon_color2 = Color(0.47843137, 0.27058825, 0.13333334, 1)

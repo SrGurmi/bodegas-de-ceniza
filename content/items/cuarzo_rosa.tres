@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_1clsl"]
+
+[resource]
+script = ExtResource("1_1clsl")
+id = &"cuarzo_rosa"
+display_name = "Cuarzo rosa"
+description = "Golpes con cariño"
+quality = 2
+heal = 2
+damage_multiplier = 1.2
+icon_shape = &"crystals"
+icon_color = Color(0.9411765, 0.627451, 0.7529412, 1)
+icon_color2 = Color(1, 0.8156863, 0.8784314, 1)

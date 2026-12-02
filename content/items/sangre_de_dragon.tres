@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_o4pea"]
+
+[resource]
+script = ExtResource("1_o4pea")
+id = &"sangre_de_dragon"
+display_name = "Sangre de dragón"
+description = "Arde por dentro"
+pools = Array[int]([1])
+quality = 3
+hearts = 1
+heal = 2
+damage = 1.0
+icon_shape = &"vial"
+icon_color = Color(0.8509804, 0.27058825, 0.30980393, 1)
+icon_color2 = Color(0.56078434, 0.15294118, 0.19215687, 1)

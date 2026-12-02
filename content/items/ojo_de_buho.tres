@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_bv1ms"]
+
+[resource]
+script = ExtResource("1_bv1ms")
+id = &"ojo_de_buho"
+display_name = "Ojo de búho"
+description = "Golpes críticos"
+pools = Array[int]([0, 3])
+quality = 2
+luck = 0.5
+shot_effects = Array[StringName]([&"crit"])
+icon_shape = &"eye"
+icon_color = Color(0.9411765, 0.77254903, 0.28235295, 1)
+icon_color2 = Color(0.47843137, 0.27058825, 0.13333334, 1)

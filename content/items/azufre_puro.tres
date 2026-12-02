@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_i13vj"]
+
+[resource]
+script = ExtResource("1_i13vj")
+id = &"azufre_puro"
+display_name = "Azufre puro"
+description = "Huele a infierno"
+pools = Array[int]([0, 1])
+quality = 3
+damage_multiplier = 1.5
+fire_rate = -0.4
+icon_shape = &"crystals"
+icon_color = Color(0.9411765, 0.8156863, 0.28235295, 1)
+icon_color2 = Color(0.70980394, 0.5411765, 0.10980392, 1)
+tear_color = Color(0.9411765, 0.8156863, 0.28235295, 1)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_cf6s7"]
+
+[resource]
+script = ExtResource("1_cf6s7")
+id = &"resina_elastica"
+display_name = "Resina elástica"
+description = "Rebotan en los muros"
+shot_range = 60.0
+shot_effects = Array[StringName]([&"bounce"])
+icon_shape = &"ball"
+icon_color = Color(0.8784314, 0.47843137, 0.22745098, 1)
+icon_color2 = Color(1, 0.6901961, 0.47843137, 1)

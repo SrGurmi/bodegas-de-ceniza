@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_tyfoa"]
+
+[resource]
+script = ExtResource("1_tyfoa")
+id = &"bolsa_de_polvora"
+display_name = "Bolsa de pólvora"
+description = "+5 bombas más grandes"
+pools = Array[int]([0, 2])
+flags = Array[StringName]([&"big_bombs"])
+give_bombs = 5
+icon_shape = &"pouch"
+icon_color = Color(0.2901961, 0.26666668, 0.34509805, 1)
+icon_color2 = Color(0.8784314, 0.47843137, 0.22745098, 1)

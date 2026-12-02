@@ -17,6 +17,8 @@ func _ready() -> void:
 
 
 func shake(strength: float) -> void:
+	if not Settings.screen_shake:
+		return
 	_strength = maxf(_strength, strength)
 
 

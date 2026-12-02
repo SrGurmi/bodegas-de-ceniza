@@ -6,7 +6,10 @@ extends Node
 signal transition_finished(cell: Vector2i)
 
 const ROOM_SCENE: PackedScene = preload("res://scenes/rooms/room.tscn")
-const DOOR_INSET: float = 22.0
+## Planta final (El Pozo): una sola sala con la Piedra Madre.
+const FINAL_FLOOR: int = 5
+## Distancia desde el borde del interior a la que aparece el jugador al cruzar una puerta.
+const ENTRY_INSET: float = 30.0
 
 var layout: FloorLayout
 var current: Room
@@ -16,45 +19,56 @@ var transitioning: bool = false
 var _world: Node2D
 var _player: Player
 var _camera: GameCamera
-var _hud_band: int = 46
 
 
-func setup(world: Node2D, player: Player, camera: GameCamera, hud_band: int) -> void:
+func setup(world: Node2D, player: Player, camera: GameCamera) -> void:
 	_world = world
 	_player = player
 	_camera = camera
-	_hud_band = hud_band
 
 
 func start_floor() -> void:
 	if current != null:
 		current.queue_free()
 		current = null
-	layout = FloorGenerator.generate(Game.rng_floor, Game.floor_number)
+	if Game.floor_number >= FINAL_FLOOR:
+		layout = _final_layout()
+	else:
+		layout = FloorGenerator.generate(Game.rng_floor, Game.floor_number)
 	layout.seed_value = Game.seed_value
 	Events.floor_generated.emit(layout)
 	_enter_room(layout.start_cell, Vector2i.ZERO)
+
+
+func _final_layout() -> FloorLayout:
+	var l: FloorLayout = FloorLayout.new()
+	var info: FloorLayout.RoomInfo = FloorLayout.RoomInfo.new()
+	info.cell = Vector2i.ZERO
+	info.kind = FloorLayout.RoomKind.START
+	info.template_id = "final_01"
+	l.rooms[info.cell] = info
+	l.start_cell = info.cell
+	l.boss_cell = info.cell
+	return l
 
 
 func room_world_origin(cell: Vector2i) -> Vector2:
 	return Vector2(cell * Tiles.ROOM_PX)
 
 
+## La sala ocupa toda la pantalla: la cámara apunta a su centro.
 func camera_target(cell: Vector2i) -> Vector2:
-	var viewport_h: float = float(ProjectSettings.get_setting("display/window/size/viewport_height"))
-	var spare: float = viewport_h - Tiles.ROOM_PX.y
-	return room_world_origin(cell) + Vector2(Tiles.ROOM_PX) * 0.5 - Vector2(0, _hud_band - spare * 0.5)
+	return room_world_origin(cell) + Vector2(Tiles.ROOM_PX) * 0.5
 
 
 ## Posición del jugador al entrar por el muro `from_dir` (dirección por la que se ha movido).
 func entry_position(cell: Vector2i, from_dir: Vector2i) -> Vector2:
-	var center: Vector2 = room_world_origin(cell) + Vector2(Tiles.ROOM_PX) * 0.5
+	var origin: Vector2 = room_world_origin(cell)
 	if from_dir == Vector2i.ZERO:
-		return center
-	var half: Vector2 = Vector2(Tiles.ROOM_PX) * 0.5
+		return origin + Tiles.inner_rect().get_center()
 	# Entramos por el muro opuesto a la dirección del movimiento.
-	var wall: Vector2 = -Vector2(from_dir)
-	return center + wall * (half - Vector2(Tiles.SIZE, Tiles.SIZE) - Vector2(DOOR_INSET, DOOR_INSET)) * wall.abs()
+	var wall: Vector2i = -from_dir
+	return origin + Room.door_position(wall) - Vector2(wall) * ENTRY_INSET
 
 
 func _build_room(cell: Vector2i) -> Room:
@@ -73,6 +87,7 @@ func _build_room(cell: Vector2i) -> Room:
 		var ninfo: FloorLayout.RoomInfo = layout.get_room(n)
 		var dir: Vector2i = n - cell
 		room.add_door(dir, ninfo.kind, _door_state_for(info, ninfo))
+	room.build_walls()
 	room.door_entered.connect(_on_door_entered)
 	room.door_unlock_requested.connect(_on_unlock_requested)
 	room.secret_door_found.connect(_on_secret_door_found)
@@ -98,7 +113,7 @@ func _on_unlock_requested(dir: Vector2i) -> void:
 		return
 	layout.open_edge(current_cell, current_cell + dir)
 	current.unlock_door(dir)
-	Audio.play(&"door", -8.0, 1.6)
+	Audio.play(&"unlock", -4.0)
 
 
 func _on_secret_door_found(dir: Vector2i) -> void:
@@ -127,7 +142,7 @@ func _enter_room(cell: Vector2i, from_dir: Vector2i) -> void:
 	_player.velocity = Vector2.ZERO
 	_player.global_position = entry_position(cell, from_dir)
 	Events.room_transition_started.emit(previous.cell, cell)
-	Audio.play(&"door", -10.0)
+	Audio.play(&"room_enter", -14.0)
 	var tween: Tween = _camera.slide_to(camera_target(cell))
 	await tween.finished
 	previous.queue_free()
@@ -140,6 +155,7 @@ func _after_transition(room: Room) -> void:
 	room.spawn_enemies(Game.rng_enemies)
 	if room.alive_enemies() > 0:
 		room.set_doors_closed(true)
+		Audio.play(&"door_close", -6.0)
 	transition_finished.emit(room.cell)
 
 
@@ -176,6 +192,32 @@ func debug_skip_room() -> void:
 	old.queue_free()
 	current = null
 	_enter_room(target, Vector2i.ZERO)
+
+
+## Atajo de depuración: salta a la primera sala del tipo dado ("treasure", "shop", "boss"...).
+func debug_goto(kind_name: String) -> void:
+	if transitioning:
+		return
+	for info: FloorLayout.RoomInfo in layout.rooms.values():
+		if String(FloorLayout.kind_name(info.kind)) == kind_name and info.cell != current_cell:
+			var old: Room = current
+			layout.get_room(old.cell).state = old.capture_state()
+			old.queue_free()
+			current = null
+			_enter_room(info.cell, Vector2i.ZERO)
+			return
+
+
+func debug_goto_treasure() -> void:
+	debug_goto("treasure")
+
+
+func debug_goto_shop() -> void:
+	debug_goto("shop")
+
+
+func debug_goto_boss() -> void:
+	debug_goto("boss")
 
 
 ## Atajo de depuración: mata a todos los enemigos de la sala (incluidos los que nacen al morir otros).

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_m64vm"]
+
+[resource]
+script = ExtResource("1_m64vm")
+id = &"escarcha_de_nitro"
+display_name = "Escarcha de nitro"
+description = "Lágrimas heladas"
+shot_effects = Array[StringName]([&"slow"])
+icon_shape = &"snowflake"
+icon_color = Color(0.62352943, 0.8784314, 1, 1)
+tear_color = Color(0.62352943, 0.8784314, 1, 1)

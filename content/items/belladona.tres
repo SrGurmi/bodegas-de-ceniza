@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_0qoci"]
+
+[resource]
+script = ExtResource("1_0qoci")
+id = &"belladona"
+display_name = "Belladona"
+description = "Lágrimas venenosas"
+pools = Array[int]([0, 3])
+quality = 2
+shot_effects = Array[StringName]([&"poison"])
+icon_shape = &"berry"
+icon_color = Color(0.2901961, 0.16470589, 0.41568628, 1)
+icon_color2 = Color(0.43529412, 0.5411765, 0.22745098, 1)
+tear_color = Color(0.47843137, 0.8156863, 0.22745098, 1)

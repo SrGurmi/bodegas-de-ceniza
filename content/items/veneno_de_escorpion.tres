@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_xrfv7"]
+
+[resource]
+script = ExtResource("1_xrfv7")
+id = &"veneno_de_escorpion"
+display_name = "Veneno de escorpión"
+description = "Pica fuerte y envenena"
+pools = Array[int]([1, 3])
+quality = 3
+damage = 1.5
+fire_rate = -0.3
+shot_effects = Array[StringName]([&"poison"])
+icon_shape = &"vial"
+icon_color = Color(0.6039216, 0.8156863, 0.22745098, 1)
+icon_color2 = Color(0.22745098, 0.3529412, 0.101960786, 1)
+tear_color = Color(0.6039216, 0.8156863, 0.22745098, 1)

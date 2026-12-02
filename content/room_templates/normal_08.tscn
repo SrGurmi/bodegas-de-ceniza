@@ -3,33 +3,38 @@
 [ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_shh4u"]
 [ext_resource type="TileSet" path="res://art/tileset.tres" id="2_f7drg"]
 
-[node name="RoomTemplate" type="Node2D" unique_id=61176136]
+[node name="RoomTemplate" type="Node2D" unique_id=70412740]
 script = ExtResource("1_shh4u")
 template_id = "normal_08"
 difficulty = 3
 
-[node name="Tiles" type="TileMapLayer" parent="." unique_id=1068774618]
-tile_map_data = PackedByteArray("AAACAAEAAAAAAAIAAAACAAIAAAAAAAIAAAAZAAIAAAABAAIAAAACAAMAAAABAAIAAAAZAAMAAAAAAAIAAAAIAAQAAAABAAQAAAAJAAQAAAABAAQAAAASAAQAAAABAAQAAAATAAQAAAABAAQAAAAIAAUAAAAAAAQAAAAJAAUAAAAAAAQAAAANAAUAAAABAAIAAAAOAAUAAAAAAAIAAAASAAUAAAAAAAQAAAATAAUAAAAAAAQAAAAIAAYAAAAAAAQAAAAJAAYAAAAAAAQAAAANAAYAAAAAAAIAAAAOAAYAAAABAAIAAAASAAYAAAAAAAQAAAATAAYAAAAAAAQAAAAIAAcAAAAAAAQAAAAJAAcAAAAAAAQAAAASAAcAAAAAAAQAAAATAAcAAAAAAAQAAAACAAgAAAAAAAIAAAAZAAgAAAAAAAIAAAACAAkAAAABAAIAAAAZAAkAAAABAAIAAAAZAAoAAAAAAAIAAAA=")
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=2131994011]
+tile_map_data = PackedByteArray("AAADAAEAAAAAAAAAAAAEAAEAAAABAAAAAAAFAAEAAAABAAAAAAAGAAEAAAABAAAAAAAIAAEAAAABAAAAAAAJAAEAAAABAAAAAAAKAAEAAAACAAAAAAALAAEAAAABAAAAAAADAAIAAAABAAAAAAALAAIAAAABAAAAAAADAAMAAAABAAAAAAALAAMAAAAAAAAAAAADAAQAAAAAAAAAAAALAAQAAAABAAAAAAADAAUAAAAAAAAAAAAEAAUAAAABAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAIAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAAACAAAAAAALAAUAAAAAAAAAAAA=")
 tile_set = ExtResource("2_f7drg")
 
-[node name="Spawns" type="Node2D" parent="." unique_id=196344416]
+[node name="Spawns" type="Node2D" parent="." unique_id=768545819]
 
-[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=920488211]
-position = Vector2(136, 40)
+[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=901369659]
+position = Vector2(48, 48)
 metadata/role = &"enemy"
 metadata/tier = 2
 
-[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=1241933998]
-position = Vector2(328, 40)
+[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=184138812]
+position = Vector2(432, 48)
 metadata/role = &"enemy"
 metadata/tier = 2
 
-[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=303329087]
-position = Vector2(136, 152)
+[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=966847311]
+position = Vector2(240, 112)
+metadata/role = &"enemy"
+metadata/tier = 1
+
+[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=10083067]
+position = Vector2(48, 176)
 metadata/role = &"enemy"
 metadata/tier = 2
 
-[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=910956888]
-position = Vector2(328, 152)
+[node name="Enemy_5" type="Marker2D" parent="Spawns" unique_id=2049315995]
+position = Vector2(432, 176)
 metadata/role = &"enemy"
 metadata/tier = 2

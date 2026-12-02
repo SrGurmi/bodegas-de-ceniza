@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_kibia"]
+
+[resource]
+script = ExtResource("1_kibia")
+id = &"rosa_de_los_vientos"
+display_name = "Rosa de los vientos"
+description = "Disparas en cruz"
+pools = Array[int]([0, 1])
+quality = 3
+fire_rate_multiplier = 0.75
+flags = Array[StringName]([&"four_way"])
+icon_shape = &"rose"
+icon_color = Color(0.8509804, 0.27058825, 0.30980393, 1)
+icon_color2 = Color(0.30980393, 0.28235295, 0.34117648, 1)

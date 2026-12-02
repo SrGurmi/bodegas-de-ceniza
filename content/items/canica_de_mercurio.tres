@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_xxfqp"]
+
+[resource]
+script = ExtResource("1_xxfqp")
+id = &"canica_de_mercurio"
+display_name = "Canica de mercurio"
+description = "Saltan de enemigo en enemigo"
+pools = Array[int]([0, 1])
+quality = 3
+shot_effects = Array[StringName]([&"ricochet"])
+icon_shape = &"ball"
+icon_color = Color(0.78431374, 0.8156863, 0.8784314, 1)
+tear_color = Color(0.8156863, 0.84705883, 0.9098039, 1)

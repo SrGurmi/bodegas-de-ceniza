@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_hbs3v"]
+
+[resource]
+script = ExtResource("1_hbs3v")
+id = &"prisma_roto"
+display_name = "Prisma roto"
+description = "Se parten al chocar"
+pools = Array[int]([0, 3])
+quality = 2
+shot_effects = Array[StringName]([&"split"])
+icon_shape = &"prism"
+icon_color = Color(0.7490196, 0.9137255, 0.9411765, 1)
+icon_color2 = Color(0.9411765, 0.627451, 0.8156863, 1)

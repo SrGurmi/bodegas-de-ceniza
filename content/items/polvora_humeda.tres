@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_4djqu"]
+
+[resource]
+script = ExtResource("1_4djqu")
+id = &"polvora_humeda"
+display_name = "Pólvora húmeda"
+description = "Lágrimas explosivas"
+pools = Array[int]([0, 1])
+quality = 4
+fire_rate_multiplier = 0.7
+shot_effects = Array[StringName]([&"explode"])
+icon_shape = &"powder"
+icon_color = Color(0.2901961, 0.26666668, 0.34509805, 1)
+icon_color2 = Color(0.78431374, 0.627451, 0.3137255, 1)
+tear_color = Color(0.2901961, 0.26666668, 0.34509805, 1)

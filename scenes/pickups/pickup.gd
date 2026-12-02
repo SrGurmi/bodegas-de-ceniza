@@ -6,8 +6,9 @@ signal chest_opened(position: Vector2)
 
 enum Kind { HEART_HALF, HEART_FULL, COIN, COIN_BIG, BOMB, KEY, CHEST, CHEST_LOCKED, CHEST_OPEN }
 
-const FRICTION: float = 160.0
-const BOUNDS: Rect2 = Rect2(24, 24, 432, 176)
+const FRICTION: float = 300.0
+## Zona en la que pueden quedar los recogibles (interior de la sala con margen).
+const MARGIN: float = 14.0
 
 var kind: Kind = Kind.COIN
 var price: int = 0
@@ -16,6 +17,7 @@ var _bob: float = 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var label: Label = $Price
+@onready var shadow: Sprite2D = $Shadow
 
 
 func setup(new_kind: Kind, new_price: int = 0) -> void:
@@ -33,6 +35,7 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	sprite.texture = Art.tex(texture_id(kind))
+	shadow.texture = Art.tex(&"shadow_m" if kind >= Kind.CHEST else &"shadow_s")
 	label.visible = price > 0
 	label.text = "%d" % price
 	var collectible: bool = kind != Kind.CHEST_OPEN
@@ -43,11 +46,15 @@ func _physics_process(delta: float) -> void:
 	if velocity.length_squared() > 1.0:
 		position += velocity * delta
 		velocity = velocity.move_toward(Vector2.ZERO, FRICTION * delta)
-		position.x = clampf(position.x, BOUNDS.position.x, BOUNDS.end.x)
-		position.y = clampf(position.y, BOUNDS.position.y, BOUNDS.end.y)
-	if kind == Kind.KEY or kind == Kind.COIN or kind == Kind.COIN_BIG:
+		var bounds: Rect2 = Tiles.inner_rect().grow(-MARGIN)
+		position.x = clampf(position.x, bounds.position.x, bounds.end.x)
+		position.y = clampf(position.y, bounds.position.y, bounds.end.y)
+	if kind == Kind.KEY or kind == Kind.COIN or kind == Kind.COIN_BIG or kind == Kind.HEART_FULL or kind == Kind.HEART_HALF:
 		_bob += delta * 4.0
-		sprite.position.y = -4.0 + sin(_bob) * 1.0
+		sprite.position.y = -8.0 + sin(_bob) * 1.5
+		# Brillo periódico de las monedas
+		if kind != Kind.HEART_FULL and kind != Kind.HEART_HALF:
+			sprite.modulate = Color.WHITE * (1.0 + maxf(0.0, sin(_bob * 1.5) - 0.85) * 3.0)
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -81,12 +88,36 @@ func _try_collect(player: Player) -> void:
 			kind = Kind.CHEST_OPEN
 			price = 0
 			_refresh()
-			Audio.play(&"door", -8.0, 1.5)
+			Audio.play(&"chest_open", -4.0)
 			chest_opened.emit(global_position)
 			return
 	Events.pickup_collected.emit(kind_name(kind), 1)
-	Audio.play(&"pickup", -8.0, 1.0 if kind != Kind.COIN else 1.2)
+	_play_collect_sound()
+	Fx.burst(global_position + Vector2(0, -8), _sparkle_color(), 8, 70.0, 2.0, 0.35)
 	queue_free()
+
+
+func _play_collect_sound() -> void:
+	match kind:
+		Kind.HEART_HALF, Kind.HEART_FULL:
+			Audio.play(&"heart", -6.0, randf_range(0.95, 1.1))
+		Kind.COIN:
+			Audio.play(&"coin", -6.0, randf_range(0.95, 1.1))
+		Kind.COIN_BIG:
+			Audio.play(&"coin_big", -6.0)
+		Kind.BOMB:
+			Audio.play(&"bomb_pickup", -4.0)
+		Kind.KEY:
+			Audio.play(&"key", -4.0)
+		_:
+			Audio.play(&"pickup", -10.0)
+
+
+func _sparkle_color() -> Color:
+	match kind:
+		Kind.HEART_HALF, Kind.HEART_FULL: return Color("ff6070")
+		Kind.KEY, Kind.COIN, Kind.COIN_BIG: return Color("ffe080")
+	return Color(0.9, 0.9, 1.0)
 
 
 func _can_take(player: Player) -> bool:

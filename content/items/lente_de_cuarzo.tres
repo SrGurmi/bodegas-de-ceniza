@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_ixq3a"]
+
+[resource]
+script = ExtResource("1_ixq3a")
+id = &"lente_de_cuarzo"
+display_name = "Lente de cuarzo"
+description = "Más alcance"
+pools = Array[int]([0, 2])
+shot_speed = 40.0
+shot_range = 80.0
+icon_shape = &"lens"
+icon_color = Color(0.7490196, 0.9137255, 0.9411765, 1)
+icon_color2 = Color(0.7607843, 0.45490196, 0.22745098, 1)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_5aluh"]
+
+[resource]
+script = ExtResource("1_5aluh")
+id = &"pluma_de_cuervo"
+display_name = "Pluma de cuervo"
+description = "¡Vuelas!"
+pools = Array[int]([0, 1])
+quality = 3
+move_speed = 15.0
+flying = true
+icon_shape = &"feather"
+icon_color = Color(0.22745098, 0.2, 0.27450982, 1)
+icon_color2 = Color(0.41568628, 0.36862746, 0.5019608, 1)

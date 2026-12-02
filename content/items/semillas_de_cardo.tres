@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_7ji5l"]
+
+[resource]
+script = ExtResource("1_7ji5l")
+id = &"semillas_de_cardo"
+display_name = "Semillas de cardo"
+description = "Lágrimas que esperan"
+pools = Array[int]([0, 3])
+quality = 2
+shot_range = 40.0
+shot_effects = Array[StringName]([&"mine"])
+icon_shape = &"seed"
+icon_color = Color(0.9098039, 0.9098039, 0.9411765, 1)
+icon_color2 = Color(0.47843137, 0.22745098, 0.5411765, 1)

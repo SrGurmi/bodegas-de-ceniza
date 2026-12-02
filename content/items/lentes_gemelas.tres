@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_jpese"]
+
+[resource]
+script = ExtResource("1_jpese")
+id = &"lentes_gemelas"
+display_name = "Lentes gemelas"
+description = "Doble disparo"
+pools = Array[int]([0, 1])
+quality = 3
+extra_shots = 1
+icon_shape = &"glasses"
+icon_color = Color(0.7490196, 0.9137255, 0.9411765, 1)
+icon_color2 = Color(0.30980393, 0.28235295, 0.34117648, 1)

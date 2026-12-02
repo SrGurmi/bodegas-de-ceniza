@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_o41jn"]
+
+[resource]
+script = ExtResource("1_o41jn")
+id = &"cuerno_molido"
+display_name = "Cuerno molido"
+description = "Lágrimas con cuerpo"
+pools = Array[int]([0, 1])
+quality = 2
+damage = 1.0
+shot_size_multiplier = 1.25
+icon_shape = &"horn"
+icon_color = Color(0.9098039, 0.8627451, 0.78431374, 1)
+icon_color2 = Color(0.47843137, 0.27058825, 0.13333334, 1)

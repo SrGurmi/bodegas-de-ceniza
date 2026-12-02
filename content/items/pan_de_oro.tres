@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_mhboc"]
+
+[resource]
+script = ExtResource("1_mhboc")
+id = &"pan_de_oro"
+display_name = "Pan de oro"
+description = "Los enemigos sueltan monedas"
+pools = Array[int]([0, 2, 3])
+quality = 2
+shot_effects = Array[StringName]([&"midas"])
+icon_shape = &"leaf"
+icon_color = Color(0.9411765, 0.77254903, 0.28235295, 1)
+icon_color2 = Color(0.70980394, 0.5411765, 0.10980392, 1)

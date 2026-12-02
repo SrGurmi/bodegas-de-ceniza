@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_3jjup"]
+
+[resource]
+script = ExtResource("1_3jjup")
+id = &"ojos_de_arana"
+display_name = "Ojos de araña"
+description = "Cuádruple disparo"
+pools = Array[int]([0, 1])
+quality = 4
+fire_rate_multiplier = 0.45
+extra_shots = 3
+icon_shape = &"spider"
+icon_color = Color(0.22745098, 0.2, 0.27450982, 1)
+icon_color2 = Color(0.8509804, 0.27058825, 0.30980393, 1)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Exporta a `res://art/` el atlas de tiles (PNG) y el TileSet, y construye las plantillas de
-## sala (.tscn) a partir de `tools/room_layouts.gd`.
+## sala (.tscn) a partir de `game/room_layouts.gd`.
 ##
 ## Uso (desde la raíz del proyecto):
 ##   godot --headless -s res://tools/generate_content.gd      # escribe art/tiles.png
@@ -15,7 +15,8 @@ const TEMPLATE_SCRIPT: String = "res://scenes/rooms/room_template.gd"
 
 
 func _initialize() -> void:
-	var atlas: Image = Sprites.build_tile_atlas()
+	# El atlas del editor usa el tema de la primera planta; en partida `Art` crea uno por tema.
+	var atlas: Image = SpritesWorld.build_tile_atlas(SpritesWorld.theme(1))
 	var err: Error = atlas.save_png(TILES_PNG)
 	print("[gen] tiles.png: ", error_string(err))
 	if not ResourceLoader.exists(TILES_PNG, "Texture2D"):
@@ -23,57 +24,11 @@ func _initialize() -> void:
 		quit()
 		return
 	var texture: Texture2D = load(TILES_PNG)
-	_write_tileset(texture)
-	_write_templates()
-	quit()
-
-
-func _write_tileset(texture: Texture2D) -> void:
-	var ts: TileSet = TileSet.new()
-	ts.tile_size = Vector2i(Tiles.SIZE, Tiles.SIZE)
-	ts.add_physics_layer(Tiles.PHYS_WORLD)
-	ts.set_physics_layer_collision_layer(Tiles.PHYS_WORLD, Layers.WORLD)
-	ts.set_physics_layer_collision_mask(Tiles.PHYS_WORLD, 0)
-	ts.add_physics_layer(Tiles.PHYS_ROCK)
-	ts.set_physics_layer_collision_layer(Tiles.PHYS_ROCK, Layers.ROCK)
-	ts.set_physics_layer_collision_mask(Tiles.PHYS_ROCK, 0)
-	ts.add_physics_layer(Tiles.PHYS_PIT)
-	ts.set_physics_layer_collision_layer(Tiles.PHYS_PIT, Layers.PIT)
-	ts.set_physics_layer_collision_mask(Tiles.PHYS_PIT, 0)
-
-	var src: TileSetAtlasSource = TileSetAtlasSource.new()
-	src.texture = texture
-	src.texture_region_size = Vector2i(Tiles.SIZE, Tiles.SIZE)
-	# La fuente debe estar en el TileSet antes de crear tiles: los datos físicos dependen de sus capas.
-	ts.add_source(src, Tiles.SOURCE_ID)
-	var all_tiles: Array[Vector2i] = [
-		Tiles.FLOOR, Tiles.FLOOR_ALT, Tiles.FLOOR_CRACK,
-		Tiles.WALL, Tiles.WALL_ALT,
-		Tiles.ROCK, Tiles.ROCK_ALT,
-		Tiles.SPIKES, Tiles.PIT, Tiles.PIT_EDGE, Tiles.DOOR_SLOT,
-	]
-	for coords: Vector2i in all_tiles:
-		src.create_tile(coords)
-	var half: float = Tiles.SIZE * 0.5
-	var full: PackedVector2Array = PackedVector2Array([
-		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
-	var inset: float = half - 2.0
-	var small: PackedVector2Array = PackedVector2Array([
-		Vector2(-inset, -inset), Vector2(inset, -inset), Vector2(inset, inset), Vector2(-inset, inset)])
-	_add_collision(src, Tiles.WALL, Tiles.PHYS_WORLD, full)
-	_add_collision(src, Tiles.WALL_ALT, Tiles.PHYS_WORLD, full)
-	_add_collision(src, Tiles.ROCK, Tiles.PHYS_ROCK, small)
-	_add_collision(src, Tiles.ROCK_ALT, Tiles.PHYS_ROCK, small)
-	_add_collision(src, Tiles.PIT, Tiles.PHYS_PIT, full)
-	_add_collision(src, Tiles.PIT_EDGE, Tiles.PHYS_PIT, full)
-	var err: Error = ResourceSaver.save(ts, TILESET_PATH)
+	err = ResourceSaver.save(TilesetBuilder.build(texture), TILESET_PATH)
 	print("[gen] tileset.tres: ", error_string(err))
-
-
-func _add_collision(src: TileSetAtlasSource, coords: Vector2i, layer: int, points: PackedVector2Array) -> void:
-	var td: TileData = src.get_tile_data(coords, 0)
-	td.add_collision_polygon(layer)
-	td.set_collision_polygon_points(layer, 0, points)
+	_write_templates()
+	_write_items()
+	quit()
 
 
 func _write_templates() -> void:
@@ -111,7 +66,8 @@ func _write_templates() -> void:
 				var ch: String = row[x]
 				match ch:
 					"#":
-						var variant: Vector2i = Tiles.ROCK if PixelArt.hash_noise(x, y, count) < 0.6 else Tiles.ROCK_ALT
+						var n: float = PixelArt.hash_noise(x, y, count)
+						var variant: Vector2i = Tiles.ROCK if n < 0.55 else (Tiles.ROCK_ALT if n < 0.85 else Tiles.ROCK_ALT2)
 						tiles.set_cell(cell, Tiles.SOURCE_ID, variant)
 					"^":
 						tiles.set_cell(cell, Tiles.SOURCE_ID, Tiles.SPIKES)
@@ -119,8 +75,6 @@ func _write_templates() -> void:
 						var above: String = rows[y - 1][x] if y > 0 else "."
 						var atlas: Vector2i = Tiles.PIT if above == "O" else Tiles.PIT_EDGE
 						tiles.set_cell(cell, Tiles.SOURCE_ID, atlas)
-					",":
-						tiles.set_cell(cell, Tiles.SOURCE_ID, Tiles.FLOOR_ALT)
 					"e", "E", "p", "b", "s":
 						marker_count += 1
 						var m: Marker2D = Marker2D.new()
@@ -143,6 +97,42 @@ func _write_templates() -> void:
 		root.free()
 		count += 1
 	print("[gen] plantillas escritas: ", count)
+
+
+## Un ItemData (.tres) por entrada de ItemTable.ITEMS.
+func _write_items() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ContentDB.ITEM_DIR))
+	var count: int = 0
+	for entry: Dictionary in ItemTable.ITEMS:
+		var item: ItemData = ItemData.new()
+		for key: String in entry.keys():
+			var v: Variant = entry[key]
+			match key:
+				"id", "icon_shape", "familiar":
+					item.set(key, StringName(v))
+				"icon_color", "icon_color2", "tear_color":
+					item.set(key, Color(v))
+				"pools":
+					var pools: Array[int] = []
+					for p: String in v:
+						pools.append(ItemData.Pool[p.to_upper()])
+					item.pools = pools
+				"shot_effects", "flags":
+					var names: Array[StringName] = []
+					for n: String in v:
+						names.append(StringName(n))
+					item.set(key, names)
+				_:
+					if not key in item:
+						push_error("[gen] objeto %s: campo desconocido '%s'" % [entry["id"], key])
+						continue
+					item.set(key, v)
+		var path: String = ContentDB.ITEM_DIR + String(item.id) + ".tres"
+		var err: Error = ResourceSaver.save(item, path)
+		if err != OK:
+			push_error("[gen] %s: %s" % [path, error_string(err)])
+		count += 1
+	print("[gen] objetos escritos: ", count)
 
 
 func _marker_prefix(ch: String) -> String:

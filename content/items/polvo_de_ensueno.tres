@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_esiuq"]
+
+[resource]
+script = ExtResource("1_esiuq")
+id = &"polvo_de_ensueno"
+display_name = "Polvo de ensueño"
+description = "Confunde a los enemigos"
+pools = Array[int]([0, 3])
+quality = 2
+shot_effects = Array[StringName]([&"confuse"])
+icon_shape = &"powder"
+icon_color = Color(0.78431374, 0.47843137, 0.8784314, 1)
+icon_color2 = Color(0.9411765, 0.627451, 0.9411765, 1)
+tear_color = Color(0.9411765, 0.627451, 0.9411765, 1)

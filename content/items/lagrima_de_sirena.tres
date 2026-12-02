@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_tjmpq"]
+
+[resource]
+script = ExtResource("1_tjmpq")
+id = &"lagrima_de_sirena"
+display_name = "Lágrima de sirena"
+description = "Lágrimas veloces"
+pools = Array[int]([0, 2])
+shot_speed = 80.0
+shot_range = 80.0
+icon_shape = &"drop"
+icon_color = Color(0.49803922, 0.84705883, 1, 1)
+icon_color2 = Color(0.22745098, 0.47843137, 0.7529412, 1)
+tear_color = Color(0.49803922, 0.84705883, 1, 1)

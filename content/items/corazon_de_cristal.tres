@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_ht3qj"]
+
+[resource]
+script = ExtResource("1_ht3qj")
+id = &"corazon_de_cristal"
+display_name = "Corazón de cristal"
+description = "Vida extra"
+pools = Array[int]([1, 2])
+hearts = 1
+heal = 2
+icon_shape = &"heart"
+icon_color = Color(0.8784314, 0.2509804, 0.30980393, 1)
+icon_color2 = Color(1, 0.6039216, 0.65882355, 1)

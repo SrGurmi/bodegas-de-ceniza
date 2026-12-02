@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_jypqr"]
+
+[resource]
+script = ExtResource("1_jypqr")
+id = &"lagrima_de_dragon"
+display_name = "Lágrima de dragón"
+description = "Estalla en 8 direcciones"
+active = true
+charge = 2
+pools = Array[int]([0, 1])
+icon_shape = &"drop"
+icon_color = Color(0.8509804, 0.27058825, 0.30980393, 1)
+icon_color2 = Color(1, 0.6901961, 0.22745098, 1)

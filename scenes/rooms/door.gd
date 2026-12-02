@@ -11,6 +11,7 @@ enum DoorState { OPEN, CLOSED, LOCKED, HIDDEN }
 var direction: Vector2i = Vector2i.UP
 var target_kind: FloorLayout.RoomKind = FloorLayout.RoomKind.NORMAL
 var state: DoorState = DoorState.OPEN
+var floor_number: int = 1
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var blocker: StaticBody2D = $Blocker
@@ -28,7 +29,8 @@ func _ready() -> void:
 	_refresh()
 
 
-func setup(dir: Vector2i, kind: FloorLayout.RoomKind, initial: DoorState) -> void:
+func setup(dir: Vector2i, kind: FloorLayout.RoomKind, initial: DoorState, floor_num: int = 1) -> void:
+	floor_number = floor_num
 	direction = dir
 	target_kind = kind
 	state = initial
@@ -42,18 +44,17 @@ func set_state(new_state: DoorState) -> void:
 
 
 func _refresh() -> void:
-	var accent: Color = accent_for(target_kind)
 	match state:
 		DoorState.OPEN:
-			sprite.texture = Art.door_texture(accent, false)
+			sprite.texture = Art.door(floor_number, target_kind, "open")
 			sprite.visible = true
 			blocker_shape.set_deferred("disabled", true)
 		DoorState.CLOSED:
-			sprite.texture = Art.door_texture(accent, true)
+			sprite.texture = Art.door(floor_number, target_kind, "closed")
 			sprite.visible = true
 			blocker_shape.set_deferred("disabled", false)
 		DoorState.LOCKED:
-			sprite.texture = Art.door_texture(Sprites.PAL["y"], true)
+			sprite.texture = Art.door(floor_number, target_kind, "locked")
 			sprite.visible = true
 			blocker_shape.set_deferred("disabled", false)
 		DoorState.HIDDEN:
@@ -68,13 +69,3 @@ func _on_body_entered(body: Node2D) -> void:
 		entered.emit(direction)
 	elif state == DoorState.LOCKED:
 		unlock_requested.emit(direction)
-
-
-static func accent_for(kind: FloorLayout.RoomKind) -> Color:
-	match kind:
-		FloorLayout.RoomKind.BOSS: return Sprites.PAL["r"]
-		FloorLayout.RoomKind.TREASURE: return Sprites.PAL["y"]
-		FloorLayout.RoomKind.SHOP: return Sprites.PAL["g"]
-		FloorLayout.RoomKind.SECRET: return Sprites.PAL["c"]
-		FloorLayout.RoomKind.CHALLENGE: return Sprites.PAL["p"]
-	return Sprites.WALL_BASE

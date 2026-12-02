@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_vei0w"]
+
+[resource]
+script = ExtResource("1_vei0w")
+id = &"bolsa_sin_fondo"
+display_name = "Bolsa sin fondo"
+description = "De todo un poco"
+pools = Array[int]([0, 2])
+luck = 0.5
+give_coins = 5
+give_bombs = 2
+give_keys = 2
+icon_shape = &"pouch"
+icon_color = Color(0.47843137, 0.22745098, 0.5411765, 1)
+icon_color2 = Color(0.9411765, 0.77254903, 0.28235295, 1)
