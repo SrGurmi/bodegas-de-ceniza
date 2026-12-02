@@ -111,10 +111,6 @@ godot --headless --export-release "Web" export/web/index.html
 
 Las decisiones técnicas están en [DESIGN.md](DESIGN.md).
 
-### Ramas
-
-- `main`: solo releases.
-- `development`: rama de trabajo. Los cambios llegan a `main` al publicar una versión.
 
 ## Créditos
 
