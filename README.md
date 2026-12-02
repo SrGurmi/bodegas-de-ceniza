@@ -8,10 +8,7 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 
 ## Hoja de ruta
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/sprints-dark.png">
-  <img alt="Grafo de sprints: S1 a S7 terminados, S8 en curso y S9 a S13 propuestos" src="docs/img/sprints-light.png">
-</picture>
+![Grafo de sprints: S1 a S7 terminados, S8 en curso y S9 a S13 propuestos](docs/img/sprints-light.png)
 
 | Sprint | Contenido | Estado |
 |---|---|---|
