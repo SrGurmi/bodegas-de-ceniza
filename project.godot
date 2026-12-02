@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Bodegas de Ceniza"
 config/description="Roguelike twin-stick de mazmorras: un aprendiz de alquimista desciende por las bodegas de una torre encantada."
+config/version="0.1.0"
 run/main_scene="res://scenes/ui/title_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
