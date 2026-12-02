@@ -1,6 +1,6 @@
 # Bodegas de Ceniza
 
-[![Tests](https://github.com/SrGurmi/bodegas-de-ceniza/actions/workflows/tests.yml/badge.svg)](https://github.com/SrGurmi/bodegas-de-ceniza/actions/workflows/tests.yml)
+[![Tests](https://github.com/SrGurmi/bodegas-de-ceniza/actions/workflows/tests.yml/badge.svg?branch=development)](https://github.com/SrGurmi/bodegas-de-ceniza/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/SrGurmi/bodegas-de-ceniza)](https://github.com/SrGurmi/bodegas-de-ceniza/releases/latest)
 
 Roguelike twin-stick de mazmorras con vista cenital, sala por sala, hecho en Godot 4.
