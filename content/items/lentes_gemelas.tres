@@ -9,6 +9,7 @@ display_name = "Lentes gemelas"
 description = "Doble disparo"
 pools = Array[int]([0, 1])
 quality = 3
+fire_rate_multiplier = 0.85
 extra_shots = 1
 icon_shape = &"glasses"
 icon_color = Color(0.7490196, 0.9137255, 0.9411765, 1)

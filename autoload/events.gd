@@ -42,3 +42,6 @@ signal map_reveal_requested(include_secret: bool)
 signal run_started(seed_value: int)
 signal run_ended(victory: bool)
 signal debug_toggled(enabled: bool)
+
+# Progreso entre partidas
+signal achievement_unlocked(id: StringName)

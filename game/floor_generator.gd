@@ -7,7 +7,8 @@ extends RefCounted
 ##    Solo se acepta una celda si tiene exactamente un vecino ya generado: el grafo es un árbol
 ##    (sin bucles). La sala secreta puede añadir bucles al conectarse a varias salas.
 ## 2. Distancias por BFS desde el inicio. Los callejones sin salida se ordenan por distancia:
-##    el más lejano es el jefe; los siguientes, tesoro, tienda y (a veces) desafío.
+##    el más lejano es el jefe; los siguientes, tesoro, tienda y (a veces) desafío. Si sobran
+##    callejones, a veces un altar (el más lejano que quede) y una mesa de apuestas (el más cercano).
 ## 3. La sala secreta va en una celda vacía con el máximo número de vecinos (3 o más si se puede),
 ##    nunca junto al jefe.
 ## 4. A cada sala se le asigna una plantilla por tipo y dificultad (según distancia y planta).
@@ -18,6 +19,8 @@ const MIN_ROOMS: int = 10
 const MAX_ROOMS: int = 15
 const MAX_ATTEMPTS: int = 2000
 const CHALLENGE_CHANCE: float = 0.5
+const ALTAR_CHANCE: float = 0.4
+const GAMBLE_CHANCE: float = 0.45
 
 
 static func generate(rng: RandomNumberGenerator, floor_number: int,
@@ -141,6 +144,13 @@ static func _assign_special_rooms(layout: FloorLayout, rng: RandomNumberGenerato
 			pick = _farthest_normal(layout)
 		if pick != null:
 			pick.kind = kind
+	# Salas opcionales: solo en callejones que sobren, nunca a costa de las garantizadas.
+	if not dead_ends.is_empty() and rng.randf() < ALTAR_CHANCE:
+		var altar: FloorLayout.RoomInfo = dead_ends.pop_back()
+		altar.kind = FloorLayout.RoomKind.ALTAR
+	if not dead_ends.is_empty() and rng.randf() < GAMBLE_CHANCE:
+		var gamble: FloorLayout.RoomInfo = dead_ends.pop_front()
+		gamble.kind = FloorLayout.RoomKind.GAMBLE
 
 
 static func _farthest_normal(layout: FloorLayout) -> FloorLayout.RoomInfo:
@@ -194,9 +204,9 @@ static func _assign_templates(layout: FloorLayout, rng: RandomNumberGenerator, f
 			if info.kind == FloorLayout.RoomKind.CHALLENGE:
 				difficulty = 3
 				kind_name = &"normal"
-		var options: Array[String] = ContentDB.template_ids(kind_name, difficulty)
+		var options: Array[String] = ContentDB.template_ids(kind_name, difficulty, floor_number)
 		if options.is_empty():
-			options = ContentDB.template_ids(kind_name, 3)
+			options = ContentDB.template_ids(kind_name, 3, floor_number)
 		if options.is_empty():
 			info.template_id = "start_01"
 			continue

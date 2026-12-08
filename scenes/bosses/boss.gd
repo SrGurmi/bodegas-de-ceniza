@@ -58,7 +58,7 @@ func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = Layers.ENEMY
 	collision_mask = Layers.FLYING_ENEMY_MASK if flying else Layers.GROUND_ENEMY_MASK
-	max_hp *= 1.0 + 0.2 * (floor_number - 1)
+	max_hp *= Difficulty.boss_hp_scale(floor_number)
 	hp = max_hp
 	_textures = _build_textures()
 	shadow = Sprite2D.new()
@@ -205,7 +205,7 @@ func _current_texture() -> Texture2D:
 func _contact_damage() -> void:
 	for body: Node2D in hitbox.get_overlapping_bodies():
 		if body is Player:
-			(body as Player).hurt(CONTACT_DAMAGE, global_position)
+			(body as Player).hurt(Difficulty.contact_damage(CONTACT_DAMAGE, floor_number), global_position)
 
 
 func die() -> void:
@@ -258,7 +258,7 @@ func shoot(dir: Vector2, speed: float, size: float = 1.4, mods: Array = [], from
 	if pool == null:
 		return
 	var origin: Vector2 = shot_origin() if from == Vector2.INF else from
-	pool.fire(origin, dir * speed, 1.0, 700.0, size, mods)
+	pool.fire(origin, dir * speed, Difficulty.shot_damage(floor_number), 700.0, size, mods)
 
 
 func ring(count: int, speed: float, offset: float = 0.0, size: float = 1.4) -> void:

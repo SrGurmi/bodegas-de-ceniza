@@ -8,6 +8,8 @@ const MAX_STAINS: int = 40
 var _emitters: Array[CPUParticles2D] = []
 var _next: int = 0
 var enabled: bool = true
+## Opción de accesibilidad: destellos más tenues, pequeños y sin mezcla aditiva.
+var reduce_flashes: bool = false
 
 
 func _ready() -> void:
@@ -97,9 +99,13 @@ func flash(pos: Vector2, color: Color, radius: float, time: float = 0.25) -> voi
 	s.texture = Art.tex(&"glow")
 	s.modulate = color
 	s.z_index = 21
-	var mat: CanvasItemMaterial = CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	s.material = mat
+	if reduce_flashes:
+		s.modulate.a *= 0.3
+		radius *= 0.6
+	else:
+		var mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		s.material = mat
 	add_child(s)
 	s.global_position = pos
 	s.scale = Vector2.ONE * (radius / 32.0) * 0.3

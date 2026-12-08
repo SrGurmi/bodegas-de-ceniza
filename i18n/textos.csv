@@ -1,0 +1,84 @@
+keys,es,en
+MENU_NEW_GAME,Nueva partida,New game
+MENU_OPTIONS,Opciones,Options
+MENU_CONTROLS,Controles,Controls
+MENU_DAILY,Desafío diario,Daily challenge
+MENU_DAILY_TIME,Desafío diario (%s),Daily challenge (%s)
+MENU_DAILY_FLOOR,Desafío diario (planta %d),Daily challenge (floor %d)
+MENU_CHARACTER,Aprendiz,Apprentice
+MENU_STATS,Estadísticas,Stats
+MENU_ACHIEVEMENTS,Logros,Achievements
+MENU_QUIT,Salir,Quit
+MENU_BACK,Volver,Back
+MENU_YES,Sí,Yes
+MENU_NO,No,No
+TITLE_SUBTITLE,"El descenso de Nix, aprendiz de alquimista","The descent of Nix, alchemist's apprentice"
+TITLE_FOOTER,Arte y diseño originales  -  Sonidos CC0 (ver créditos),Original art and design  -  CC0 sounds (see credits)
+PAUSE_TITLE,Pausa,Paused
+PAUSE_CONTINUE,Continuar,Continue
+PAUSE_RESTART,Reiniciar partida,Restart run
+PAUSE_QUIT_TITLE,Salir al título,Quit to title
+PAUSE_INFO,Planta %d  -  %s  -  semilla %s,Floor %d  -  %s  -  seed %s
+PAUSE_NO_ITEMS,Aún no llevas objetos,No items yet
+OPTIONS_TITLE,Opciones,Options
+OPT_MASTER,Volumen general,Master volume
+OPT_SFX,Efectos,Effects
+OPT_MUSIC,Música,Music
+OPT_SCREEN,Pantalla,Display
+OPT_FULLSCREEN,Completa,Fullscreen
+OPT_WINDOW,Ventana %dx%d,Window %dx%d
+OPT_EIGHT_DIR,Disparo en 8 direcciones,8-way shooting
+OPT_SHAKE,Temblor de cámara,Screen shake
+OPT_PARTICLES,Partículas,Particles
+OPT_FPS,Mostrar FPS,Show FPS
+OPT_LANGUAGE,Idioma,Language
+OPT_COLORBLIND,Modo daltonismo,Colorblind mode
+OPT_HUD_TEXT,Texto del HUD,HUD text
+OPT_HUD_TEXT_NORMAL,Normal,Normal
+OPT_HUD_TEXT_LARGE,Grande,Large
+OPT_REDUCE_FLASHES,Reducir destellos,Reduce flashes
+CONTROLS_TITLE,Controles,Controls
+CONTROLS_KEYBOARD,Teclado,Keyboard
+CONTROLS_GAMEPAD,Mando,Gamepad
+CONTROLS_RESET,Restaurar por defecto,Restore defaults
+CONTROLS_HELP,Intro: cambiar  -  Esc: volver,Enter: change  -  Esc: back
+CONTROLS_PRESS_KEY,Pulsa una tecla para «%s» (Esc: cancelar),Press a key for “%s” (Esc: cancel)
+CONTROLS_PRESS_PAD,Pulsa un botón para «%s» (Esc: cancelar),Press a button for “%s” (Esc: cancel)
+CONTROLS_SWAPPED,Ya lo usaba «%s»: se han intercambiado,“%s” was using it: swapped
+CONTROLS_RESERVED,Esa tecla está reservada,That key is reserved
+CONTROLS_RESET_DONE,Controles restaurados,Controls restored
+CONTROLS_CANCELLED,Sin cambios,No changes
+ACTION_MOVE_UP,Mover ↑,Move ↑
+ACTION_MOVE_DOWN,Mover ↓,Move ↓
+ACTION_MOVE_LEFT,Mover ←,Move ←
+ACTION_MOVE_RIGHT,Mover →,Move →
+ACTION_SHOOT_UP,Disparar ↑,Shoot ↑
+ACTION_SHOOT_DOWN,Disparar ↓,Shoot ↓
+ACTION_SHOOT_LEFT,Disparar ←,Shoot ←
+ACTION_SHOOT_RIGHT,Disparar →,Shoot →
+ACTION_BOMB,Bomba,Bomb
+ACTION_USE_ITEM,Objeto activo,Active item
+ACTION_PAUSE,Pausa,Pause
+ACTION_RESTART,Reiniciar (mantener),Restart (hold)
+KEY_SPACE,Espacio,Space
+KEY_ENTER,Intro,Enter
+KEY_SHIFT,Mayús,Shift
+KEY_BACKSPACE,Retroceso,Backspace
+PAD_LSTICK,Stick izq.,L stick
+PAD_RSTICK,Stick der.,R stick
+PAD_DPAD,Cruceta,D-pad
+PAD_BUTTON,Botón %d,Button %d
+PAD_AXIS,Eje %d,Axis %d
+HUD_FLOOR,Planta %d\n%s,Floor %d\n%s
+HUD_SYNERGY,¡Sinergia!,Synergy!
+HINT_ACTIVE,Objeto activo: pulsa %s para usarlo.\nSe recarga al limpiar salas.,Active item: press %s to use it.\nIt recharges as you clear rooms.
+HINT_BOMB,Bomba: pulsa %s para soltarla.\nRompe rocas y abre pasadizos secretos.,Bomb: press %s to drop it.\nIt breaks rocks and opens secret passages.
+ROOM_HINT_MOVE,%s  moverse        %s  disparar,%s  move        %s  shoot
+ROOM_HINT_ACTIONS,%s  bomba     %s  objeto     %s  pausa,%s  bomb     %s  item     %s  pause
+FLOAT_BLOCK,¡Bloqueo!,Blocked!
+FLOAT_REVIVE,¡Renaces!,Reborn!
+GAMEOVER_VICTORY,¡Has recuperado\nla Piedra Madre!,You recovered\nthe Mother Stone!
+GAMEOVER_DEATH,%s ha caído,%s has fallen
+GAMEOVER_SUMMARY,Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d,Floor %d (%s)   -   Time %s\nSeed %s   -   Items %d
+GAMEOVER_HINT,Mantén %s para volver a empezar  -  %s: título,Hold %s to start again  -  %s: title
+GAMEOVER_NO_ITEMS,Sin objetos,No items

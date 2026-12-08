@@ -3,7 +3,7 @@ extends CharacterBody2D
 ## Enemigo genérico. El comportamiento lo decide `data.behavior` con una máquina de estados
 ## (enum State + match). Cada comportamiento usa un subconjunto de estados.
 
-enum State { SPAWNING, IDLE, WANDER, CHASE, WINDUP, CHARGE, STUN, JUMP, SHOOT, ORBIT, DASH, BURROWED, EMERGE, SURFACED, SUMMON }
+enum State { SPAWNING, IDLE, WANDER, CHASE, WINDUP, CHARGE, STUN, JUMP, SHOOT, ORBIT, DASH, BURROWED, EMERGE, SURFACED, SUMMON, PHASED }
 
 const SPAWN_DELAY: float = 0.45
 const FLASH_TIME: float = 0.08
@@ -26,7 +26,8 @@ var _wander_dir: Vector2 = Vector2.ZERO
 var _charge_dir: Vector2 = Vector2.ZERO
 var _orbit_angle: float = 0.0
 var _summoned: Array[Node] = []
-var _floor_scale: float = 1.0
+var _trail_dist: float = 0.0
+var _floor_number: int = 1
 var _anim_phase: float = 0.0
 var _land_squash: float = 0.0
 var _shot_squash: float = 0.0
@@ -46,8 +47,8 @@ const STATUS_TICK: Dictionary = {&"burn": 0.5, &"poison": 1.0, &"slow": 99.0, &"
 func setup(enemy_data: EnemyData, floor_number: int, rng_seed: int) -> void:
 	data = enemy_data
 	_rng.seed = rng_seed
-	_floor_scale = 1.0 + 0.25 * (floor_number - 1)
-	hp = data.max_hp * _floor_scale
+	_floor_number = floor_number
+	hp = data.max_hp * Difficulty.enemy_hp_scale(floor_number)
 
 
 func _ready() -> void:
@@ -104,8 +105,12 @@ func _physics_process(delta: float) -> void:
 		EnemyData.Behavior.ORBITER: _orbiter(delta)
 		EnemyData.Behavior.BURROWER: _burrower()
 		EnemyData.Behavior.SUMMONER: _summoner()
+		EnemyData.Behavior.PHASER: _phaser()
+		EnemyData.Behavior.SLIDER: _slider()
+		EnemyData.Behavior.EMBER_TRAIL: _ember_trail(delta)
+		EnemyData.Behavior.SLAMMER: _slammer()
 	# Confundido: deambula sin rumbo en vez de perseguir.
-	if _status.has(&"confuse") and state != State.BURROWED:
+	if _status.has(&"confuse") and state != State.BURROWED and state != State.PHASED:
 		if int(_timer * 2.0) != int((_timer - delta) * 2.0):
 			_pick_wander()
 		_desired = _wander_dir * data.speed * 0.7
@@ -287,6 +292,106 @@ func _summoner() -> void:
 				_enter(State.IDLE)
 
 
+## Sudario: vaga intangible cerca de Nix, se materializa, dispara un anillo y queda expuesto.
+func _phaser() -> void:
+	match state:
+		State.IDLE:
+			_set_phased(true)
+			_enter(State.PHASED)
+		State.PHASED:
+			# Se acerca hasta cierta distancia y luego ronda de lado: no se materializa encima de Nix.
+			var to_player: Vector2 = player.global_position - global_position
+			_desired = (_dir_to_player() if to_player.length() > 80.0 else _dir_to_player().orthogonal()) * data.speed
+			_face(_desired)
+			if _state_time >= data.attack_interval:
+				_set_phased(false)
+				_enter(State.WINDUP)
+		State.WINDUP:
+			_desired = Vector2.ZERO
+			sprite.position.x = sin(_state_time * 50.0) * 1.5
+			if _state_time >= 0.45:
+				sprite.position.x = 0.0
+				_enter(State.SHOOT)
+		State.SHOOT:
+			var base: float = _rng.randf() * TAU
+			for i: int in 6:
+				_shoot(Vector2.from_angle(base + TAU * i / 6.0))
+			_enter(State.SURFACED)
+		State.SURFACED:
+			_desired = Vector2.ZERO
+			if _state_time >= 1.0:
+				_enter(State.IDLE)
+
+
+## Lápida: se alinea con Nix, se arrastra en línea recta y al parar dispara en cruz.
+func _slider() -> void:
+	match state:
+		State.IDLE:
+			_desired = Vector2.ZERO
+			if _state_time >= data.attack_interval:
+				var d: Vector2 = player.global_position - global_position
+				_charge_dir = Vector2(signf(d.x), 0.0) if absf(d.x) > absf(d.y) else Vector2(0.0, signf(d.y))
+				if _charge_dir == Vector2.ZERO:
+					_charge_dir = Vector2.DOWN
+				_enter(State.WINDUP)
+		State.WINDUP:
+			_desired = Vector2.ZERO
+			sprite.position.x = sin(_state_time * 60.0) * 1.5
+			if _state_time >= 0.3:
+				sprite.position.x = 0.0
+				_enter(State.CHARGE)
+		State.CHARGE:
+			_desired = _charge_dir * data.speed
+			if (is_on_wall() and _state_time > 0.1) or _state_time > 0.6:
+				_land_squash = 1.0
+				Fx.dust(global_position, 4)
+				_enter(State.SHOOT)
+		State.SHOOT:
+			_desired = Vector2.ZERO
+			for dir: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+				_shoot(dir)
+			_enter(State.IDLE)
+
+
+## Escoria: persigue y deja brasas en el suelo cada pocos píxeles (duran `attack_interval`).
+func _ember_trail(delta: float) -> void:
+	_chaser()
+	_trail_dist += velocity.length() * delta
+	if _trail_dist >= 30.0:
+		_trail_dist = 0.0
+		var room: Room = get_parent().get_parent() as Room
+		if room != null:
+			var fire: FireHazard = FireHazard.new()
+			fire.lifetime = data.attack_interval
+			room.hazards.add_child(fire)
+			fire.global_position = global_position
+
+
+## Crisol: salto alto hacia Nix; al caer suelta un anillo de 8 gotas de metal fundido.
+func _slammer() -> void:
+	match state:
+		State.IDLE:
+			_desired = Vector2.ZERO
+			if _state_time >= data.attack_interval:
+				_charge_dir = _dir_to_player()
+				_enter(State.JUMP)
+		State.JUMP:
+			var dur: float = 0.6
+			var t: float = clampf(_state_time / dur, 0.0, 1.0)
+			_desired = _charge_dir * data.speed * 2.0
+			sprite.position.y = _sprite_base_y() - sin(t * PI) * 40.0
+			_face(_desired)
+			if _state_time >= dur:
+				sprite.position.y = _sprite_base_y()
+				_land_squash = 1.0
+				var base: float = _rng.randf() * TAU
+				for i: int in 8:
+					_shoot(Vector2.from_angle(base + TAU * i / 8.0))
+				Fx.dust(global_position, 6)
+				Events.camera_shake_requested.emit(2.0)
+				_enter(State.IDLE)
+
+
 ## El invocador registra a sus criaturas para limitar cuántas hay a la vez.
 func register_summoned(child: Node) -> void:
 	_summoned.append(child)
@@ -339,6 +444,13 @@ func push(impulse: Vector2) -> void:
 		_knock = impulse
 
 
+## Intangible: semitransparente, sin colisión ni daño de contacto.
+func _set_phased(phased: bool) -> void:
+	sprite.modulate.a = 0.35 if phased else 1.0
+	shape.set_deferred("disabled", phased)
+	hitbox_shape.set_deferred("disabled", phased)
+
+
 func _set_burrowed(burrowed: bool) -> void:
 	sprite.visible = not burrowed
 	shape.set_deferred("disabled", burrowed)
@@ -389,7 +501,7 @@ func is_targetable() -> bool:
 
 
 func _is_untouchable() -> bool:
-	return state == State.BURROWED or state == State.EMERGE or state == State.SPAWNING
+	return state == State.BURROWED or state == State.EMERGE or state == State.SPAWNING or state == State.PHASED
 
 
 func _contact_damage() -> void:
@@ -397,14 +509,14 @@ func _contact_damage() -> void:
 		return
 	for body: Node2D in hitbox.get_overlapping_bodies():
 		if body is Player:
-			(body as Player).hurt(data.contact_damage, global_position)
+			(body as Player).hurt(Difficulty.contact_damage(data.contact_damage, _floor_number), global_position)
 
 
 func _shoot(dir: Vector2) -> void:
 	var pool: ProjectilePool = get_tree().get_first_node_in_group(&"enemy_shots") as ProjectilePool
 	if pool == null:
 		return
-	pool.fire(global_position + Vector2(0, -data.radius - 4.0), dir * data.shot_speed, 1.0, 480.0, 1.0)
+	pool.fire(global_position + Vector2(0, -data.radius - 4.0), dir * data.shot_speed, Difficulty.shot_damage(_floor_number), 480.0, 1.0)
 	_shot_squash = 1.0
 	Audio.play(&"enemy_shoot", -12.0, _rng.randf_range(0.85, 1.1))
 

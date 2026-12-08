@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_rbd8p"]
+
+[resource]
+script = ExtResource("1_rbd8p")
+id = &"urna_funeraria"
+display_name = "Urna funeraria"
+description = "Cenizas de un maestro"
+pools = Array[int]([0, 3])
+hearts = 1
+heal = 2
+luck = 0.5
+icon_shape = &"urn"
+icon_color = Color(0.36862746, 0.3529412, 0.45490196, 1)
+icon_color2 = Color(0.8784314, 0.65882355, 0.22745098, 1)

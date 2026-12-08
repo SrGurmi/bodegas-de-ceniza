@@ -61,13 +61,13 @@ func _label(pos: Vector2, size_: Vector2, font_size: int, color: Color) -> Label
 
 func show_summary(victory: bool) -> void:
 	visible = true
-	_title.text = "¡Has recuperado\nla Piedra Madre!" if victory else "Nix ha caído"
+	_title.text = tr("GAMEOVER_VICTORY") if victory else tr("GAMEOVER_DEATH") % Characters.find(Game.character)["name"]
 	if not victory:
 		_title.position.y = 26
-	_summary.text = "Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d" % [
-		Game.floor_number, SpritesWorld.theme(Game.floor_number)["name"], Game.formatted_time(),
+	_summary.text = tr("GAMEOVER_SUMMARY") % [
+		Game.floor_number, I18n.floor_name(Game.floor_number), Game.formatted_time(),
 		Game.seed_to_text(), Game.items.size() + (1 if Game.active_item != null else 0)]
-	_hint.text = "Mantén R para volver a empezar  -  Esc: título"
+	_hint.text = tr("GAMEOVER_HINT") % [InputBindings.key_name(&"restart"), InputBindings.key_name(&"pause")]
 	_icons.queue_redraw()
 	_hold = 0.0
 	_bar.size.x = 0.0
@@ -99,7 +99,7 @@ class IconRow extends Control:
 		if Game.active_item != null:
 			all.push_front(Game.active_item)
 		if all.is_empty():
-			draw_string(get_theme_default_font(), Vector2(0, 24), "Sin objetos", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
+			draw_string(get_theme_default_font(), Vector2(0, 24), tr("GAMEOVER_NO_ITEMS"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
 			return
 		var per_row: int = int(size.x / 28)
 		var rows: int = ceili(all.size() / float(per_row))

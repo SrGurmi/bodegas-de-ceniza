@@ -5,6 +5,8 @@ extends Control
 ##   add_slider(texto, getter -> float 0..1, setter(float))
 ##   add_toggle(texto, getter -> bool, setter(bool))
 ##   add_choice(texto, opciones: Array[String], getter -> int, setter(int))
+## Los textos pasan por `tr()` al dibujar (se pueden dar claves de i18n/textos.csv); una opción
+## puede ser [clave, argumentos...] para textos con formato.
 ## Teclado (WASD, flechas), mando y ratón. Izquierda/derecha cambian deslizadores y opciones.
 
 signal cancelled
@@ -177,7 +179,7 @@ func _draw() -> void:
 			var shot: Texture2D = Art.tex(&"shot")
 			draw_texture(shot, Vector2(2 + bob, y + ROW_H * 0.5 - shot.get_height() * 0.5))
 		var baseline: float = y + ROW_H * 0.5 + font_size * 0.5 - 1.0
-		var label: String = e["text"]
+		var label: String = tr(e["text"])
 		if e["type"] == "button":
 			_text(font, Vector2(x, baseline), label, col)
 			continue
@@ -195,12 +197,19 @@ func _draw() -> void:
 						draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color("c8f5c8"))
 			"toggle":
 				var on: bool = bool(e["get"].call())
-				_text_right(font, baseline, "Sí" if on else "No", COLOR_ACCENT if on else Color("e07080"))
+				_text_right(font, baseline, tr("MENU_YES") if on else tr("MENU_NO"), COLOR_ACCENT if on else Color("e07080"))
 			"choice":
 				var opts: Array = e["options"]
 				var idx: int = clampi(int(e["get"].call()), 0, opts.size() - 1)
-				var t: String = "< %s >" % opts[idx] if sel else str(opts[idx])
+				var t: String = "< %s >" % _option_text(opts[idx]) if sel else _option_text(opts[idx])
 				_text_right(font, baseline, t, col)
+
+
+func _option_text(opt: Variant) -> String:
+	if opt is Array:
+		var parts: Array = opt
+		return tr(str(parts[0])) % parts.slice(1)
+	return tr(str(opt))
 
 
 func _text(font: Font, pos: Vector2, t: String, col: Color) -> void:

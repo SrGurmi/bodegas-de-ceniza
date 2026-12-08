@@ -13,6 +13,10 @@ enum Behavior {
 	ORBITER,      # orbita al jugador y embiste
 	BURROWER,     # se entierra y emerge bajo el jugador
 	SUMMONER,     # invoca a otros
+	PHASER,       # vaga intangible y se materializa para disparar en anillo
+	SLIDER,       # se desliza en línea recta y dispara en cruz al parar
+	EMBER_TRAIL,  # persigue dejando un rastro de brasas
+	SLAMMER,      # salta alto y suelta un anillo de disparos al caer
 }
 
 @export var id: StringName = &""

@@ -26,6 +26,7 @@ func _ready() -> void:
 	trigger.collision_mask = Layers.PLAYER
 	trigger.body_entered.connect(_on_body_entered)
 	rotation = Vector2(direction).angle() + PI * 0.5
+	Settings.changed.connect(_refresh)
 	_refresh()
 
 

@@ -18,8 +18,9 @@ var pause_menu: PauseMenu
 
 func _ready() -> void:
 	# BDC_SEED fija la semilla desde el entorno (pruebas automáticas y reproducción de partidas).
+	# Si no, la pone Progress: la del día en el desafío diario o aleatoria.
 	var forced_seed: String = OS.get_environment("BDC_SEED")
-	Game.new_run(int(forced_seed) if forced_seed.is_valid_int() else 0)
+	Game.new_run(int(forced_seed) if forced_seed.is_valid_int() else Progress.run_seed())
 	Events.player_died.connect(_on_player_died)
 	Events.room_transition_started.connect(_on_transition)
 	Events.trapdoor_entered.connect(_on_trapdoor)

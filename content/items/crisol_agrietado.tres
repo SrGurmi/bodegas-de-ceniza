@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_e65dg"]
+
+[resource]
+script = ExtResource("1_e65dg")
+id = &"crisol_agrietado"
+display_name = "Crisol agrietado"
+description = "Funde con más fuerza"
+pools = Array[int]([0, 1])
+quality = 3
+damage_multiplier = 1.3
+fire_rate = -0.25
+icon_shape = &"crucible"
+icon_color = Color(0.627451, 0.4392157, 0.3529412, 1)
+icon_color2 = Color(0.9411765, 0.77254903, 0.28235295, 1)

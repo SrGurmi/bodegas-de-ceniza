@@ -86,6 +86,21 @@ static func use(item: ItemData, player: Player) -> bool:
 			Game.add_coins(n)
 			Fx.float_text(player.global_position + Vector2(0, -44), "+%d" % n, Color("f0c548"))
 			Audio.play(&"coin", -2.0)
+		&"soplo_de_ceniza":
+			# Nube de ceniza: confunde y frena a los enemigos cercanos.
+			Fx.burst(player.global_position + Vector2(0, -12), Color("8a8292"), 40, 220.0, 3.0, 0.7, -20.0)
+			var any_hit: bool = false
+			for e: Node in tree.get_nodes_in_group(&"enemies"):
+				var en: Node2D = e as Node2D
+				if en == null or not en.has_method("apply_status"):
+					continue
+				if en.global_position.distance_to(player.global_position) <= 200.0:
+					en.apply_status(&"confuse", 3.5, 0.0)
+					en.apply_status(&"slow", 3.5, 0.5)
+					any_hit = true
+			if not any_hit:
+				return false
+			Audio.play(&"explosion", -12.0, 1.6)
 		_:
 			return false
 	Events.active_item_used.emit(item)

@@ -14,31 +14,41 @@ const EYE: Color = Color("1c1426")
 
 
 ## Cabeza de Nix. dir: 0 = abajo, 1 = lado (mira a la derecha), 2 = arriba. blink = ojos cerrados.
-static func nix_head(dir: int, blink: bool = false) -> Canvas:
+## pal cambia colores (skin, hair, hood, belt) y quita las gafas (goggles = false) para otros aprendices.
+static func nix_head(dir: int, blink: bool = false, pal: Dictionary = {}) -> Canvas:
 	var c: Canvas = Canvas.new(28, 28)
+	var skin: Color = _pal(pal, "skin", SKIN)
+	var hair: Color = _pal(pal, "hair", HAIR)
+	var hood: Color = _pal(pal, "hood", HOOD)
+	var belt: Color = _pal(pal, "belt", BELT)
+	var goggles: bool = bool(pal.get("goggles", true))
 	# Punta de la capucha, caída hacia atrás
 	var lean: float = -1.0 if dir == 1 else 1.0
 	var tip_x: float = 8.0 if dir == 1 else 19.0
-	c.shaded_polygon(PackedVector2Array([Vector2(tip_x - 5, 8), Vector2(tip_x + 5, 7), Vector2(tip_x + lean * 7.0, 0)]), Canvas.darker(HOOD, 0.08))
+	c.shaded_polygon(PackedVector2Array([Vector2(tip_x - 5, 8), Vector2(tip_x + 5, 7), Vector2(tip_x + lean * 7.0, 0)]), Canvas.darker(hood, 0.08))
 	# Capucha (detrás de la cara)
-	c.shaded_ellipse(14, 15, 12.5, 11.5, HOOD)
+	c.shaded_ellipse(14, 15, 12.5, 11.5, hood)
 	if dir != 2:
 		# Cara
 		var fx: float = 14.0 if dir == 0 else 16.0
-		c.shaded_ellipse(fx, 17, 9.5 if dir == 0 else 8.5, 8.5, SKIN, false, 0.35)
+		c.shaded_ellipse(fx, 17, 9.5 if dir == 0 else 8.5, 8.5, skin, false, 0.35)
 		# Flequillo
-		c.ellipse(fx, 10.5, 8.5, 3.2, Canvas.darker(HAIR, 0.0))
+		c.ellipse(fx, 10.5, 8.5, 3.2, Canvas.darker(hair, 0.0))
 		for i: int in 4:
-			c.px(int(fx) - 6 + i * 4, 13, HAIR)
-			c.px(int(fx) - 5 + i * 4, 13, HAIR)
+			c.px(int(fx) - 6 + i * 4, 13, hair)
+			c.px(int(fx) - 5 + i * 4, 13, hair)
 		# Gafas de alquimista sobre la frente
 		var gy: int = 8
-		if dir == 0:
-			c.hline(3, 24, gy + 1, Canvas.darker(BELT, 0.1))
+		if not goggles:
+			# Pañuelo de fundidora atado a la frente
+			c.hline(4, 24, gy + 1, belt)
+			c.hline(4, 24, gy + 2, Canvas.darker(belt, 0.3))
+		elif dir == 0:
+			c.hline(3, 24, gy + 1, Canvas.darker(belt, 0.1))
 			_goggle(c, 9, gy)
 			_goggle(c, 19, gy)
 		else:
-			c.hline(4, 24, gy + 1, Canvas.darker(BELT, 0.1))
+			c.hline(4, 24, gy + 1, Canvas.darker(belt, 0.1))
 			_goggle(c, 21, gy)
 		# Ojos
 		if dir == 0:
@@ -49,17 +59,17 @@ static func nix_head(dir: int, blink: bool = false) -> Canvas:
 			c.px(8, 21, Color("f08a8a"))
 			c.px(20, 21, Color("f08a8a"))
 			c.px(21, 21, Color("f08a8a"))
-			c.hline(13, 15, 22, Canvas.darker(SKIN, 0.45))
+			c.hline(13, 15, 22, Canvas.darker(skin, 0.45))
 		else:
 			_eye(c, 20, 17, blink)
 			c.px(23, 21, Color("f08a8a"))
-			c.px(21, 22, Canvas.darker(SKIN, 0.45))
-			c.px(22, 22, Canvas.darker(SKIN, 0.45))
+			c.px(21, 22, Canvas.darker(skin, 0.45))
+			c.px(22, 22, Canvas.darker(skin, 0.45))
 	else:
 		# De espaldas: capucha completa con costura y gafas atadas
-		c.vline(14, 6, 24, Canvas.darker(HOOD, 0.3))
-		c.hline(2, 25, 9, Canvas.darker(BELT, 0.1))
-		c.hline(2, 25, 10, Canvas.darker(BELT, 0.3))
+		c.vline(14, 6, 24, Canvas.darker(hood, 0.3))
+		c.hline(2, 25, 9, Canvas.darker(belt, 0.1))
+		c.hline(2, 25, 10, Canvas.darker(belt, 0.3))
 	# Borde de la capucha alrededor de la cara
 	c.outline()
 	return c
@@ -86,9 +96,18 @@ static func _eye(c: Canvas, x: int, y: int, blink: bool) -> void:
 	c.px(x + 1, y + 1, Color("3d5aa8"))
 
 
+## Color de la paleta de un aprendiz (hex) o el de Nix si no lo cambia.
+static func _pal(pal: Dictionary, key: String, fallback: Color) -> Color:
+	return Color(pal[key]) if pal.has(key) else fallback
+
+
 ## Cuerpo: frame 0 quieto, 1 y 2 pasos. side = de perfil.
-static func nix_body(frame: int, side: bool) -> Canvas:
+static func nix_body(frame: int, side: bool, pal: Dictionary = {}) -> Canvas:
 	var c: Canvas = Canvas.new(20, 16)
+	var skin: Color = _pal(pal, "skin", SKIN)
+	var robe_color: Color = _pal(pal, "robe", ROBE)
+	var belt: Color = _pal(pal, "belt", BELT)
+	var flask: Color = _pal(pal, "flask", ESSENCE)
 	# Piernas
 	var l_off: int = 0
 	var r_off: int = 0
@@ -107,25 +126,25 @@ static func nix_body(frame: int, side: bool) -> Canvas:
 		c.shaded_box(10, 11 + mini(r_off, 0), 4, 5 - mini(r_off, 0), boot, 1)
 	# Túnica
 	var robe: PackedVector2Array = PackedVector2Array([Vector2(5, 1), Vector2(15, 1), Vector2(17, 13), Vector2(3, 13)])
-	c.shaded_polygon(robe, ROBE)
-	c.hline(4, 16, 12, Canvas.darker(ROBE, 0.35))
+	c.shaded_polygon(robe, robe_color)
+	c.hline(4, 16, 12, Canvas.darker(robe_color, 0.35))
 	# Cinturón y frasco
-	c.hline(4, 15, 7, BELT)
-	c.hline(4, 15, 8, Canvas.darker(BELT, 0.3))
+	c.hline(4, 15, 7, belt)
+	c.hline(4, 15, 8, Canvas.darker(belt, 0.3))
 	if side:
-		c.shaded_ellipse(14, 9, 2.2, 2.6, ESSENCE)
+		c.shaded_ellipse(14, 9, 2.2, 2.6, flask)
 	else:
 		c.px(10, 7, BRASS)
-		c.shaded_ellipse(14.5, 10, 2.0, 2.4, ESSENCE)
+		c.shaded_ellipse(14.5, 10, 2.0, 2.4, flask)
 	# Brazos
 	if side:
-		c.shaded_ellipse(9, 6, 2.2, 3.5, Canvas.darker(ROBE, 0.1))
-		c.shaded_ellipse(9.5, 9.5, 1.6, 1.4, SKIN, false)
+		c.shaded_ellipse(9, 6, 2.2, 3.5, Canvas.darker(robe_color, 0.1))
+		c.shaded_ellipse(9.5, 9.5, 1.6, 1.4, skin, false)
 	else:
-		c.shaded_ellipse(3.5, 6, 2.0, 3.5, Canvas.darker(ROBE, 0.1))
-		c.shaded_ellipse(16.5, 6, 2.0, 3.5, Canvas.darker(ROBE, 0.1))
-		c.shaded_ellipse(3.5, 9.5, 1.6, 1.4, SKIN, false)
-		c.shaded_ellipse(16.5, 9.5, 1.6, 1.4, SKIN, false)
+		c.shaded_ellipse(3.5, 6, 2.0, 3.5, Canvas.darker(robe_color, 0.1))
+		c.shaded_ellipse(16.5, 6, 2.0, 3.5, Canvas.darker(robe_color, 0.1))
+		c.shaded_ellipse(3.5, 9.5, 1.6, 1.4, skin, false)
+		c.shaded_ellipse(16.5, 9.5, 1.6, 1.4, skin, false)
 	c.outline()
 	return c
 
@@ -148,7 +167,8 @@ const ENEMY_GORE: Dictionary = {
 	"limo": Color("9b5cc4"), "rata": Color("a03040"), "retorta": Color("d9454f"),
 	"carnero": Color("c9a77c"), "sapo": Color("5aa86a"), "mercurio": Color("aab4c8"),
 	"mercurio_small": Color("aab4c8"), "alambique": Color("9b5cc4"), "chispa": Color("f0c548"),
-	"gusano": Color("6e6670"), "homunculo": Color("a03040"),
+	"gusano": Color("6e6670"), "homunculo": Color("a03040"), "sudario": Color("c8d0e0"),
+	"lapida": Color("8a8698"), "escoria": Color("ff8a3a"), "crisol": Color("f0c548"),
 }
 
 
@@ -169,6 +189,10 @@ static func enemy(id: String) -> Canvas:
 		"chispa": return _chispa()
 		"gusano": return _gusano()
 		"homunculo": return _homunculo()
+		"sudario": return _sudario()
+		"lapida": return _lapida()
+		"escoria": return _escoria()
+		"crisol": return _crisol()
 	push_warning("SpritesActors: enemigo sin sprite '%s'" % id)
 	return _limo()
 
@@ -401,9 +425,119 @@ static func _homunculo() -> Canvas:
 	return c
 
 
+## Sudario de un alquimista enterrado: tela pálida con el borde deshilachado.
+static func _sudario() -> Canvas:
+	var c: Canvas = Canvas.new(24, 28)
+	var cloth: Color = Color("c8d0e0")
+	# Cuerpo de tela que se ensancha hacia abajo
+	c.shaded_polygon(PackedVector2Array([Vector2(7, 8), Vector2(17, 8), Vector2(22, 24), Vector2(2, 24)]), cloth)
+	c.shaded_ellipse(12, 8, 7, 7, Canvas.lighter(cloth, 0.05), true)
+	# Borde deshilachado
+	for i: int in 5:
+		var x: int = 3 + i * 4
+		c.shaded_polygon(PackedVector2Array([Vector2(x, 23), Vector2(x + 4, 23), Vector2(x + 2, 27 - (i % 2))]), Canvas.darker(cloth, 0.1))
+	# Pliegues
+	c.line(9, 14, 7, 23, Canvas.darker(cloth, 0.25))
+	c.line(15, 14, 17, 23, Canvas.darker(cloth, 0.25))
+	# Cuencas vacías con brillo verdoso
+	c.ellipse(9.5, 8.5, 2.0, 2.5, EYE)
+	c.ellipse(15.5, 8.5, 2.0, 2.5, EYE)
+	c.px(9, 8, Color("7bd389"))
+	c.px(15, 8, Color("7bd389"))
+	c.hline(10, 14, 13, Canvas.darker(cloth, 0.45))
+	# Cordón con un frasquito colgando
+	c.hline(6, 18, 16, Color("8a5a2e"))
+	c.shaded_ellipse(17, 19, 1.8, 2.2, Color("9b5cc4"), true)
+	c.outline(Color("3a3346"))
+	return c
+
+
+## Lápida de un maestro que se arrastra: piedra con el símbolo del oro grabado.
+static func _lapida() -> Canvas:
+	var c: Canvas = Canvas.new(26, 30)
+	var stone: Color = Color("8a8698")
+	c.shaded_box(3, 9, 20, 20, stone, 1)
+	c.shaded_ellipse(13, 10, 10, 8, stone, false)
+	# Base hundida en tierra
+	c.shaded_box(1, 25, 24, 5, Color("5a4a3a"), 1)
+	# Grietas y musgo
+	c.line(6, 6, 8, 12, Canvas.darker(stone, 0.35))
+	c.line(19, 14, 21, 19, Canvas.darker(stone, 0.35))
+	c.shaded_ellipse(5, 24, 3, 1.5, Color("6f8a3a"), false)
+	c.shaded_ellipse(20, 8, 2, 1.2, Color("6f8a3a"), false)
+	# Símbolo del oro (círculo con punto) que brilla
+	c.ellipse(13, 18, 4.5, 4.5, Color("f0c548"))
+	c.ellipse(13, 18, 3.2, 3.2, Canvas.darker(stone, 0.2))
+	c.rect(12, 17, 2, 2, Color("fff1a8"))
+	# Ojos tallados, enfadados
+	_eyes(c, 13, 10, 4, 1, true)
+	c.outline()
+	return c
+
+
+## Escoria fundida: costra oscura con grietas al rojo.
+static func _escoria() -> Canvas:
+	var c: Canvas = Canvas.new(22, 18)
+	var crust: Color = Color("3a3038")
+	var glow: Color = Color("ff8a3a")
+	c.shaded_ellipse(11, 11, 9.5, 6.5, crust, false)
+	c.shaded_ellipse(9, 8, 5.5, 4, Canvas.lighter(crust, 0.08), false)
+	# Grietas incandescentes
+	c.line(3, 11, 8, 13, glow)
+	c.line(8, 13, 12, 10, glow)
+	c.line(12, 10, 18, 12, glow)
+	c.line(14, 6, 12, 10, Color("ffb03a"))
+	c.px(10, 15, glow)
+	c.px(16, 15, glow)
+	# Ojos de brasa
+	c.rect(7, 7, 2, 2, Color("fff1a8"))
+	c.rect(12, 7, 2, 2, Color("fff1a8"))
+	c.px(8, 8, Color("e85a3a"))
+	c.px(13, 8, Color("e85a3a"))
+	c.outline()
+	return c
+
+
+## Crisol rabioso: vaso de barro refractario lleno de metal fundido, sobre tres patas.
+static func _crisol() -> Canvas:
+	var c: Canvas = Canvas.new(28, 28)
+	var clay: Color = Color("a0705a")
+	var molten: Color = Color("f0c548")
+	# Patas
+	for x: int in [7, 14, 21]:
+		c.shaded_box(x - 1, 22, 3, 6, Canvas.darker(clay, 0.3), 1)
+	# Vaso: más ancho arriba
+	c.shaded_polygon(PackedVector2Array([Vector2(2, 6), Vector2(26, 6), Vector2(21, 24), Vector2(7, 24)]), clay)
+	c.hline(3, 25, 9, Canvas.darker(clay, 0.3))
+	# Boca con metal fundido
+	c.shaded_ellipse(14, 6, 12, 3.5, Canvas.darker(clay, 0.2), false)
+	c.shaded_ellipse(14, 6, 10, 2.5, molten, true)
+	c.hline(9, 13, 5, Color("fffbe6"))
+	# Goterón que rebosa
+	c.vline(5, 7, 11, molten)
+	c.px(5, 12, Color("ff8a3a"))
+	# Cara furiosa en el barro
+	_eyes(c, 14, 15, 4, 1, true)
+	c.hline(11, 17, 20, Canvas.darker(clay, 0.5))
+	c.outline()
+	return c
+
+
 ## Proyectil enemigo: gota de reactivo rojo.
 static func enemy_shot() -> Canvas:
 	return tear(Color("e0404f"), 10)
+
+
+## Proyectil enemigo en modo daltonismo: rombo con púas y centro oscuro, para que no se
+## confunda con las gotas redondas de Nix aunque los colores se parezcan.
+static func enemy_shot_marked() -> Canvas:
+	var c: Canvas = Canvas.new(16, 16)
+	var red: Color = Color("e0404f")
+	c.shaded_polygon(PackedVector2Array([Vector2(8, 1), Vector2(15, 8), Vector2(8, 15), Vector2(1, 8)]), red)
+	c.polygon(PackedVector2Array([Vector2(8, 5), Vector2(11, 8), Vector2(8, 11), Vector2(5, 8)]), Color("2a0a10"))
+	c.px(8, 8, Color("ffe0e0"))
+	c.outline(Color("fff1c8"), false)
+	return c
 
 
 

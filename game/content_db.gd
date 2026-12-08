@@ -14,8 +14,15 @@ const ENEMIES: Array[EnemyData] = [
 	preload("res://content/enemies/chispa_errante.tres"),
 	preload("res://content/enemies/gusano_de_ceniza.tres"),
 	preload("res://content/enemies/homunculo.tres"),
+	preload("res://content/enemies/sudario_errante.tres"),
+	preload("res://content/enemies/lapida_errante.tres"),
+	preload("res://content/enemies/escoria_ardiente.tres"),
+	preload("res://content/enemies/crisol_rabioso.tres"),
 ]
 
+
+## Peso de aparición de cada calidad (0..4) dentro de un grupo de objetos.
+const QUALITY_WEIGHTS: Array[float] = [1.0, 1.0, 0.8, 0.55, 0.35]
 
 const TEMPLATE_DIR: String = "res://content/room_templates/"
 const ITEM_DIR: String = "res://content/items/"
@@ -42,17 +49,19 @@ static func item(id: StringName) -> ItemData:
 
 ## Objeto aleatorio del grupo `pool`, sin repetir los de `exclude` (ids). La calidad alta
 ## pesa menos. Si el grupo se agota, cae al tesoro y luego a cualquiera.
+## Aquí, y solo aquí, se quitan los objetos que aún no se han desbloqueado (ver Unlocks).
 static func random_item(pool: ItemData.Pool, rng: RandomNumberGenerator, exclude: Array) -> ItemData:
+	var locked: Array[StringName] = Unlocks.locked_now()
 	for attempt_pool: int in [pool, ItemData.Pool.TREASURE, -1]:
 		var options: Array[ItemData] = []
 		var weights: Array[float] = []
 		var total: float = 0.0
 		for it: ItemData in items():
-			if exclude.has(it.id):
+			if exclude.has(it.id) or locked.has(it.id):
 				continue
 			if attempt_pool >= 0 and not it.pools.has(attempt_pool):
 				continue
-			var w: float = [1.0, 1.0, 0.8, 0.55, 0.35][clampi(it.quality, 0, 4)]
+			var w: float = QUALITY_WEIGHTS[clampi(it.quality, 0, 4)]
 			options.append(it)
 			weights.append(w)
 			total += w
@@ -69,11 +78,14 @@ static func random_item(pool: ItemData.Pool, rng: RandomNumberGenerator, exclude
 
 ## Identificadores de plantilla por tipo con dificultad <= `max_difficulty` (0 = cualquiera).
 ## Para salas normales prefiere la dificultad exacta y cae a menores si no hay.
-static func template_ids(kind: StringName, difficulty: int) -> Array[String]:
+## Las plantillas con "min_floor" solo salen desde esa planta.
+static func template_ids(kind: StringName, difficulty: int, floor_number: int = 99) -> Array[String]:
 	var exact: Array[String] = []
 	var lower: Array[String] = []
 	for layout: Dictionary in RoomLayouts.LAYOUTS:
 		if StringName(layout["kind"]) != kind:
+			continue
+		if int(layout.get("min_floor", 1)) > floor_number:
 			continue
 		var d: int = int(layout["difficulty"])
 		if d == difficulty or kind != &"normal":

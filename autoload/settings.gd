@@ -1,5 +1,6 @@
 extends Node
-## Ajustes del jugador, guardados en `user://settings.cfg` y aplicados al arrancar.
+## Ajustes del jugador, guardados en `user://settings.cfg` y aplicados al arrancar: audio, vídeo,
+## idioma, accesibilidad, controles reasignados y ayudas ya vistas.
 ## Las pantallas de opciones leen y escriben aquí; nada más toca ProjectSettings en partida.
 
 signal changed
@@ -20,11 +21,23 @@ var eight_direction: bool = false
 var screen_shake: bool = true
 var particles: bool = true
 var show_fps: bool = false
+## Idioma ("es", "en"); vacío = el del sistema.
+var language: String = ""
+## Disparos, puertas y recogibles se distinguen también por forma y contorno.
+var colorblind: bool = false
+## Multiplicador del texto del HUD (1 normal, 2 grande).
+var hud_text_scale: int = 1
+var reduce_flashes: bool = false
+## Controles cambiados respecto a project.godot (ver InputBindings.to_dict).
+var bindings: Dictionary = {}
+## Ayudas de primera vez ya mostradas (ids como "active", "bomb").
+var hints_seen: Array[String] = []
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	InputBindings.apply_dict(bindings)
 	apply()
 
 
@@ -52,6 +65,15 @@ func load_settings() -> void:
 	screen_shake = bool(cfg.get_value("game", "screen_shake", screen_shake))
 	particles = bool(cfg.get_value("video", "particles", particles))
 	show_fps = bool(cfg.get_value("video", "show_fps", show_fps))
+	language = str(cfg.get_value("game", "language", language))
+	colorblind = bool(cfg.get_value("access", "colorblind", colorblind))
+	hud_text_scale = clampi(int(cfg.get_value("access", "hud_text_scale", hud_text_scale)), 1, 2)
+	reduce_flashes = bool(cfg.get_value("access", "reduce_flashes", reduce_flashes))
+	var saved_bindings: Variant = cfg.get_value("controls", "bindings", {})
+	bindings = saved_bindings if saved_bindings is Dictionary else {}
+	hints_seen.clear()
+	for h: Variant in cfg.get_value("access", "hints_seen", []):
+		hints_seen.append(str(h))
 
 
 func save_settings() -> void:
@@ -67,6 +89,12 @@ func save_settings() -> void:
 	cfg.set_value("video", "show_fps", show_fps)
 	cfg.set_value("game", "eight_direction", eight_direction)
 	cfg.set_value("game", "screen_shake", screen_shake)
+	cfg.set_value("game", "language", language)
+	cfg.set_value("access", "colorblind", colorblind)
+	cfg.set_value("access", "hud_text_scale", hud_text_scale)
+	cfg.set_value("access", "reduce_flashes", reduce_flashes)
+	cfg.set_value("access", "hints_seen", hints_seen)
+	cfg.set_value("controls", "bindings", bindings)
 	cfg.save(PATH)
 
 
@@ -77,9 +105,32 @@ func apply() -> void:
 	_set_bus("Music", music_volume)
 	Game.eight_direction_shooting = eight_direction
 	Fx.enabled = particles
+	Fx.reduce_flashes = reduce_flashes
+	TranslationServer.set_locale(current_language())
 	_apply_window()
 	save_settings()
 	changed.emit()
+
+
+## Idioma en uso: el elegido o, si no hay, el del sistema.
+func current_language() -> String:
+	return language if I18n.LANGUAGES.has(language) else I18n.system_language()
+
+
+## Guarda los controles actuales (tras reasignar o restaurar en el panel de controles).
+func store_bindings() -> void:
+	bindings = InputBindings.to_dict()
+	save_settings()
+	changed.emit()
+
+
+## Devuelve true solo la primera vez que se pide una ayuda; queda guardada.
+func take_hint(id: String) -> bool:
+	if hints_seen.has(id):
+		return false
+	hints_seen.append(id)
+	save_settings()
+	return true
 
 
 func _set_bus(bus_name: String, linear: float) -> void:

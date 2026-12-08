@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sudario_errante"
+display_name = "Sudario errante"
+behavior = 10
+sprite_id = &"sudario"
+max_hp = 12.0
+speed = 60.0
+contact_damage = 1
+flying = true
+tier = 1
+radius = 10.0
+shot_speed = 150.0
+attack_interval = 2.4
+min_floor = 3

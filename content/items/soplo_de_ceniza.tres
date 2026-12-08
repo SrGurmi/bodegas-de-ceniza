@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_4pbue"]
+
+[resource]
+script = ExtResource("1_4pbue")
+id = &"soplo_de_ceniza"
+display_name = "Soplo de ceniza"
+description = "Ciega a los que te rodean"
+active = true
+charge = 2
+pools = Array[int]([0, 2, 3])
+icon_shape = &"puff"
+icon_color = Color(0.5411765, 0.50980395, 0.57254905, 1)
+icon_color2 = Color(0.8784314, 0.65882355, 0.22745098, 1)

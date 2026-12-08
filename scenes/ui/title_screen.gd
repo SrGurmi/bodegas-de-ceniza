@@ -1,5 +1,6 @@
 extends Control
-## Pantalla de título: sala de fondo con antorchas, Nix grande, título y menú principal.
+## Pantalla de título: sala de fondo con antorchas, el aprendiz elegido en grande, título y menú
+## principal (partida, desafío diario, aprendiz, estadísticas, logros, opciones...).
 
 const GAME_SCENE: String = "res://scenes/main.tscn"
 const TITLE_FONT: FontFile = preload("res://art/fonts/kenpixel_square.ttf")
@@ -7,6 +8,10 @@ const TITLE_FONT: FontFile = preload("res://art/fonts/kenpixel_square.ttf")
 var _list: MenuList
 var _options: OptionsMenu
 var _controls: ControlsPanel
+var _stats: StatsPanel
+var _achievements: AchievementsPanel
+var _hero_name: Label
+var _hero_info: Label
 var _nix: Node2D
 var _head: Sprite2D
 var _body: Sprite2D
@@ -38,7 +43,7 @@ func _ready() -> void:
 	_add_embers()
 	# Nix, grande, en el centro de la sala
 	_nix = Node2D.new()
-	_nix.position = Vector2(320, 226)
+	_nix.position = Vector2(200, 226)
 	_nix.scale = Vector2(3, 3)
 	add_child(_nix)
 	var shadow: Sprite2D = Sprite2D.new()
@@ -54,17 +59,23 @@ func _ready() -> void:
 	_head.position = Vector2(0, -27)
 	_nix.add_child(_head)
 	_add_title()
+	_add_hero_labels()
 	_list = MenuList.new()
-	_list.row_width = 180
-	_list.position = Vector2(230, 252)
-	_list.add_button("Nueva partida", _start)
-	_list.add_button("Opciones", _open_options)
-	_list.add_button("Controles", _open_controls)
+	_list.row_width = 200
+	_list.position = Vector2(360, 112)
+	_list.add_button("MENU_NEW_GAME", _start)
+	_list.add_button(_daily_text(), _start_daily)
+	_list.add_choice("MENU_CHARACTER", _character_names(), _character_index, _select_character)
+	_list.add_button("MENU_STATS", _open_stats)
+	_list.add_button("MENU_ACHIEVEMENTS", _open_achievements)
+	_list.add_button("MENU_OPTIONS", _open_options)
+	_list.add_button("MENU_CONTROLS", _open_controls)
 	if not OS.has_feature("web"):
-		_list.add_button("Salir", Music.quit_game)
+		_list.add_button("MENU_QUIT", Music.quit_game)
 	add_child(_list)
 	var footer: Label = Label.new()
-	footer.text = "Arte y diseño originales  -  Sonidos CC0 (ver créditos)"
+	# Los Label traducen solos su texto al cambiar de idioma si es una clave.
+	footer.text = "TITLE_FOOTER"
 	footer.position = Vector2(0, 346)
 	footer.size = Vector2(640, 12)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -78,6 +89,14 @@ func _ready() -> void:
 	_controls.visible = false
 	_controls.closed.connect(func() -> void: _list.active = true)
 	add_child(_controls)
+	_stats = StatsPanel.new()
+	_stats.visible = false
+	_stats.closed.connect(func() -> void: _list.active = true)
+	add_child(_stats)
+	_achievements = AchievementsPanel.new()
+	_achievements.visible = false
+	_achievements.closed.connect(func() -> void: _list.active = true)
+	add_child(_achievements)
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -103,7 +122,7 @@ func _add_title() -> void:
 	title.size = Vector2(640, 40)
 	add_child(title)
 	var sub: Label = Label.new()
-	sub.text = "El descenso de Nix, aprendiz de alquimista"
+	sub.text = "TITLE_SUBTITLE"
 	sub.add_theme_color_override("font_color", Color("c8bce0"))
 	sub.add_theme_constant_override("outline_size", 4)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -142,12 +161,32 @@ func _process(delta: float) -> void:
 	_blink -= delta
 	if _blink < 0.0:
 		_blink = randf_range(2.0, 4.0)
-	_head.texture = Art.tex(&"player_head_0_blink" if _blink < 0.12 else &"player_head_0")
+	var pre: String = Characters.art_prefix(Game.character)
+	_head.texture = Art.tex(StringName(pre + ("_head_0_blink" if _blink < 0.12 else "_head_0")))
+	_body.texture = Art.tex(StringName(pre + "_body_0"))
 
 
 func _start() -> void:
 	if _starting:
 		return
+	if not Progress.character_unlocked(Game.character):
+		Audio.play(&"menu_move", -4.0, 0.6)
+		return
+	Progress.daily_mode = false
+	_go()
+
+
+func _start_daily() -> void:
+	if _starting:
+		return
+	if not Progress.character_unlocked(Game.character):
+		Audio.play(&"menu_move", -4.0, 0.6)
+		return
+	Progress.daily_mode = true
+	_go()
+
+
+func _go() -> void:
 	_starting = true
 	_list.active = false
 	var tw: Tween = create_tween()
@@ -163,3 +202,75 @@ func _open_options() -> void:
 func _open_controls() -> void:
 	_list.active = false
 	_controls.open()
+
+
+func _open_stats() -> void:
+	_list.active = false
+	_stats.open()
+
+
+func _open_achievements() -> void:
+	_list.active = false
+	_achievements.open()
+
+
+# ---------------------------------------------------------------- aprendiz y desafío
+
+func _add_hero_labels() -> void:
+	_hero_name = Label.new()
+	_hero_name.position = Vector2(60, 240)
+	_hero_name.size = Vector2(280, 20)
+	_hero_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hero_name.add_theme_font_size_override("font_size", 16)
+	_hero_name.add_theme_color_override("font_color", Color("f0c548"))
+	_hero_name.add_theme_constant_override("outline_size", 6)
+	add_child(_hero_name)
+	_hero_info = Label.new()
+	_hero_info.position = Vector2(40, 264)
+	_hero_info.size = Vector2(320, 40)
+	_hero_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hero_info.add_theme_color_override("font_color", Color("c8bce0"))
+	_hero_info.add_theme_constant_override("outline_size", 4)
+	_hero_info.add_theme_constant_override("line_spacing", 4)
+	add_child(_hero_info)
+	_refresh_hero()
+
+
+## Nombre y descripción del aprendiz; si está bloqueado, silueta y cómo conseguirlo.
+func _refresh_hero() -> void:
+	var def: Dictionary = Characters.find(Game.character)
+	var unlocked: bool = Progress.character_unlocked(Game.character)
+	_nix.modulate = Color.WHITE if unlocked else Color(0.05, 0.03, 0.08)
+	if unlocked:
+		_hero_name.text = def["name"]
+		_hero_info.text = "%s\n%s" % [def["title"], def["desc"]]
+	else:
+		var ach: Dictionary = Achievements.find(Unlocks.CHARACTERS[Game.character])
+		_hero_name.text = "???"
+		_hero_info.text = "Bloqueado\nLogro: %s (%s)" % [ach["name"], String(ach["desc"]).to_lower()]
+
+
+func _character_names() -> Array:
+	var out: Array = []
+	for id: StringName in Characters.ids():
+		out.append(Characters.find(id)["name"])
+	return out
+
+
+func _character_index() -> int:
+	return maxi(0, Characters.ids().find(Game.character))
+
+
+func _select_character(index: int) -> void:
+	Game.character = Characters.ids()[index]
+	_refresh_hero()
+
+
+func _daily_text() -> String:
+	var best: Dictionary = Progress.daily_best_today()
+	if best.is_empty():
+		return tr("MENU_DAILY")
+	# Corto para que quepa en la fila: el tiempo si se ganó, la planta si no.
+	if bool(best["victory"]):
+		return tr("MENU_DAILY_TIME") % StatsPanel.format_time(float(best["time"]))
+	return tr("MENU_DAILY_FLOOR") % int(best["floor"])

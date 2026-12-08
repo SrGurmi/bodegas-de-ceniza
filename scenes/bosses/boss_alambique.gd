@@ -10,7 +10,7 @@ var _spiral_angle: float = 0.0
 
 func _init() -> void:
 	boss_name = "Gran Alambique"
-	max_hp = 280.0
+	max_hp = 260.0
 	radius = 28.0
 	gore = Color("9b5cc4")
 

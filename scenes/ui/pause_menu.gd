@@ -23,7 +23,7 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	_panel = PixelPanel.new()
-	_panel.title = "Pausa"
+	_panel.title = "PAUSE_TITLE"
 	_panel.size = Vector2(320, 250)
 	_panel.position = (Vector2(640, 360) - _panel.size) * 0.5
 	add_child(_panel)
@@ -36,11 +36,11 @@ func _ready() -> void:
 	_list = MenuList.new()
 	_list.row_width = 200
 	_list.position = Vector2(60, 62)
-	_list.add_button("Continuar", resume)
-	_list.add_button("Opciones", _open_options)
-	_list.add_button("Controles", _open_controls)
-	_list.add_button("Reiniciar partida", func() -> void: restart_requested.emit())
-	_list.add_button("Salir al título", func() -> void: quit_requested.emit())
+	_list.add_button("PAUSE_CONTINUE", resume)
+	_list.add_button("MENU_OPTIONS", _open_options)
+	_list.add_button("MENU_CONTROLS", _open_controls)
+	_list.add_button("PAUSE_RESTART", func() -> void: restart_requested.emit())
+	_list.add_button("PAUSE_QUIT_TITLE", func() -> void: quit_requested.emit())
 	_list.cancelled.connect(resume)
 	_panel.add_child(_list)
 	_strip = ItemStrip.new()
@@ -73,8 +73,7 @@ func open() -> void:
 	visible = true
 	_list.active = true
 	_list.selected = 0
-	_info.text = "Planta %d  -  %s  -  semilla %s" % [Game.floor_number, Game.formatted_time(), Game.seed_to_text()]
-	_strip.queue_redraw()
+	_refresh_info()
 	get_tree().paused = true
 	Audio.play(&"pause_in", -6.0)
 
@@ -100,6 +99,13 @@ func _open_controls() -> void:
 
 func _on_sub_closed() -> void:
 	_list.active = true
+	# El idioma puede haber cambiado en Opciones.
+	_refresh_info()
+
+
+func _refresh_info() -> void:
+	_info.text = tr("PAUSE_INFO") % [Game.floor_number, Game.formatted_time(), Game.seed_to_text()]
+	_strip.queue_redraw()
 
 
 ## Fila de iconos de los objetos recogidos.
@@ -110,7 +116,7 @@ class ItemStrip extends Control:
 			all.push_front(Game.active_item)
 		if all.is_empty():
 			var font: Font = get_theme_default_font()
-			draw_string(font, Vector2(0, 20), "Aún no llevas objetos", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
+			draw_string(font, Vector2(0, 20), tr("PAUSE_NO_ITEMS"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
 			return
 		var per_row: int = int(size.x / 28)
 		for i: int in all.size():

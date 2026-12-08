@@ -3,7 +3,7 @@ extends RefCounted
 ## Resultado del generador de plantas: rejilla de salas conectadas.
 ## Lógica pura (sin nodos) para poder testearla con GUT.
 
-enum RoomKind { START, NORMAL, TREASURE, SHOP, BOSS, SECRET, CHALLENGE }
+enum RoomKind { START, NORMAL, TREASURE, SHOP, BOSS, SECRET, CHALLENGE, ALTAR, GAMBLE }
 
 class RoomInfo:
 	var cell: Vector2i
@@ -97,4 +97,6 @@ static func kind_name(kind: RoomKind) -> StringName:
 		RoomKind.BOSS: return &"boss"
 		RoomKind.SECRET: return &"secret"
 		RoomKind.CHALLENGE: return &"challenge"
+		RoomKind.ALTAR: return &"altar"
+		RoomKind.GAMBLE: return &"gamble"
 	return &"normal"

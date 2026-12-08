@@ -2,16 +2,19 @@ class_name Pedestal
 extends Area2D
 ## Pedestal con un objeto flotando. Al tocarlo, Nix lo recoge (pagando si tiene precio).
 ## Si era un activo y ya llevaba otro, el viejo se queda en el pedestal.
+## En el altar se paga con vida (`heart_price`, en medios corazones) en vez de monedas.
 
 signal collected(item: ItemData)
 
 var item: ItemData
 var price: int = 0
 var pool: ItemData.Pool = ItemData.Pool.TREASURE
+var heart_price: int = 0
 
 var _icon: Sprite2D
 var _glow: Sprite2D
 var _label: Label
+var _hearts: Node2D
 var _t: float = 0.0
 ## Tras soltar un activo, hay que salir del pedestal antes de poder recoger otra vez.
 var _armed: bool = true
@@ -22,7 +25,7 @@ func _ready() -> void:
 	collision_layer = Layers.PICKUP
 	collision_mask = Layers.PLAYER
 	var base: Sprite2D = Sprite2D.new()
-	base.texture = Art.tex(&"pedestal")
+	base.texture = Art.tex(&"altar" if heart_price > 0 else &"pedestal")
 	base.position = Vector2(0, -8)
 	add_child(base)
 	_glow = Sprite2D.new()
@@ -43,6 +46,15 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_color", Color("f0c548"))
 	_label.add_theme_constant_override("outline_size", 4)
 	add_child(_label)
+	# Precio en vida: un corazón pequeño por cada corazón que cuesta.
+	_hearts = Node2D.new()
+	_hearts.position = Vector2(0, 14)
+	add_child(_hearts)
+	for i: int in ceili(heart_price / 2.0):
+		var h: Sprite2D = Sprite2D.new()
+		h.texture = Art.tex(&"hud_heart_full")
+		h.position = Vector2((i - (ceili(heart_price / 2.0) - 1) * 0.5) * 14.0, 0)
+		_hearts.add_child(h)
 	var shape: CollisionShape2D = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
 	rect.size = Vector2(26, 16)
@@ -66,10 +78,12 @@ func _ready() -> void:
 	_refresh()
 
 
-func setup(new_item: ItemData, new_price: int = 0, new_pool: ItemData.Pool = ItemData.Pool.TREASURE) -> void:
+func setup(new_item: ItemData, new_price: int = 0, new_pool: ItemData.Pool = ItemData.Pool.TREASURE,
+		new_heart_price: int = 0) -> void:
 	item = new_item
 	price = new_price
 	pool = new_pool
+	heart_price = new_heart_price
 
 
 func _refresh() -> void:
@@ -77,6 +91,7 @@ func _refresh() -> void:
 	_glow.visible = item != null
 	_label.visible = item != null and price > 0
 	_label.text = "%d" % price
+	_hearts.visible = item != null and heart_price > 0
 	if item != null:
 		_icon.texture = Art.item_icon(item)
 		_glow.modulate = Color(item.icon_color.r, item.icon_color.g, item.icon_color.b, 0.35)
@@ -95,9 +110,12 @@ func _on_body_entered(body: Node2D) -> void:
 	if price > 0 and not Game.spend_coins(price):
 		Audio.play(&"menu_move", -6.0, 0.5)
 		return
+	if heart_price > 0 and not _pay_with_life():
+		return
 	var got: ItemData = item
 	var dropped: ItemData = Game.add_item(got)
 	price = 0
+	heart_price = 0
 	item = dropped
 	_armed = dropped == null
 	_refresh()
@@ -105,6 +123,20 @@ func _on_body_entered(body: Node2D) -> void:
 	Fx.flash(global_position + Vector2(0, -34), Color(1.0, 0.95, 0.7), 90.0, 0.4)
 	Fx.burst(global_position + Vector2(0, -34), got.icon_color, 18, 120.0, 2.0, 0.6)
 	collected.emit(got)
+
+
+## Pago del altar: quita la vida pedida, pero nunca el último corazón.
+func _pay_with_life() -> bool:
+	if not Game.god_mode and Game.stats.halves <= heart_price:
+		Audio.play(&"menu_move", -6.0, 0.5)
+		Fx.float_text(global_position + Vector2(0, -60), "Te falta vida", Color("e0404f"))
+		return false
+	if not Game.god_mode:
+		Game.stats.take_damage(heart_price)
+		Events.player_health_changed.emit(Game.stats.halves, Game.stats.max_halves)
+	Audio.play(&"hurt", -6.0, 0.7)
+	Fx.burst(global_position + Vector2(0, -20), Color("e0404f"), 16, 90.0, 2.0, 0.5, -40.0)
+	return true
 
 
 ## Cambia el objeto por otro del mismo grupo (libro de transmutación). Devuelve si cambió.

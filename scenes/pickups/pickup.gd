@@ -30,11 +30,15 @@ func _ready() -> void:
 	collision_mask = Layers.PLAYER
 	body_entered.connect(_on_body_entered)
 	_bob = randf() * TAU
+	Settings.changed.connect(_refresh)
 	_refresh()
 
 
 func _refresh() -> void:
 	sprite.texture = Art.tex(texture_id(kind))
+	if Settings.colorblind:
+		# Contorno claro y candado visible: no dependen solo del color.
+		sprite.texture = Art.marked(&"pickup_chest_locked_padlock" if kind == Kind.CHEST_LOCKED else texture_id(kind))
 	shadow.texture = Art.tex(&"shadow_m" if kind >= Kind.CHEST else &"shadow_s")
 	label.visible = price > 0
 	label.text = "%d" % price
