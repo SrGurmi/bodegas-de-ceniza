@@ -11,7 +11,7 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 
 ## Hoja de ruta
 
-![Grafo de sprints: S1 a S7 terminados, S8 en curso y S9 a S13 propuestos](docs/img/sprints-light.png)
+![Grafo de sprints](docs/img/sprints-light.png)
 
 | Sprint | Contenido | Estado |
 |---|---|---|
@@ -22,12 +22,14 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 | S5 | Objetos y sinergias | ✅ |
 | S6 | Jefes y progresión entre plantas | ✅ |
 | S7 | Pulido: arte, sonido, música, menús y exportación | ✅ |
-| S8 | Repositorio, integración continua y primera release | 🔄 |
-| S9 | Equilibrio de dificultad con partidas reales | ⏳ |
-| S10 | Más contenido: enemigos, salas, variantes de jefe | ⏳ |
-| S11 | Progresión entre partidas: desbloqueos y logros | ⏳ |
-| S12 | Accesibilidad y UX: controles, idiomas, guardado | ⏳ |
-| S13 | Lanzamiento: Web, Windows, Linux e itch.io | ⏳ |
+| S8 | Repositorio, integración continua y primera release | ✅ |
+| S9 | Equilibrio de dificultad con partidas reales | ✅ |
+| S10 | Más contenido: enemigos, salas, variantes de jefe | ✅ |
+| S11 | Progresión entre partidas: desbloqueos y logros | ✅ |
+| S12 | Accesibilidad y UX: controles, idiomas, guardado | ✅ |
+| S13 | Lanzamiento en escritorio: Windows, Linux, macOS y Web | 🔄 |
+| S14 | iPhone: controles táctiles y build para iOS | 🔄 |
+| S15 | Android: controles táctiles y build para Android | ⏳ |
 
 ## Características
 
