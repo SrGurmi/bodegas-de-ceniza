@@ -80,6 +80,9 @@ func _ready() -> void:
 		_base_sizes[l] = [l.get_theme_font_size(&"font_size"), Rect2(l.position, l.size)]
 	Settings.changed.connect(_apply_text_scale)
 	_apply_text_scale()
+	TouchInput.changed.connect(_maybe_touch_hint)
+	Settings.changed.connect(_maybe_touch_hint)
+	_maybe_touch_hint()
 
 
 ## Aplica el tamaño de texto elegido: el texto pequeño se dobla y el grande sube a 24 px
@@ -144,12 +147,18 @@ func _on_item(item: Resource) -> void:
 		return
 	_show_item_banner(I18n.item_name(it), I18n.item_description(it), Color("fff1c8"))
 	if it.active and Settings.take_hint("active"):
-		_show_hint(tr("HINT_ACTIVE") % InputBindings.both_names(&"use_item"))
+		_show_hint(TouchInput.side_text("HINT_ACTIVE_TOUCH") if TouchInput.visible_now() else tr("HINT_ACTIVE") % InputBindings.both_names(&"use_item"))
 
 
 func _on_pickup(kind: StringName, _amount: int) -> void:
 	if kind == &"bomb" and Settings.take_hint("bomb"):
-		_show_hint(tr("HINT_BOMB") % InputBindings.both_names(&"bomb"))
+		_show_hint(TouchInput.side_text("HINT_BOMB_TOUCH") if TouchInput.visible_now() else tr("HINT_BOMB") % InputBindings.both_names(&"bomb"))
+
+
+## La primera vez que se ven los controles táctiles, cómo mover y disparar.
+func _maybe_touch_hint() -> void:
+	if TouchInput.visible_now() and Settings.take_hint("touch"):
+		_show_hint(TouchInput.side_text("HINT_TOUCH"))
 
 
 ## Muestra una ayuda unos segundos debajo del cartel del objeto.

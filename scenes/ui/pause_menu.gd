@@ -69,6 +69,23 @@ func _can_pause() -> bool:
 	return not get_tree().paused
 
 
+## En móvil, al salir de la app (llamada, centro de control, otra app) se abre la pausa: así al
+## volver la partida no sigue con Nix rodeado. Si el sistema pausa la app, se abre siempre.
+## En escritorio perder el foco no cambia nada.
+func _notification(what: int) -> void:
+	var mobile: bool = OS.has_feature("mobile") or TouchInput.mobile
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		mobile = true
+	elif what != NOTIFICATION_APPLICATION_FOCUS_OUT:
+		return
+	if pauses_on_focus_out(mobile):
+		open()
+
+
+func pauses_on_focus_out(mobile: bool) -> bool:
+	return mobile and is_inside_tree() and not visible and _can_pause()
+
+
 func open() -> void:
 	visible = true
 	_list.active = true

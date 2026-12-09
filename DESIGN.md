@@ -100,6 +100,16 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
   tamaño de ventana, disparo en 8 direcciones, temblor, partículas, FPS.
 - `Music` hace fundidos entre pistas (título, plantas alternas, jefe).
 
+### Táctil y móvil
+- `TouchInput` (autoload) recuerda el último dispositivo usado (toque → táctil; tecla o mando → no)
+  y da la zona segura. `TouchControls` (en `Main/UI`) pulsa las mismas acciones del Input Map que
+  el teclado; `TouchStick` aparece donde se apoya el dedo, con zona muerta 0,2.
+- `Settings` guarda `[touch] mode/size/opacity` (y modo zurdo). Los menús reciben los toques como
+  clics (emulación de ratón de Godot).
+- En móvil: pantalla completa y escala fraccional siempre, horizontal por sensor, efectos más
+  ligeros (`Fx.amount_scale`, `Fx.max_stains`) y 60 Hz en iPhone. La pausa se abre con
+  `NOTIFICATION_APPLICATION_FOCUS_OUT`/`_PAUSED` y el progreso se guarda con `_PAUSED`.
+
 ### Estadísticas
 - `PlayerStats` (Resource) guarda bases como constantes y recalcula los finales desde la lista de
   objetos (`recalculate(items)`). Vida en medios corazones.
@@ -109,13 +119,16 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
   una celda con exactamente un vecino, así no hay bucles. Jefe = callejón más lejano; tesoro y
   tienda = callejones cercanos; desafío opcional. La secreta va en la celda vacía con más vecinos
   (nunca junto al jefe) y no cuenta como atajo para las distancias.
+- Tienda y tesoro (con llave) nunca caen en el camino inicio→jefe; si la planta es una cadena sin
+  otra opción, se añade un callejón nuevo.
 - Solo hay una `Room` instanciada; `FloorLayout.RoomInfo` guarda lo persistente (visitada, limpia,
   estado). Las salas se colocan en coordenadas de mundo `celda × 640×360` y la cámara se desliza
   con `Tween` entre ellas.
 - `Game.reseed_for_room(cell)` resiembra `rng_loot` y `rng_enemies` con `hash([semilla, sal,
   planta, celda])`: el contenido de una sala no depende del orden de visita.
 - Depuración (F1 en builds de debug): G invencible, K limpiar sala, N saltar a la siguiente sala
-  no visitada, I darse objeto. `BDC_SEED=123 godot` fija la semilla.
+  no visitada, I darse objeto. `BDC_SEED=123 godot` fija la semilla y `BDC_DEMO=partida` entra
+  directo en una partida (para builds sin teclado, como el simulador de iOS).
 
 ## Hitos
 1. ✅ Proyecto base, Input Map, capas, jugador que se mueve y dispara, colisiones con muros y rocas.
@@ -136,12 +149,20 @@ SHEET=items godot --headless -s res://tools/sprite_sheet.gd -- hoja.png   # revi
 ```
 Acciones extra de `playtest.gd`: `give:<id_objeto>`, `god`, `floor:N`, `stress`, `info`,
 `warp_trapdoor`, `tap:<acción>`, `call:Main/FloorManager.debug_goto_boss` (también `_treasure`,
-`_shop`). `PLAYTEST_SCENE=res://scenes/ui/title_screen.tscn` prueba otra escena.
+`_shop`), y en táctil `touch:N:x:y`, `drag:N:x:y`, `lift:N`. `PLAYTEST_SCENE=res://scenes/ui/title_screen.tscn` prueba otra escena.
 
 ### Exportación
-Presets en `export_presets.cfg` (macOS universal, Web sin hilos). Hacen falta las plantillas de
-exportación de Godot 4.7.2 (Editor > Gestionar plantillas de exportación). Después:
-```sh
-godot --headless --export-release "macOS" "export/macos/Bodegas de Ceniza.zip"
-godot --headless --export-release "Web" export/web/index.html
-```
+Presets en `export_presets.cfg`: macOS universal, Web sin hilos, Windows y Linux (x86_64 y arm64),
+iOS y Android. Hacen falta las plantillas de exportación de Godot 4.7.2. `tools/exportar.sh
+<carpeta_fuera_del_repo> [versión]` exporta y empaqueta; `tools/comprobar_builds.sh` revisa los zips
+(y que la Web no use hilos). `.github/workflows/release.yml`: un tag `v*` (igual a `config/version`)
+crea un borrador de release; lanzado a mano solo deja artefactos. `pages.yml` publica la build Web.
+
+- El icono del .exe lo pone Godot 4.7.2 sin rcedit; en macOS se usa `icon.icns`.
+- iOS: preset sin Team ID (sin firmar). `tools/iconos_movil.gd` genera `art/ios/` (incluidas las
+  variantes oscura y tintada de iOS 18) y `art/android/` desde `icon.svg`; hay que relanzarlo si
+  cambia el icono. La plantilla de Godot 4.7.2 no trae simulador arm64: `tools/ios_simulador.sh`
+  convierte la librería de dispositivo y añade un stub de dos símbolos de Metal. El nombre de la
+  app no se traduce en iOS por una limitación de `name_localized` con `en`.
+- `tests/test_export.gd`, `tests/test_movil.gd` y `tests/test_integridad.gd` vigilan presets,
+  iconos y contenido; `tests/test_regresiones.gd` guarda un test por cada error corregido.

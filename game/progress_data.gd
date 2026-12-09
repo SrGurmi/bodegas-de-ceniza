@@ -28,6 +28,8 @@ var daily: Dictionary = {}
 var in_run: bool = false
 var run_daily: bool = false
 var run_items: int = 0
+## Objetos ya contados en esta partida (un activo que se cambia y se recoge otra vez no suma).
+var run_item_ids: Array[StringName] = []
 
 
 func has(id: StringName) -> bool:
@@ -47,6 +49,7 @@ func on_run_started(is_daily: bool) -> Array[StringName]:
 	in_run = true
 	run_daily = is_daily
 	run_items = 0
+	run_item_ids.clear()
 	best_floor = maxi(best_floor, 1)
 	return []
 
@@ -64,9 +67,11 @@ func on_enemy_killed(is_boss: bool, floor_number: int) -> Array[StringName]:
 	return _check(&"matarratas", enemies_killed >= Achievements.KILLS_GOAL)
 
 
-func on_item_found() -> Array[StringName]:
-	if not in_run:
+func on_item_found(id: StringName = &"") -> Array[StringName]:
+	if not in_run or run_item_ids.has(id):
 		return []
+	if id != &"":
+		run_item_ids.append(id)
 	items_found += 1
 	run_items += 1
 	return _check(&"estanteria_llena", run_items >= Achievements.ITEMS_GOAL)

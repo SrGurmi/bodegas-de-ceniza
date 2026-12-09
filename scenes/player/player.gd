@@ -196,7 +196,12 @@ func _on_enemy_died(_enemy: Node2D, _pos: Vector2) -> void:
 
 ## 4 direcciones por defecto; 8 si está activado en Game.
 func _snap_aim(aim: Vector2) -> Vector2:
-	if Game.eight_direction_shooting:
+	return snap_aim(aim, Game.eight_direction_shooting)
+
+
+## Ajusta una dirección de disparo (teclado, mando o stick táctil) a 4 u 8 direcciones.
+static func snap_aim(aim: Vector2, eight: bool) -> Vector2:
+	if eight:
 		var angle: float = snappedf(aim.angle(), PI / 4.0)
 		return Vector2.from_angle(angle)
 	if absf(aim.x) >= absf(aim.y):

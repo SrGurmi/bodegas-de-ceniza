@@ -32,6 +32,18 @@ var reduce_flashes: bool = false
 var bindings: Dictionary = {}
 ## Ayudas de primera vez ya mostradas (ids como "active", "bomb").
 var hints_seen: Array[String] = []
+## Controles táctiles: 0 automático, 1 siempre, 2 nunca (ver TouchInput.Mode).
+var touch_controls: int = 0
+## Tamaño de los controles táctiles: 0 pequeño, 1 normal, 2 grande.
+var touch_size: int = 1
+## Opacidad de los controles táctiles (0..1).
+var touch_opacity: float = 0.6
+## Vibración breve en móvil al recibir daño y al soltar una bomba.
+var vibration: bool = true
+## El stick táctil de disparo se desvía un poco hacia el enemigo más cercano.
+var aim_assist: bool = false
+## Modo zurdo: el stick de disparo va a la izquierda y el de movimiento a la derecha.
+var left_handed: bool = false
 
 
 func _ready() -> void:
@@ -71,6 +83,12 @@ func load_settings() -> void:
 	reduce_flashes = bool(cfg.get_value("access", "reduce_flashes", reduce_flashes))
 	var saved_bindings: Variant = cfg.get_value("controls", "bindings", {})
 	bindings = saved_bindings if saved_bindings is Dictionary else {}
+	touch_controls = clampi(int(cfg.get_value("touch", "mode", touch_controls)), 0, 2)
+	touch_size = clampi(int(cfg.get_value("touch", "size", touch_size)), 0, 2)
+	touch_opacity = clampf(float(cfg.get_value("touch", "opacity", touch_opacity)), 0.0, 1.0)
+	vibration = bool(cfg.get_value("touch", "vibration", vibration))
+	aim_assist = bool(cfg.get_value("touch", "aim_assist", aim_assist))
+	left_handed = bool(cfg.get_value("touch", "left_handed", left_handed))
 	hints_seen.clear()
 	for h: Variant in cfg.get_value("access", "hints_seen", []):
 		hints_seen.append(str(h))
@@ -95,6 +113,12 @@ func save_settings() -> void:
 	cfg.set_value("access", "reduce_flashes", reduce_flashes)
 	cfg.set_value("access", "hints_seen", hints_seen)
 	cfg.set_value("controls", "bindings", bindings)
+	cfg.set_value("touch", "mode", touch_controls)
+	cfg.set_value("touch", "size", touch_size)
+	cfg.set_value("touch", "opacity", touch_opacity)
+	cfg.set_value("touch", "vibration", vibration)
+	cfg.set_value("touch", "aim_assist", aim_assist)
+	cfg.set_value("touch", "left_handed", left_handed)
 	cfg.save(PATH)
 
 
@@ -148,6 +172,11 @@ func _apply_window() -> void:
 	# En pantalla completa se escala sin redondear para llenar pantallas que no son
 	# múltiplo de 640x360 (p. ej. 16:10 del portátil); en ventana, escala entera nítida.
 	var root: Window = get_tree().root
+	# En móvil siempre a pantalla completa y sin redondear la escala: el 16:9 ocupa todo el alto
+	# y las bandas laterales de las pantallas alargadas caen donde está la muesca.
+	if OS.has_feature("mobile"):
+		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+		return
 	root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL if fullscreen else Window.CONTENT_SCALE_STRETCH_INTEGER
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)

@@ -3,7 +3,7 @@ extends Control
 ## Controles: tabla con la tecla y el botón de mando reales de cada acción. Se puede elegir
 ## una casilla y pulsar la tecla o botón nuevo; si otra acción ya lo usaba, se intercambian.
 ## Al final, restaurar los valores por defecto y volver. Se abre desde el título, la pausa
-## y Opciones › Controles.
+## y Opciones › Controles. Con los dedos no se reasigna nada: lo dice y solo sirve Volver.
 
 signal closed
 
@@ -200,6 +200,8 @@ func _activate() -> void:
 		InputBindings.reset_all()
 		Settings.store_bindings()
 		_status = tr("CONTROLS_RESET_DONE")
+	elif TouchInput.using_touch:
+		_status = tr("CONTROLS_TOUCH_NA")
 	else:
 		start_capture()
 
@@ -281,7 +283,8 @@ func _draw_table() -> void:
 			_table.draw_rect(Rect2(COL_ACTION - 8, y2 + 1, PANEL_SIZE.x - 2 * (COL_ACTION - 8), ROW_H - 2), Color(1, 1, 1, 0.06))
 			_table.draw_texture(Art.tex(&"shot"), Vector2(COL_ACTION - 16, y2 + 2))
 		_text(font, Vector2(COL_ACTION, y2 + ROW_H * 0.5 + 3.0), label, COLOR_SELECTED if sel2 else COLOR_IDLE)
-	var status: String = _status if _status != "" else tr("CONTROLS_HELP")
+	var help: String = tr("CONTROLS_TOUCH_HELP") if TouchInput.using_touch else tr("CONTROLS_HELP")
+	var status: String = _status if _status != "" else help
 	var w: float = font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	_text(font, Vector2((PANEL_SIZE.x - w) * 0.5, PANEL_SIZE.y - 14), status, COLOR_STATUS if _status == "" else COLOR_SELECTED)
 

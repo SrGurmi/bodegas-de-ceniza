@@ -37,6 +37,14 @@ OPT_HUD_TEXT,Texto del HUD,HUD text
 OPT_HUD_TEXT_NORMAL,Normal,Normal
 OPT_HUD_TEXT_LARGE,Grande,Large
 OPT_REDUCE_FLASHES,Reducir destellos,Reduce flashes
+OPT_TOUCH,Controles táctiles,Touch controls
+OPT_TOUCH_AUTO,Auto,Auto
+OPT_TOUCH_SIZE,Tamaño táctil,Touch size
+OPT_TOUCH_SMALL,Pequeño,Small
+OPT_TOUCH_OPACITY,Opacidad táctil,Touch opacity
+OPT_LEFT_HANDED,Modo zurdo (táctil),Left-handed (touch)
+OPT_AIM_ASSIST,Ayuda al apuntar (táctil),Aim assist (touch)
+OPT_VIBRATION,Vibración,Vibration
 CONTROLS_TITLE,Controles,Controls
 CONTROLS_KEYBOARD,Teclado,Keyboard
 CONTROLS_GAMEPAD,Mando,Gamepad
@@ -48,6 +56,8 @@ CONTROLS_SWAPPED,Ya lo usaba «%s»: se han intercambiado,“%s” was using it:
 CONTROLS_RESERVED,Esa tecla está reservada,That key is reserved
 CONTROLS_RESET_DONE,Controles restaurados,Controls restored
 CONTROLS_CANCELLED,Sin cambios,No changes
+CONTROLS_TOUCH_HELP,En táctil no se reasigna nada: toca Volver,Touch controls cannot be remapped: tap Back
+CONTROLS_TOUCH_NA,"Con los dedos: stick izquierdo mueve, derecho dispara","Touch: left stick moves, right stick shoots"
 ACTION_MOVE_UP,Mover ↑,Move ↑
 ACTION_MOVE_DOWN,Mover ↓,Move ↓
 ACTION_MOVE_LEFT,Mover ←,Move ←
@@ -73,8 +83,18 @@ HUD_FLOOR,Planta %d\n%s,Floor %d\n%s
 HUD_SYNERGY,¡Sinergia!,Synergy!
 HINT_ACTIVE,Objeto activo: pulsa %s para usarlo.\nSe recarga al limpiar salas.,Active item: press %s to use it.\nIt recharges as you clear rooms.
 HINT_BOMB,Bomba: pulsa %s para soltarla.\nRompe rocas y abre pasadizos secretos.,Bomb: press %s to drop it.\nIt breaks rocks and opens secret passages.
+HINT_ACTIVE_TOUCH,Objeto activo: toca su botón a la derecha para usarlo.\nSe recarga al limpiar salas.,Active item: tap its button on the right to use it.\nIt recharges as you clear rooms.
+HINT_ACTIVE_TOUCH_LEFTY,Objeto activo: toca su botón a la izquierda para usarlo.\nSe recarga al limpiar salas.,Active item: tap its button on the left to use it.\nIt recharges as you clear rooms.
+HINT_BOMB_TOUCH,Bomba: toca su botón a la derecha para soltarla.\nRompe rocas y abre pasadizos secretos.,Bomb: tap its button on the right to drop it.\nIt breaks rocks and opens secret passages.
+HINT_BOMB_TOUCH_LEFTY,Bomba: toca su botón a la izquierda para soltarla.\nRompe rocas y abre pasadizos secretos.,Bomb: tap its button on the left to drop it.\nIt breaks rocks and opens secret passages.
+HINT_TOUCH,Pulgar izquierdo: moverse.  Pulgar derecho: disparar.\nLa bomba y el objeto están a la derecha.,Left thumb: move.  Right thumb: shoot.\nBomb and item buttons are on the right.
+HINT_TOUCH_LEFTY,Pulgar derecho: moverse.  Pulgar izquierdo: disparar.\nLa bomba y el objeto están a la izquierda.,Right thumb: move.  Left thumb: shoot.\nBomb and item buttons are on the left.
 ROOM_HINT_MOVE,%s  moverse        %s  disparar,%s  move        %s  shoot
 ROOM_HINT_ACTIONS,%s  bomba     %s  objeto     %s  pausa,%s  bomb     %s  item     %s  pause
+ROOM_HINT_TOUCH_MOVE,Dedo izquierdo: moverse        Dedo derecho: disparar,Left thumb: move        Right thumb: shoot
+ROOM_HINT_TOUCH_MOVE_LEFTY,Dedo derecho: moverse        Dedo izquierdo: disparar,Right thumb: move        Left thumb: shoot
+ROOM_HINT_TOUCH_ACTIONS,"Botones de la derecha: objeto, bomba y pausa","Buttons on the right: item, bomb and pause"
+ROOM_HINT_TOUCH_ACTIONS_LEFTY,"Botones de la izquierda: objeto y bomba; pausa arriba","Buttons on the left: item and bomb; pause at the top"
 FLOAT_BLOCK,¡Bloqueo!,Blocked!
 FLOAT_REVIVE,¡Renaces!,Reborn!
 GAMEOVER_VICTORY,¡Has recuperado\nla Piedra Madre!,You recovered\nthe Mother Stone!
@@ -82,3 +102,4 @@ GAMEOVER_DEATH,%s ha caído,%s has fallen
 GAMEOVER_SUMMARY,Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d,Floor %d (%s)   -   Time %s\nSeed %s   -   Items %d
 GAMEOVER_HINT,Mantén %s para volver a empezar  -  %s: título,Hold %s to start again  -  %s: title
 GAMEOVER_NO_ITEMS,Sin objetos,No items
+GAMEOVER_RESTART,Volver a empezar,Start again

@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## v0.2.0 — 2026-12-09
 
 ### Equilibrio
 - Escalado por planta reunido en un solo sitio: vida de enemigos y jefes, daño de contacto y de
@@ -27,6 +27,35 @@
 - Controles reasignables para teclado y mando.
 - Inglés, además de español (por defecto, el idioma del sistema).
 - Modo daltonismo, texto del HUD grande, reducir destellos y ayudas la primera vez.
+
+### Táctil y móvil
+- Controles táctiles: dos sticks, botones de bomba, objeto y pausa, y menús a toques.
+- Opción Auto/Sí/No con tamaño y opacidad, modo zurdo, vibración, ayuda la primera vez y
+  asistencia de apuntado opcional.
+- En móvil: pantalla completa, zona segura, horizontal, efectos más ligeros y 60 Hz en iPhone. La
+  partida se pausa y el progreso se guarda al salir de la app.
+- Build de iOS en pruebas (sin firmar) con iconos oscuro y tintado y manifiesto de privacidad.
+  Preset de Android preparado, sin probar.
+
+### Plataformas
+- Builds para Windows (x86_64), Linux (x86_64), macOS (universal) y navegador.
+- Icono del juego en el ejecutable de Windows y en la app de macOS.
+- Script de exportación y comprobación de builds, y workflow que crea el borrador de release al
+  empujar un tag de versión.
+
+### Corregido
+- Si el Atanor moría con fuego en el suelo, la sala no se abría y la partida quedaba bloqueada.
+- La tienda o el tesoro podían caer en el único camino al jefe y bloquear la partida sin llave.
+- El Sudario errante atravesaba los muros mientras era intangible.
+- Dos Sudarios materializados uno encima del otro se empujaban fuera de la sala.
+- Los enemigos invocados (ratas del Homúnculo) podían nacer dentro del muro.
+- Cambiar varias veces de objeto activo en un pedestal inflaba las estadísticas y el logro
+  "Estantería llena".
+
+### Conocido
+- Las builds no están firmadas: en Windows, SmartScreen puede avisar la primera vez.
+- La app de macOS no está notarizada. La primera vez, abre el menú contextual sobre la app y elige
+  **Abrir**.
 
 ## v0.1.0 — 2026-12-02
 

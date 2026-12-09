@@ -135,13 +135,19 @@ static func _assign_special_rooms(layout: FloorLayout, rng: RandomNumberGenerato
 	if dead_ends.size() >= 3 and rng.randf() < CHALLENGE_CHANCE:
 		wanted.append(FloorLayout.RoomKind.CHALLENGE)
 	# Tesoro y tienda prefieren callejones cercanos al inicio (los más lejanos quedan para explorar).
+	# Si faltan callejones, nunca en el camino al jefe: sus puertas pueden ir con llave.
+	var boss_path: Array[Vector2i] = _path_to_start(layout, boss)
 	dead_ends.reverse()
 	for kind: FloorLayout.RoomKind in wanted:
 		var pick: FloorLayout.RoomInfo = null
 		if not dead_ends.is_empty():
 			pick = dead_ends.pop_front()
 		else:
-			pick = _farthest_normal(layout)
+			pick = _farthest_normal(layout, boss_path)
+			if pick == null:
+				pick = _new_dead_end(layout, boss.distance)
+			if pick == null:
+				pick = _farthest_normal(layout)
 		if pick != null:
 			pick.kind = kind
 	# Salas opcionales: solo en callejones que sobren, nunca a costa de las garantizadas.
@@ -153,14 +159,52 @@ static func _assign_special_rooms(layout: FloorLayout, rng: RandomNumberGenerato
 		gamble.kind = FloorLayout.RoomKind.GAMBLE
 
 
-static func _farthest_normal(layout: FloorLayout) -> FloorLayout.RoomInfo:
+static func _farthest_normal(layout: FloorLayout, exclude: Array[Vector2i] = []) -> FloorLayout.RoomInfo:
 	var best: FloorLayout.RoomInfo = null
 	for info: FloorLayout.RoomInfo in layout.rooms.values():
-		if info.kind != FloorLayout.RoomKind.NORMAL:
+		if info.kind != FloorLayout.RoomKind.NORMAL or exclude.has(info.cell):
 			continue
 		if best == null or info.distance > best.distance:
 			best = info
 	return best
+
+
+## Planta en cadena (todas las normales llevan al jefe): añade un callejón nuevo junto a la
+## sala más honda posible sin pasar la distancia del jefe. Null si no cabe en ningún sitio.
+static func _new_dead_end(layout: FloorLayout, boss_distance: int) -> FloorLayout.RoomInfo:
+	var parent: FloorLayout.RoomInfo = null
+	var cell: Vector2i = Vector2i.ZERO
+	for info: FloorLayout.RoomInfo in layout.rooms.values():
+		if info.kind != FloorLayout.RoomKind.NORMAL and info.kind != FloorLayout.RoomKind.START:
+			continue
+		if info.distance >= boss_distance or (parent != null and info.distance <= parent.distance):
+			continue
+		for d: Vector2i in DIRS:
+			var c: Vector2i = info.cell + d
+			if not layout.rooms.has(c) and BOUNDS.has_point(c) and _occupied_neighbors(layout, c).size() == 1:
+				parent = info
+				cell = c
+				break
+	if parent == null:
+		return null
+	var room: FloorLayout.RoomInfo = _add_room(layout, cell, FloorLayout.RoomKind.NORMAL)
+	room.distance = parent.distance + 1
+	_connect(layout, parent.cell, cell)
+	return room
+
+
+## Salas entre `room` y el inicio (el grafo aún es un árbol: se baja por distancias).
+static func _path_to_start(layout: FloorLayout, room: FloorLayout.RoomInfo) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var c: FloorLayout.RoomInfo = room
+	while c != null and c.distance > 0:
+		out.append(c.cell)
+		var parent: FloorLayout.RoomInfo = null
+		for n: Vector2i in c.neighbors:
+			if layout.rooms[n].distance == c.distance - 1:
+				parent = layout.rooms[n]
+		c = parent
+	return out
 
 
 static func _place_secret_room(layout: FloorLayout, rng: RandomNumberGenerator) -> void:

@@ -55,6 +55,10 @@ func _ready() -> void:
 	add_to_group(&"enemies")
 	collision_layer = Layers.ENEMY
 	collision_mask = (Layers.FLYING_ENEMY_MASK if data.flying else Layers.GROUND_ENEMY_MASK) | Layers.ENEMY
+	# El Sudario no choca con otros enemigos: si dos se materializaban uno encima del otro, se
+	# empujaban mutuamente a través de los muros y salían de la sala.
+	if data.behavior == EnemyData.Behavior.PHASER:
+		collision_mask &= ~Layers.ENEMY
 	sprite.texture = Art.tex(StringName("enemy_" + data.sprite_id))
 	shadow.texture = Art.tex(&"shadow_s" if data.radius < 8.0 else (&"shadow_m" if data.radius < 13.0 else &"shadow_l"))
 	if data.flying:
@@ -303,6 +307,7 @@ func _phaser() -> void:
 			var to_player: Vector2 = player.global_position - global_position
 			_desired = (_dir_to_player() if to_player.length() > 80.0 else _dir_to_player().orthogonal()) * data.speed
 			_face(_desired)
+			_keep_inside_room()
 			if _state_time >= data.attack_interval:
 				_set_phased(false)
 				_enter(State.WINDUP)
@@ -442,6 +447,20 @@ func _apply_motion(delta: float) -> void:
 func push(impulse: Vector2) -> void:
 	if not _is_untouchable():
 		_knock = impulse
+
+
+## Sin colisión no le paran los muros: se le mantiene dentro del interior de su sala para que
+## no se materialice fuera, donde no se le puede dar.
+func _keep_inside_room() -> void:
+	var room: Room = get_parent().get_parent() as Room
+	if room == null:
+		return
+	# Margen de unos píxeles: este fotograma aún se mueve tras la comprobación.
+	var inner: Rect2 = Tiles.inner_rect().grow(-data.radius - 4.0)
+	var local: Vector2 = room.to_local(global_position)
+	var inside: Vector2 = local.clamp(inner.position, inner.end)
+	if inside != local:
+		global_position = room.to_global(inside)
 
 
 ## Intangible: semitransparente, sin colisión ni daño de contacto.

@@ -1,0 +1,137 @@
+extends GutTest
+## Errores de juego encontrados en la revisión de QA. Cada test reproduce uno.
+
+const ROOM_SCENE: PackedScene = preload("res://scenes/rooms/room.tscn")
+
+
+## Sala normal vacía (plantilla de inicio, sin marcadores de enemigo) dentro del árbol.
+func _room(room_kind: FloorLayout.RoomKind = FloorLayout.RoomKind.NORMAL) -> Room:
+	var room: Room = ROOM_SCENE.instantiate()
+	room.kind = room_kind
+	add_child_autofree(room)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1
+	room.build(ContentDB.template_scene("start_01"), rng, 4)
+	return room
+
+
+## El Atanor deja fuego y brasas en el contenedor de enemigos. Si moría con fuego en el suelo,
+## la sala del jefe no se daba por limpiada nunca: sin trampilla ni recompensa.
+func test_fire_left_by_boss_does_not_keep_room_closed() -> void:
+	var room: Room = _room()
+	var e: Enemy = room.spawn_enemy(ContentDB.enemy(&"rata_de_bodega"), room.to_global(room.center()), 1)
+	room._had_enemies = true
+	var fire: FireHazard = FireHazard.new()
+	fire.lifetime = 30.0
+	room.enemies.add_child(fire)
+	var ember: Ember = Ember.new()
+	room.enemies.add_child(ember)
+	assert_eq(room.alive_enemies(), 1, "el fuego y las brasas no son enemigos")
+	e.die()
+	await wait_physics_frames(2)
+	assert_true(room.is_cleared, "la sala se limpia aunque quede fuego en el suelo")
+
+
+## El Sudario errante es intangible mientras ronda a Nix y no chocaba con los muros: con Nix
+## junto a una pared se metía en ella y se materializaba fuera de la sala, donde no se le
+## puede dar.
+func test_phased_wraith_stays_inside_the_room() -> void:
+	var room: Room = _room()
+	var player: Player = preload("res://scenes/player/player.tscn").instantiate()
+	add_child_autofree(player)
+	player.set_physics_process(false)
+	# Nix pegado al muro izquierdo y el Sudario debajo: al rondarlo de lado va hacia el muro.
+	player.global_position = room.to_global(Vector2(92, 110))
+	var e: Enemy = room.spawn_enemy(ContentDB.enemy(&"sudario_errante"), room.to_global(Vector2(92, 170)), 1)
+	await wait_physics_frames(90)
+	assert_eq(e.state, Enemy.State.PHASED, "sigue intangible")
+	var inner: Rect2 = Tiles.inner_rect()
+	assert_true(inner.has_point(room.to_local(e.global_position)),
+		"el Sudario sigue dentro del interior: %s" % room.to_local(e.global_position))
+
+
+## Al cambiar de objeto activo en un pedestal, el viejo se queda en él: ir y volver contaba
+## cada vez como objeto encontrado (estadística inflada y "Estantería llena" regalado).
+func test_swapping_actives_does_not_count_as_new_items() -> void:
+	var d: ProgressData = ProgressData.new()
+	d.on_run_started(false)
+	d.on_item_found(&"reloj_de_arena")
+	for i: int in 12:
+		d.on_item_found(&"frasco_de_fuego" if i % 2 == 0 else &"reloj_de_arena")
+	assert_eq(d.items_found, 2)
+	assert_eq(d.run_items, 2)
+	assert_false(d.has(&"estanteria_llena"))
+	d.on_run_ended(false, 1, 10.0)
+	d.on_run_started(false)
+	d.on_item_found(&"reloj_de_arena")
+	assert_eq(d.run_items, 1, "en otra partida vuelve a contar")
+
+
+## El Homúnculo invoca ratas a 34 px en una dirección al azar, sin mirar los muros: pegado a
+## una pared, la rata nacía dentro del muro y la física podía sacarla por fuera de la sala.
+## Una sala con un enemigo fuera no se limpia nunca y sus puertas no se abren.
+func test_summoned_enemy_never_spawns_inside_a_wall() -> void:
+	var room: Room = _room()
+	var rat: EnemyData = ContentDB.enemy(&"rata_de_bodega")
+	for wall_point: Vector2 in [Vector2(50, 180), Vector2(320, 40), Vector2(600, 300), Vector2(320, 330)]:
+		room._on_spawn_requested(rat, room.to_global(wall_point), null)
+	var inner: Rect2 = Tiles.inner_rect()
+	assert_eq(room.alive_enemies(), 4)
+	for e: Node in room.enemies.get_children():
+		var local: Vector2 = room.to_local((e as Node2D).global_position)
+		assert_true(inner.grow(-rat.radius).has_point(local), "la rata nace dentro del interior: %s" % local)
+
+
+## Dos Sudarios que rondan a Nix acaban en el mismo punto (por ejemplo, en una esquina). Al
+## materializarse a la vez, uno encima del otro, la física los empujaba juntos a través del
+## muro y salían disparados de la sala.
+func test_stacked_wraiths_do_not_launch_each_other_out() -> void:
+	var room: Room = _room()
+	var player: Player = preload("res://scenes/player/player.tscn").instantiate()
+	add_child_autofree(player)
+	player.set_physics_process(false)
+	player.global_position = room.to_global(Vector2(100, 250))
+	var wraiths: Array[Enemy] = []
+	for i: int in 2:
+		wraiths.append(room.spawn_enemy(ContentDB.enemy(&"sudario_errante"), room.to_global(Vector2(94, 286)), 7))
+	await wait_physics_frames(240)
+	var inner: Rect2 = Tiles.inner_rect()
+	for e: Enemy in wraiths:
+		assert_true(inner.has_point(room.to_local(e.global_position)),
+			"el Sudario sigue dentro: %s (estado %d)" % [room.to_local(e.global_position), e.state])
+
+
+## Si no hay callejones suficientes, la tienda o el tesoro caían en la sala normal más lejana,
+## que suele ser la anterior al jefe: su puerta va con llave (la tienda siempre; el tesoro desde
+## la planta 2) y sin llave no se podía llegar al jefe (semilla 99, planta 1).
+func test_boss_reachable_without_keys_or_secret() -> void:
+	var blocked: Array[String] = []
+	for s: int in 400:
+		for floor_number: int in [1, 2, 3, 4]:
+			var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+			rng.seed = hash([s, floor_number])
+			var layout: FloorLayout = FloorGenerator.generate(rng, floor_number)
+			if not _reachable_without_locks(layout, layout.start_cell, layout.boss_cell, floor_number):
+				blocked.append("%d/%d" % [s, floor_number])
+	assert_eq(blocked, [] as Array[String], "plantas con el jefe tras una puerta con llave")
+
+
+## Camino entre dos salas sin llaves ni bombas: sin cruzar la tienda, la sala secreta ni (desde
+## la planta 2) el tesoro.
+func _reachable_without_locks(layout: FloorLayout, from: Vector2i, to: Vector2i, floor_number: int) -> bool:
+	var locked: Array = [FloorLayout.RoomKind.SHOP, FloorLayout.RoomKind.SECRET]
+	if floor_number >= 2:
+		locked.append(FloorLayout.RoomKind.TREASURE)
+	var seen: Dictionary = {from: true}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		if c == to:
+			return true
+		for n: Vector2i in layout.get_room(c).neighbors:
+			var k: FloorLayout.RoomKind = layout.get_room(n).kind
+			if seen.has(n) or (n != to and locked.has(k)):
+				continue
+			seen[n] = true
+			queue.append(n)
+	return false

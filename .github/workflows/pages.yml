@@ -1,0 +1,94 @@
+name: Pages
+
+# Publica la build Web en GitHub Pages para jugar en el navegador: al empujar a main y a mano.
+# El preset "Web" va sin hilos (plantilla web_nothreads), así que no necesita las cabeceras
+# COOP/COEP, que GitHub Pages no deja poner.
+# Requisito: Settings > Pages > Build and deployment > Source = "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2
+
+permissions:
+  contents: read
+
+# Un solo despliegue a la vez; si llega otro, el que está en marcha termina.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Export Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Caché de Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Descargar Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Caché de plantillas de exportación
+        id: cache-templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-templates-${{ env.GODOT_VERSION }}
+
+      - name: Descargar plantillas de exportación
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz -d templates
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates/templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm -rf templates templates.tpz
+
+      - name: Importar proyecto
+        run: ~/godot/godot --headless --audio-driver Dummy --import
+
+      - name: Exportar Web
+        run: |
+          mkdir -p "${RUNNER_TEMP}/web"
+          ~/godot/godot --headless --audio-driver Dummy --export-release "Web" "${RUNNER_TEMP}/web/index.html"
+          test -s "${RUNNER_TEMP}/web/index.wasm"
+          # Con hilos haría falta COOP/COEP y en Pages no cargaría.
+          if ! grep -q "GODOT_THREADS_ENABLED = false" "${RUNNER_TEMP}/web/index.html"; then
+            echo "::error::La build Web usa hilos; el preset Web debe tener variant/thread_support=false"
+            exit 1
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/web
+
+  deploy:
+    name: Desplegar
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

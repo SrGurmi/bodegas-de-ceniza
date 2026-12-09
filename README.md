@@ -9,9 +9,26 @@ Roguelike twin-stick de mazmorras con vista cenital, sala por sala, hecho en God
 la Piedra Madre que su maestra dejó caer por el pozo de destilación. Cada planta es una bodega
 más profunda y más vieja, con sus propios enemigos y un jefe al final.
 
+## Descargar y jugar
+
+Descarga la última versión desde [Releases](https://github.com/SrGurmi/bodegas-de-ceniza/releases/latest):
+
+| Sistema | Fichero | Cómo abrirlo |
+|---|---|---|
+| Windows 10/11 (64 bits) | `BodegasDeCeniza-<versión>-windows.zip` | Descomprime y abre `BodegasDeCeniza.exe`. Si Windows avisa, pulsa *Más información* → *Ejecutar de todas formas*. |
+| macOS 11 o posterior (Intel y Apple Silicon) | `BodegasDeCeniza-<versión>-macos.zip` | Descomprime y, la primera vez, clic derecho sobre `Bodegas de Ceniza.app` → **Abrir**. |
+| Linux (x86_64) | `BodegasDeCeniza-<versión>-linux.zip` | Descomprime y ejecuta `./BodegasDeCeniza.x86_64`. |
+| Navegador | `BodegasDeCeniza-<versión>-web.zip` | Súbelo a un alojamiento web o sírvelo en local (`python3 -m http.server`) y abre `index.html`. |
+
+En Windows y Linux, el `.pck` tiene que estar en la misma carpeta que el ejecutable. Las builds no
+están firmadas ni notarizadas.
+
 ## Hoja de ruta
 
-![Grafo de sprints](docs/img/sprints-light.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/sprints-dark.png">
+  <img alt="Grafo de sprints" src="docs/img/sprints-light.png">
+</picture>
 
 | Sprint | Contenido | Estado |
 |---|---|---|
@@ -27,9 +44,9 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 | S10 | Más contenido: enemigos, salas, variantes de jefe | ✅ |
 | S11 | Progresión entre partidas: desbloqueos y logros | ✅ |
 | S12 | Accesibilidad y UX: controles, idiomas, guardado | ✅ |
-| S13 | Lanzamiento en escritorio: Windows, Linux, macOS y Web | 🔄 |
-| S14 | iPhone: controles táctiles y build para iOS | 🔄 |
-| S15 | Android: controles táctiles y build para Android | ⏳ |
+| S13 | Lanzamiento en escritorio: Windows, Linux, macOS y Web | ✅ |
+| S14 | iPhone: controles táctiles y build para iOS | 🔄 en pruebas |
+| S15 | Android: controles táctiles y build para Android | 🔄 preset preparado |
 
 ## Características
 
@@ -42,7 +59,7 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 - Monedas, bombas, llaves, cofres y tienda.
 - Arte pixel generado por código, efectos de sonido y música CC0.
 - Partidas reproducibles por semilla.
-- Teclado y mando.
+- Teclado, mando y pantalla táctil.
 
 ## Controles
 
@@ -56,6 +73,9 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 | Pausa | Esc | Start |
 | Reiniciar partida | Mantener R | — |
 | Pantalla completa | F11 / Alt+Intro | — |
+
+Táctil: el pulgar izquierdo mueve y el derecho dispara; hay botones de bomba, objeto y pausa.
+En Opciones › Controles táctiles se eligen Auto/Sí/No, el tamaño, la opacidad y el modo zurdo.
 
 ## Cómo jugar desde el código
 
@@ -96,9 +116,19 @@ Hacen falta las plantillas de exportación de Godot 4.7.2
 (Editor › Gestionar plantillas de exportación).
 
 ```sh
-godot --headless --export-release "macOS" "export/macos/Bodegas de Ceniza.zip"
-godot --headless --export-release "Web" export/web/index.html
+tools/exportar.sh ~/builds/0.2.0             # Windows, Linux, macOS y Web + un zip por plataforma
+ARM64=1 tools/exportar.sh ~/builds/0.2.0     # además, Windows y Linux arm64
+tools/comprobar_builds.sh ~/builds/0.2.0     # revisa los zips y arranca cada .pck hasta el título
 ```
+
+La carpeta de salida tiene que estar fuera del proyecto. Al empujar un tag `vX.Y.Z` (igual a
+`config/version`), el workflow **Release** pasa los tests, exporta, comprueba las builds y crea un
+borrador de release con los zips. Lanzado a mano, solo deja los zips como artefactos.
+
+**iOS (en pruebas).** Hacen falta Xcode y las plantillas de Godot 4.7.2.
+`tools/ios_simulador.sh` exporta, compila sin firmar, instala y lanza en el simulador de iPhone
+(`SOLO_COMPILAR=1` solo compila, `DEMO=1` entra directo en partida, `SONIDO=1` con sonido). El
+workflow **iOS** compila la app en cada tag o a mano. **Android**: preset preparado, sin probar.
 
 ### Estructura
 

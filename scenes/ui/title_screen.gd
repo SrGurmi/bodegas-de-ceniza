@@ -19,6 +19,9 @@ var _t: float = 0.0
 var _blink: float = 2.0
 var _fade: ColorRect
 var _starting: bool = false
+## BDC_DEMO=partida entra directo en una partida, solo la primera vez que se abre el título.
+## Sirve para probar builds sin teclado (simulador de iOS); ver tools/ios_simulador.sh.
+static var _demo_done: bool = false
 
 
 func _ready() -> void:
@@ -70,7 +73,8 @@ func _ready() -> void:
 	_list.add_button("MENU_ACHIEVEMENTS", _open_achievements)
 	_list.add_button("MENU_OPTIONS", _open_options)
 	_list.add_button("MENU_CONTROLS", _open_controls)
-	if not OS.has_feature("web"):
+	# En la web y en móvil las apps no se cierran desde dentro.
+	if not OS.has_feature("web") and not TouchInput.mobile:
 		_list.add_button("MENU_QUIT", Music.quit_game)
 	add_child(_list)
 	var footer: Label = Label.new()
@@ -104,6 +108,9 @@ func _ready() -> void:
 	add_child(_fade)
 	create_tween().tween_property(_fade, "color:a", 0.0, 0.6)
 	Music.play_track(&"title")
+	if OS.get_environment("BDC_DEMO") == "partida" and not _demo_done:
+		_demo_done = true
+		_start.call_deferred()
 
 
 func _add_title() -> void:

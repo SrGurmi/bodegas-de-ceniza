@@ -40,6 +40,13 @@ func _exit_tree() -> void:
 	save_progress()
 
 
+## En móvil el sistema puede cerrar la app en segundo plano sin avisar (no llega `_exit_tree`):
+## se guarda al pasar a segundo plano para no perder lo jugado desde el último guardado.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		save_progress()
+
+
 func load_progress() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	data = ProgressData.new()
@@ -120,7 +127,7 @@ func _on_item(item: Resource) -> void:
 	var start: Dictionary = Characters.find(Game.character)
 	if item is ItemData and String((item as ItemData).id) == String(start.get("start_item", "")):
 		return
-	_notify(data.on_item_found())
+	_notify(data.on_item_found((item as ItemData).id if item is ItemData else &""))
 
 
 ## Avisa de los logros nuevos y guarda.

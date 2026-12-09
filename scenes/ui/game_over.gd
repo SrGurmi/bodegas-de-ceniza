@@ -1,6 +1,6 @@
 extends Control
 ## Fin de partida (muerte o victoria): resumen con semilla, planta, tiempo y objetos.
-## Mantener R reinicia; Esc vuelve al título.
+## Mantener R reinicia; Esc vuelve al título. Con los dedos, dos botones hacen lo mismo.
 
 signal restart_requested
 signal quit_requested
@@ -15,6 +15,8 @@ var _summary: Label
 var _hint: Label
 var _bar: ColorRect
 var _icons: Control
+## Botones para jugar con los dedos (en lugar de la ayuda de teclado).
+var _touch_list: MenuList
 
 
 func _ready() -> void:
@@ -45,6 +47,24 @@ func _ready() -> void:
 	_bar.position = Vector2(PANEL_SIZE.x * 0.5 - 60, 206)
 	_bar.size = Vector2(0, 4)
 	_panel.add_child(_bar)
+	_touch_list = MenuList.new()
+	_touch_list.row_width = 200
+	_touch_list.position = Vector2((PANEL_SIZE.x - 200) * 0.5, 186)
+	_touch_list.add_button("GAMEOVER_RESTART", func() -> void: restart_requested.emit())
+	_touch_list.add_button("PAUSE_QUIT_TITLE", func() -> void: quit_requested.emit())
+	_panel.add_child(_touch_list)
+	TouchInput.changed.connect(_sync_touch)
+	Settings.changed.connect(_sync_touch)
+	_sync_touch()
+
+
+## Con controles táctiles se ven los botones; si no, la ayuda de teclado y la barra de R.
+func _sync_touch() -> void:
+	var touch: bool = TouchInput.visible_now()
+	_touch_list.visible = touch
+	_touch_list.active = touch and visible
+	_hint.visible = not touch
+	_bar.visible = not touch
 
 
 func _label(pos: Vector2, size_: Vector2, font_size: int, color: Color) -> Label:
@@ -71,6 +91,8 @@ func show_summary(victory: bool) -> void:
 	_icons.queue_redraw()
 	_hold = 0.0
 	_bar.size.x = 0.0
+	_sync_touch()
+	_touch_list.selected = 0
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.6)
 

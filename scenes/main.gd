@@ -14,6 +14,7 @@ var player: Player
 @onready var ui: CanvasLayer = $UI
 
 var pause_menu: PauseMenu
+var touch_controls: TouchControls
 
 
 func _ready() -> void:
@@ -27,6 +28,10 @@ func _ready() -> void:
 	Events.relic_taken.connect(_on_relic)
 	game_over.restart_requested.connect(restart)
 	game_over.quit_requested.connect(quit_to_title)
+	# Controles táctiles bajo la pausa y el game over (que se dibujan encima).
+	touch_controls = TouchControls.new()
+	ui.add_child(touch_controls)
+	ui.move_child(touch_controls, game_over.get_index())
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
 	pause_menu.restart_requested.connect(restart)
@@ -35,9 +40,32 @@ func _ready() -> void:
 	player.stats = Game.stats
 	player.pool = shots
 	world.add_child(player)
+	_apply_safe_area()
+	get_tree().root.size_changed.connect(_apply_safe_area)
 	floor_manager.setup(world, player, camera)
 	floor_manager.start_floor()
 	Music.play_floor(Game.floor_number)
+
+
+## En móvil, aparta el marcador, el minimapa y los controles táctiles de la muesca y de la
+## barra de inicio (fuera de móvil la zona segura es la pantalla entera y no cambia nada).
+func _apply_safe_area() -> void:
+	var safe: Rect2 = TouchInput.safe_rect()
+	var hud: Control = $UI/HUD
+	hud.offset_left = safe.position.x
+	hud.offset_top = safe.position.y
+	hud.offset_right = safe.end.x - 640.0
+	hud.offset_bottom = safe.end.y - 360.0
+	var minimap: Control = $UI/Minimap
+	if not minimap.has_meta(&"base_offsets"):
+		minimap.set_meta(&"base_offsets", Vector4(minimap.offset_left, minimap.offset_top, minimap.offset_right, minimap.offset_bottom))
+	var base: Vector4 = minimap.get_meta(&"base_offsets")
+	var shift: float = safe.end.x - 640.0
+	minimap.offset_left = base.x + shift
+	minimap.offset_right = base.z + shift
+	minimap.offset_top = base.y + safe.position.y
+	minimap.offset_bottom = base.w + safe.position.y
+	touch_controls.safe = safe
 
 
 func _unhandled_input(event: InputEvent) -> void:

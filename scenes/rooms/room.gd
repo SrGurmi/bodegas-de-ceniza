@@ -272,8 +272,9 @@ func spawn_enemy(data: EnemyData, world_pos: Vector2, rng_seed: int) -> Enemy:
 
 func alive_enemies() -> int:
 	var n: int = 0
+	# Solo enemigos y jefes: el Atanor deja aquí también fuego y brasas, que no cuentan.
 	for c: Node in enemies.get_children():
-		if not c.is_queued_for_deletion():
+		if c.is_in_group(&"enemies") and not c.is_queued_for_deletion():
 			n += 1
 	return n
 
@@ -295,7 +296,10 @@ func _on_spawn_requested(data: EnemyData, world_pos: Vector2, summoner: Node2D) 
 		return
 	if summoner != null and not is_instance_valid(summoner):
 		return
-	var e: Enemy = spawn_enemy(data, world_pos, Game.rng_enemies.randi())
+	# Siempre dentro del interior: quien invoca o se divide puede estar pegado a un muro.
+	var inner: Rect2 = Tiles.inner_rect().grow(-data.radius - 2.0)
+	var local: Vector2 = to_local(world_pos).clamp(inner.position, inner.end)
+	var e: Enemy = spawn_enemy(data, to_global(local), Game.rng_enemies.randi())
 	if summoner != null and summoner.has_method("register_summoned"):
 		summoner.register_summoned(e)
 
@@ -501,6 +505,9 @@ func _paint_controls_hint() -> void:
 		tr("ROOM_HINT_MOVE") % [InputBindings.keys_text([&"move_up", &"move_left", &"move_down", &"move_right"]),
 			InputBindings.keys_text([&"shoot_up", &"shoot_left", &"shoot_down", &"shoot_right"])],
 		tr("ROOM_HINT_ACTIONS") % [InputBindings.key_name(&"bomb"), InputBindings.key_name(&"use_item"), InputBindings.key_name(&"pause")]]
+	# Jugando con los dedos se explican los controles táctiles.
+	if TouchInput.visible_now():
+		lines = [TouchInput.side_text("ROOM_HINT_TOUCH_MOVE"), TouchInput.side_text("ROOM_HINT_TOUCH_ACTIONS")]
 	var y: float = Tiles.inner_rect().end.y - 54.0
 	for t: String in lines:
 		var l: Label = Label.new()
