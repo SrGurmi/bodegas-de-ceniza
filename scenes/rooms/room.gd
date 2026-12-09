@@ -14,7 +14,18 @@ const DOOR_SCENE: PackedScene = preload("res://scenes/rooms/door.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/pickup.tscn")
 const BOMB_SCENE: PackedScene = preload("res://scenes/pickups/bomb.tscn")
 
-const CLEAR_REWARD_CHANCE: float = 0.4
+const CLEAR_REWARD_CHANCE: float = 0.55
+## Probabilidad de cada recompensa (suman 1). Ver docs/EQUILIBRIO.md.
+const REWARD_TABLE: Array = [
+	[Pickup.Kind.COIN, 0.28], [Pickup.Kind.COIN_BIG, 0.08], [Pickup.Kind.HEART_HALF, 0.16],
+	[Pickup.Kind.BOMB, 0.12], [Pickup.Kind.KEY, 0.24], [Pickup.Kind.CHEST, 0.12],
+]
+## Precio del objeto de la tienda y consumibles a la venta [tipo, precio].
+const SHOP_ITEM_PRICE: int = 10
+const SHOP_STOCK: Array = [
+	[Pickup.Kind.HEART_FULL, 3], [Pickup.Kind.BOMB, 5], [Pickup.Kind.KEY, 5], [Pickup.Kind.CHEST, 8],
+]
+const BOSS_VARIANT_CHANCE: float = 0.15
 const SECRET_DOOR_REVEAL_RADIUS: float = 72.0
 ## Grosor del muro físico (más allá del borde interior).
 const WALL_THICKNESS: float = 40.0
@@ -84,6 +95,11 @@ func stock(rng: RandomNumberGenerator) -> void:
 			_stock_pedestals(rng, ItemData.Pool.SECRET)
 		FloorLayout.RoomKind.TREASURE:
 			_stock_pedestals(rng, ItemData.Pool.TREASURE)
+		FloorLayout.RoomKind.ALTAR:
+			_stock_altar(rng)
+		FloorLayout.RoomKind.GAMBLE:
+			for m: Marker2D in template.markers(&"pedestal"):
+				spawn_gamble_table(template.position + m.position + Vector2(0, 10))
 		FloorLayout.RoomKind.START:
 			if template.kind == &"final":
 				for m: Marker2D in template.markers(&"pedestal"):
@@ -100,7 +116,12 @@ func capture_state() -> Dictionary:
 		var ped: Pedestal = p as Pedestal
 		if ped != null:
 			peds.append({"pos": ped.position, "id": ped.item.id if ped.item != null else &"",
-				"price": ped.price, "pool": ped.pool})
+				"price": ped.price, "pool": ped.pool, "hearts": ped.heart_price})
+	var tables: Array = []
+	for p: Node in pickups.get_children():
+		var table: GambleTable = p as GambleTable
+		if table != null:
+			tables.append({"pos": table.position, "plays": table.plays, "broken": table.broken})
 	var items: Array = []
 	for p: Node in pickups.get_children():
 		var pk: Pickup = p as Pickup
@@ -113,6 +134,7 @@ func capture_state() -> Dictionary:
 		"stocked": _stocked,
 		"broken_rocks": _broken_rocks.duplicate(),
 		"pedestals": peds,
+		"tables": tables,
 		"trapdoor": _has_trapdoor,
 	}
 
@@ -131,7 +153,10 @@ func restore_state(state: Dictionary) -> void:
 		spawn_trapdoor()
 	for ped: Dictionary in state.get("pedestals", []):
 		var id: StringName = ped["id"]
-		spawn_pedestal(ContentDB.item(id) if id != &"" else null, ped["pos"], int(ped["price"]), ped["pool"])
+		spawn_pedestal(ContentDB.item(id) if id != &"" else null, ped["pos"], int(ped["price"]), ped["pool"],
+			int(ped.get("hearts", 0)))
+	for t: Dictionary in state.get("tables", []):
+		spawn_gamble_table(t["pos"], int(t["plays"]), bool(t["broken"]))
 
 
 # ---------------------------------------------------------------- puertas
@@ -210,7 +235,7 @@ func spawn_enemies(rng: RandomNumberGenerator) -> void:
 		return
 	if kind == FloorLayout.RoomKind.BOSS:
 		for m: Marker2D in template.markers(&"boss"):
-			var boss: Boss = boss_for_floor(floor_number)
+			var boss: Boss = boss_for_floor(floor_number, rng.randf())
 			boss.setup(floor_number, rng.randi())
 			enemies.add_child(boss)
 			boss.global_position = template.to_global(m.position)
@@ -226,10 +251,11 @@ func spawn_enemies(rng: RandomNumberGenerator) -> void:
 		_mark_cleared()
 
 
-## Jefe de cada planta (la 5, El Pozo, no tiene jefe).
-static func boss_for_floor(n: int) -> Boss:
+## Jefe de cada planta (la 5, El Pozo, no tiene jefe). Con `variant_roll` bajo sale la
+## variante rara del jefe, si la tiene.
+static func boss_for_floor(n: int, variant_roll: float = 1.0) -> Boss:
 	match clampi(n, 1, 4):
-		1: return BossBarrica.new()
+		1: return BossBarricaAgria.new() if variant_roll < BOSS_VARIANT_CHANCE else BossBarrica.new()
 		2: return BossAlambique.new()
 		3: return BossMaestro.new()
 	return BossAtanor.new()
@@ -246,8 +272,9 @@ func spawn_enemy(data: EnemyData, world_pos: Vector2, rng_seed: int) -> Enemy:
 
 func alive_enemies() -> int:
 	var n: int = 0
+	# Solo enemigos y jefes: el Atanor deja aquí también fuego y brasas, que no cuentan.
 	for c: Node in enemies.get_children():
-		if not c.is_queued_for_deletion():
+		if c.is_in_group(&"enemies") and not c.is_queued_for_deletion():
 			n += 1
 	return n
 
@@ -269,7 +296,10 @@ func _on_spawn_requested(data: EnemyData, world_pos: Vector2, summoner: Node2D) 
 		return
 	if summoner != null and not is_instance_valid(summoner):
 		return
-	var e: Enemy = spawn_enemy(data, world_pos, Game.rng_enemies.randi())
+	# Siempre dentro del interior: quien invoca o se divide puede estar pegado a un muro.
+	var inner: Rect2 = Tiles.inner_rect().grow(-data.radius - 2.0)
+	var local: Vector2 = to_local(world_pos).clamp(inner.position, inner.end)
+	var e: Enemy = spawn_enemy(data, to_global(local), Game.rng_enemies.randi())
 	if summoner != null and summoner.has_method("register_summoned"):
 		summoner.register_summoned(e)
 
@@ -347,14 +377,10 @@ func _drop_clear_reward() -> void:
 
 static func random_reward(rng: RandomNumberGenerator) -> Pickup.Kind:
 	var roll: float = rng.randf()
-	if roll < 0.40:
-		return Pickup.Kind.COIN
-	if roll < 0.60:
-		return Pickup.Kind.HEART_HALF
-	if roll < 0.75:
-		return Pickup.Kind.BOMB
-	if roll < 0.90:
-		return Pickup.Kind.KEY
+	for entry: Array in REWARD_TABLE:
+		roll -= float(entry[1])
+		if roll < 0.0:
+			return entry[0]
 	return Pickup.Kind.CHEST
 
 
@@ -368,9 +394,10 @@ func _on_chest_opened(world_pos: Vector2) -> void:
 		spawn_pickup(k, to_local(world_pos), 0, true)
 
 
-func spawn_pedestal(item: ItemData, local_pos: Vector2, price: int = 0, pool: ItemData.Pool = ItemData.Pool.TREASURE) -> Pedestal:
+func spawn_pedestal(item: ItemData, local_pos: Vector2, price: int = 0, pool: ItemData.Pool = ItemData.Pool.TREASURE,
+		heart_price: int = 0) -> Pedestal:
 	var ped: Pedestal = Pedestal.new()
-	ped.setup(item, price, pool)
+	ped.setup(item, price, pool, heart_price)
 	ped.position = local_pos
 	pickups.add_child(ped)
 	return ped
@@ -383,11 +410,26 @@ func _stock_pedestals(rng: RandomNumberGenerator, pool: ItemData.Pool) -> void:
 			spawn_pedestal(it, template.position + m.position + Vector2(0, 10), 0, pool)
 
 
+## Altar: un objeto de jefe que se paga con vida (1 corazón; 2 si es de calidad alta).
+func _stock_altar(rng: RandomNumberGenerator) -> void:
+	for m: Marker2D in template.markers(&"pedestal"):
+		var it: ItemData = Game.roll_item(ItemData.Pool.BOSS, rng)
+		if it != null:
+			spawn_pedestal(it, template.position + m.position + Vector2(0, 10), 0, ItemData.Pool.BOSS,
+				4 if it.quality >= 3 else 2)
+
+
+func spawn_gamble_table(local_pos: Vector2, plays: int = 0, broken: bool = false) -> GambleTable:
+	var table: GambleTable = GambleTable.new()
+	table.position = local_pos
+	table.plays = plays
+	table.broken = broken
+	pickups.add_child(table)
+	return table
+
+
 func _stock_shop(rng: RandomNumberGenerator) -> void:
-	var stock_options: Array = [
-		[Pickup.Kind.HEART_FULL, 3], [Pickup.Kind.BOMB, 5], [Pickup.Kind.KEY, 5],
-		[Pickup.Kind.CHEST, 8], [Pickup.Kind.COIN_BIG, 0],
-	]
+	var stock_options: Array = SHOP_STOCK
 	var slots: Array[Marker2D] = template.markers(&"shop")
 	for i: int in slots.size():
 		var m: Marker2D = slots[i]
@@ -395,9 +437,9 @@ func _stock_shop(rng: RandomNumberGenerator) -> void:
 		if i == slots.size() / 2:
 			var it: ItemData = Game.roll_item(ItemData.Pool.SHOP, rng)
 			if it != null:
-				spawn_pedestal(it, template.position + m.position + Vector2(0, 10), 15, ItemData.Pool.SHOP)
+				spawn_pedestal(it, template.position + m.position + Vector2(0, 10), SHOP_ITEM_PRICE, ItemData.Pool.SHOP)
 				continue
-		var pick: Array = stock_options[rng.randi_range(0, stock_options.size() - 2)]
+		var pick: Array = stock_options[rng.randi_range(0, stock_options.size() - 1)]
 		spawn_pickup(pick[0], template.position + m.position, pick[1])
 
 
@@ -458,7 +500,14 @@ func _break_rock(inner_cell: Vector2i) -> void:
 
 ## Instrucciones pintadas en el suelo de la primera sala (como tiza vieja).
 func _paint_controls_hint() -> void:
-	var lines: Array[String] = ["WASD  moverse        Flechas  disparar", "E  bomba     Espacio  objeto     Esc  pausa"]
+	# Con las teclas asignadas de verdad (Opciones › Controles).
+	var lines: Array[String] = [
+		tr("ROOM_HINT_MOVE") % [InputBindings.keys_text([&"move_up", &"move_left", &"move_down", &"move_right"]),
+			InputBindings.keys_text([&"shoot_up", &"shoot_left", &"shoot_down", &"shoot_right"])],
+		tr("ROOM_HINT_ACTIONS") % [InputBindings.key_name(&"bomb"), InputBindings.key_name(&"use_item"), InputBindings.key_name(&"pause")]]
+	# Jugando con los dedos se explican los controles táctiles.
+	if TouchInput.visible_now():
+		lines = [TouchInput.side_text("ROOM_HINT_TOUCH_MOVE"), TouchInput.side_text("ROOM_HINT_TOUCH_ACTIONS")]
 	var y: float = Tiles.inner_rect().end.y - 54.0
 	for t: String in lines:
 		var l: Label = Label.new()

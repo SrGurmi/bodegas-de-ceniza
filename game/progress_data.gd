@@ -1,0 +1,176 @@
+class_name ProgressData
+extends RefCounted
+## Progreso entre partidas: estadísticas, logros y desafíos diarios. Sin nodos ni ficheros:
+## el autoload `Progress` lo alimenta con los eventos y lo guarda en disco.
+## Los métodos `on_*` devuelven los logros que se acaban de conseguir.
+
+const FLOORS: int = 5
+
+# --- Estadísticas acumuladas ---
+var runs: int = 0
+var victories: int = 0
+var deaths: int = 0
+## Muertes por planta (1..FLOORS).
+var deaths_by_floor: Dictionary = {}
+var enemies_killed: int = 0
+var bosses_killed: int = 0
+var items_found: int = 0
+## Mejor tiempo de victoria en segundos (0 = sin victorias).
+var best_time: float = 0.0
+var best_floor: int = 0
+
+## Logros conseguidos, en el orden en que se consiguieron.
+var achievements: Array[StringName] = []
+## Mejor resultado de cada desafío diario: "AAAA-MM-DD" -> {victory, floor, time, character}.
+var daily: Dictionary = {}
+
+# --- Partida en curso (no se guarda) ---
+var in_run: bool = false
+var run_daily: bool = false
+var run_items: int = 0
+## Objetos ya contados en esta partida (un activo que se cambia y se recoge otra vez no suma).
+var run_item_ids: Array[StringName] = []
+
+
+func has(id: StringName) -> bool:
+	return achievements.has(id)
+
+
+## Marca un logro. Devuelve true si es nuevo.
+func unlock(id: StringName) -> bool:
+	if achievements.has(id) or Achievements.find(id).is_empty():
+		return false
+	achievements.append(id)
+	return true
+
+
+func on_run_started(is_daily: bool) -> Array[StringName]:
+	runs += 1
+	in_run = true
+	run_daily = is_daily
+	run_items = 0
+	run_item_ids.clear()
+	best_floor = maxi(best_floor, 1)
+	return []
+
+
+func on_floor_reached(floor_number: int) -> Array[StringName]:
+	best_floor = maxi(best_floor, floor_number)
+	return _check(&"primer_descenso", floor_number >= 2)
+
+
+func on_enemy_killed(is_boss: bool, floor_number: int) -> Array[StringName]:
+	if is_boss:
+		bosses_killed += 1
+		return _check(Achievements.BOSS_BY_FLOOR.get(floor_number, &""), true)
+	enemies_killed += 1
+	return _check(&"matarratas", enemies_killed >= Achievements.KILLS_GOAL)
+
+
+func on_item_found(id: StringName = &"") -> Array[StringName]:
+	if not in_run or run_item_ids.has(id):
+		return []
+	if id != &"":
+		run_item_ids.append(id)
+	items_found += 1
+	run_items += 1
+	return _check(&"estanteria_llena", run_items >= Achievements.ITEMS_GOAL)
+
+
+func on_synergy() -> Array[StringName]:
+	return _check(&"reaccion_en_cadena", in_run)
+
+
+func on_coins(coins: int) -> Array[StringName]:
+	return _check(&"bolsa_pesada", in_run and coins >= Achievements.COINS_GOAL)
+
+
+func on_run_ended(victory: bool, floor_number: int, time: float) -> Array[StringName]:
+	if not in_run:
+		return []
+	in_run = false
+	var out: Array[StringName] = []
+	if victory:
+		victories += 1
+		best_time = time if best_time <= 0.0 else minf(best_time, time)
+		out.append_array(_check(&"piedra_madre", true))
+		out.append_array(_check(&"destilacion_rapida", time < Achievements.FAST_WIN_SECONDS))
+	else:
+		deaths += 1
+		deaths_by_floor[floor_number] = int(deaths_by_floor.get(floor_number, 0)) + 1
+	out.append_array(_check(&"ritual_del_dia", run_daily))
+	return out
+
+
+func _check(id: StringName, condition: bool) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if condition and id != &"" and unlock(id):
+		out.append(id)
+	return out
+
+
+# ---------------------------------------------------------------- desafío diario
+
+## Guarda el resultado si mejora el del día. Devuelve true si es el nuevo mejor.
+func record_daily(date: String, victory: bool, floor_number: int, time: float, character: StringName) -> bool:
+	var result: Dictionary = {"victory": victory, "floor": floor_number, "time": time, "character": String(character)}
+	if daily.has(date) and not better_result(result, daily[date]):
+		return false
+	daily[date] = result
+	return true
+
+
+## Ganar es mejor que no ganar; luego, llegar más hondo; luego, tardar menos.
+static func better_result(a: Dictionary, b: Dictionary) -> bool:
+	if bool(a["victory"]) != bool(b["victory"]):
+		return bool(a["victory"])
+	if int(a["floor"]) != int(b["floor"]):
+		return int(a["floor"]) > int(b["floor"])
+	return float(a["time"]) < float(b["time"])
+
+
+func daily_best(date: String) -> Dictionary:
+	return daily.get(date, {})
+
+
+# ---------------------------------------------------------------- disco
+
+func to_config() -> ConfigFile:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("stats", "runs", runs)
+	cfg.set_value("stats", "victories", victories)
+	cfg.set_value("stats", "deaths", deaths)
+	cfg.set_value("stats", "deaths_by_floor", deaths_by_floor)
+	cfg.set_value("stats", "enemies_killed", enemies_killed)
+	cfg.set_value("stats", "bosses_killed", bosses_killed)
+	cfg.set_value("stats", "items_found", items_found)
+	cfg.set_value("stats", "best_time", best_time)
+	cfg.set_value("stats", "best_floor", best_floor)
+	var ach: PackedStringArray = PackedStringArray()
+	for id: StringName in achievements:
+		ach.append(String(id))
+	cfg.set_value("achievements", "earned", ach)
+	cfg.set_value("daily", "results", daily)
+	return cfg
+
+
+func from_config(cfg: ConfigFile) -> void:
+	runs = int(cfg.get_value("stats", "runs", 0))
+	victories = int(cfg.get_value("stats", "victories", 0))
+	deaths = int(cfg.get_value("stats", "deaths", 0))
+	deaths_by_floor = {}
+	var dbf: Variant = cfg.get_value("stats", "deaths_by_floor", {})
+	if dbf is Dictionary:
+		for k: Variant in dbf:
+			deaths_by_floor[int(k)] = int(dbf[k])
+	enemies_killed = int(cfg.get_value("stats", "enemies_killed", 0))
+	bosses_killed = int(cfg.get_value("stats", "bosses_killed", 0))
+	items_found = int(cfg.get_value("stats", "items_found", 0))
+	best_time = float(cfg.get_value("stats", "best_time", 0.0))
+	best_floor = int(cfg.get_value("stats", "best_floor", 0))
+	achievements.clear()
+	for id: Variant in cfg.get_value("achievements", "earned", PackedStringArray()):
+		if not Achievements.find(StringName(id)).is_empty() and not achievements.has(StringName(id)):
+			achievements.append(StringName(id))
+	var d: Variant = cfg.get_value("daily", "results", {})
+	daily = d if d is Dictionary else {}

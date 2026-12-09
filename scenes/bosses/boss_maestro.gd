@@ -10,7 +10,7 @@ var _seek: Array = []
 
 func _init() -> void:
 	boss_name = "Maestro Hueco"
-	max_hp = 270.0
+	max_hp = 300.0
 	radius = 20.0
 	flying = true
 	gore = Color("7ee08a")

@@ -1,0 +1,142 @@
+name: Release
+
+# Al empujar un tag v*: tests, export de Windows, Linux, macOS y Web, y borrador de release en
+# GitHub con los cuatro zips. Lanzado a mano solo sube los zips como artefactos del workflow.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  export:
+    name: Export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "::error::El tag ${GITHUB_REF_NAME} no coincide con config/version (${VERSION}) de project.godot"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Caché de Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Descargar Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Caché de plantillas de exportación
+        id: cache-templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-templates-${{ env.GODOT_VERSION }}
+
+      - name: Descargar plantillas de exportación
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz -d templates
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates/templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm -rf templates templates.tpz
+
+      - name: Importar proyecto
+        run: ~/godot/godot --headless --audio-driver Dummy --import
+
+      - name: Ejecutar tests
+        run: ~/godot/godot --headless --audio-driver Dummy -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+
+      - name: Exportar
+        run: GODOT=~/godot/godot tools/exportar.sh "${RUNNER_TEMP}/builds" "${{ steps.version.outputs.version }}"
+
+      - name: Comprobar builds
+        run: GODOT=~/godot/godot tools/comprobar_builds.sh "${RUNNER_TEMP}/builds" "${{ steps.version.outputs.version }}"
+
+      - name: Subir zips
+        uses: actions/upload-artifact@v4
+        with:
+          name: BodegasDeCeniza-${{ steps.version.outputs.version }}
+          path: ${{ runner.temp }}/builds/*.zip
+          if-no-files-found: error
+          # Los zips ya van comprimidos.
+          compression-level: 0
+
+  release:
+    name: Borrador de release
+    if: github.ref_type == 'tag'
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: BodegasDeCeniza-${{ needs.export.outputs.version }}
+          path: zips
+
+      # Notas: la sección "## vX.Y.Z" del CHANGELOG; si no está, las que genera GitHub.
+      - name: Crear o actualizar el borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.export.outputs.version }}
+        run: |
+          awk -v cab="## v${VERSION}" '
+            index($0, cab) == 1 { dentro = 1; next }
+            dentro && /^## / { exit }
+            dentro { print }
+          ' CHANGELOG.md > notas.md
+          if [ -s notas.md ]; then NOTAS=(--notes-file notas.md); else NOTAS=(--generate-notes); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" zips/*.zip --clobber
+          else
+            gh release create "$TAG" zips/*.zip --draft --verify-tag \
+              --title "Bodegas de Ceniza ${VERSION}" "${NOTAS[@]}"
+          fi
+
+      # Opcional: sube los zips a itch.io con butler si existen el secreto BUTLER_API_KEY y la
+      # variable del repositorio ITCH_GAME (usuario/juego, como en la URL de itch). Si falta
+      # alguno de los dos, se salta sin fallar.
+      - name: Subir a itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
+          VERSION: ${{ needs.export.outputs.version }}
+        run: |
+          if [ -z "${BUTLER_API_KEY}" ] || [ -z "${ITCH_GAME}" ]; then
+            echo "Falta el secreto BUTLER_API_KEY o la variable ITCH_GAME: no se sube a itch.io."
+            exit 0
+          fi
+          curl -fsSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          for canal in windows linux mac web; do
+            plat="${canal/mac/macos}"
+            ./butler/butler push "zips/BodegasDeCeniza-${VERSION}-${plat}.zip" \
+              "${ITCH_GAME}:${canal}" --userversion "${VERSION}"
+          done

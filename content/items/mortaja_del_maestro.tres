@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_3ek1n"]
+
+[resource]
+script = ExtResource("1_3ek1n")
+id = &"mortaja_del_maestro"
+display_name = "Mortaja del maestro"
+description = "La piedra no te detiene"
+pools = Array[int]([0, 3])
+quality = 2
+shot_range = 60.0
+shot_effects = Array[StringName]([&"spectral"])
+icon_shape = &"shroud"
+icon_color = Color(0.78431374, 0.8156863, 0.8784314, 1)
+icon_color2 = Color(0.48235294, 0.827451, 0.5372549, 1)
+tear_color = Color(0.84705883, 0.8784314, 0.9411765, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_hyhmo"]
+
+[resource]
+script = ExtResource("1_hyhmo")
+id = &"fuelle_de_forja"
+display_name = "Fuelle de forja"
+description = "Aviva el fuego"
+pools = Array[int]([0, 2])
+fire_rate = 0.5
+shot_speed = 30.0
+icon_shape = &"bellows"
+icon_color = Color(0.5411765, 0.3529412, 0.18039216, 1)
+icon_color2 = Color(0.7607843, 0.45490196, 0.22745098, 1)

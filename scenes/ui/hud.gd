@@ -1,6 +1,7 @@
 extends Control
-## Marcador sobre el muro superior: corazones, consumibles con iconos, aviso de planta
-## e información de depuración. Se dibuja con `_draw`.
+## Marcador sobre el muro superior: corazones, consumibles con iconos, aviso de planta,
+## ayudas de primera vez e información de depuración. Se dibuja con `_draw`.
+## El texto crece con Settings.hud_text_scale.
 
 const HEART_STEP: int = 17
 const HEARTS_PER_ROW: int = 6
@@ -32,6 +33,11 @@ var _charge_flash: float = 0.0
 @onready var item_title: Label = $ItemTitle
 @onready var item_desc: Label = $ItemDesc
 var _item_tween: Tween
+## Ayuda breve la primera vez que se recoge un objeto activo o una bomba.
+var _hint: Label
+var _hint_tween: Tween
+## Tamaños de letra originales de la escena (para escalar con la opción de texto).
+var _base_sizes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -59,6 +65,49 @@ func _ready() -> void:
 	item_desc.modulate.a = 0.0
 	_active = Game.active_item
 	_charge = Game.active_charge
+	Events.pickup_collected.connect(_on_pickup)
+	_hint = Label.new()
+	_hint.position = Vector2(80, 290)
+	_hint.size = Vector2(480, 30)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_color_override("font_color", Color("7ee08a"))
+	_hint.add_theme_constant_override("outline_size", 4)
+	_hint.add_theme_constant_override("line_spacing", 4)
+	_hint.modulate.a = 0.0
+	add_child(_hint)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for l: Label in [banner, item_title, item_desc, debug_label, _hint]:
+		_base_sizes[l] = [l.get_theme_font_size(&"font_size"), Rect2(l.position, l.size)]
+	Settings.changed.connect(_apply_text_scale)
+	_apply_text_scale()
+	TouchInput.changed.connect(_maybe_touch_hint)
+	Settings.changed.connect(_maybe_touch_hint)
+	_maybe_touch_hint()
+
+
+## Aplica el tamaño de texto elegido: el texto pequeño se dobla y el grande sube a 24 px
+## (múltiplos de 8, la fuente es de píxel). En grande los carteles ocupan todo el ancho.
+func _apply_text_scale() -> void:
+	var large: bool = Settings.hud_text_scale > 1
+	for l: Label in _base_sizes:
+		var base: int = _base_sizes[l][0]
+		var rect: Rect2 = _base_sizes[l][1]
+		l.add_theme_font_size_override(&"font_size", (base * 2 if base <= 8 else base + 8) if large else base)
+		if l == debug_label:
+			continue
+		l.position = Vector2(0.0, rect.position.y) if large else rect.position
+		l.size = Vector2(640.0, rect.size.y) if large else rect.size
+	if large:
+		banner.position.y -= 8.0
+		item_title.position.y -= 14.0
+		item_desc.position.y -= 4.0
+		_hint.position.x = 10.0
+		_hint.size.x = 620.0
+	queue_redraw()
+
+
+func _text_size() -> int:
+	return 8 * Settings.hud_text_scale
 
 
 func _on_health(current: int, max_halves: int) -> void:
@@ -96,16 +145,41 @@ func _on_item(item: Resource) -> void:
 	var it: ItemData = item as ItemData
 	if it == null:
 		return
-	_show_item_banner(it.display_name, it.description, Color("fff1c8"))
+	_show_item_banner(I18n.item_name(it), I18n.item_description(it), Color("fff1c8"))
+	if it.active and Settings.take_hint("active"):
+		_show_hint(TouchInput.side_text("HINT_ACTIVE_TOUCH") if TouchInput.visible_now() else tr("HINT_ACTIVE") % InputBindings.both_names(&"use_item"))
+
+
+func _on_pickup(kind: StringName, _amount: int) -> void:
+	if kind == &"bomb" and Settings.take_hint("bomb"):
+		_show_hint(TouchInput.side_text("HINT_BOMB_TOUCH") if TouchInput.visible_now() else tr("HINT_BOMB") % InputBindings.both_names(&"bomb"))
+
+
+## La primera vez que se ven los controles táctiles, cómo mover y disparar.
+func _maybe_touch_hint() -> void:
+	if TouchInput.visible_now() and Settings.take_hint("touch"):
+		_show_hint(TouchInput.side_text("HINT_TOUCH"))
+
+
+## Muestra una ayuda unos segundos debajo del cartel del objeto.
+func _show_hint(text: String) -> void:
+	_hint.text = text
+	if _hint_tween != null:
+		_hint_tween.kill()
+	_hint_tween = create_tween()
+	_hint.modulate.a = 0.0
+	_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.3)
+	_hint_tween.tween_interval(5.0)
+	_hint_tween.tween_property(_hint, "modulate:a", 0.0, 0.6)
 
 
 func _on_boss_spawned(boss_name: String, max_hp: float) -> void:
-	_boss_name = boss_name
+	_boss_name = I18n.boss_name(boss_name)
 	_boss_hp = max_hp
 	_boss_max = max_hp
 	_boss_shown = max_hp
 	_boss_visible = true
-	banner.text = boss_name
+	banner.text = _boss_name
 	var tw: Tween = create_tween()
 	banner.modulate.a = 0.0
 	tw.tween_property(banner, "modulate:a", 1.0, 0.3)
@@ -114,7 +188,7 @@ func _on_boss_spawned(boss_name: String, max_hp: float) -> void:
 
 
 func _on_synergy(synergy_name: String) -> void:
-	_show_item_banner("¡Sinergia!", synergy_name, Color("7ee08a"))
+	_show_item_banner(tr("HUD_SYNERGY"), I18n.synergy_name(synergy_name), Color("7ee08a"))
 
 
 func _show_item_banner(title: String, desc: String, color: Color) -> void:
@@ -140,8 +214,7 @@ func _on_debug(enabled: bool) -> void:
 
 ## Cartel con el nombre de la planta al empezarla.
 func _on_floor(_layout: FloorLayout) -> void:
-	var th: Dictionary = SpritesWorld.theme(Game.floor_number)
-	banner.text = "Planta %d\n%s" % [Game.floor_number, th["name"]]
+	banner.text = tr("HUD_FLOOR") % [Game.floor_number, I18n.floor_name(Game.floor_number)]
 	var tw: Tween = create_tween()
 	banner.modulate.a = 0.0
 	tw.tween_property(banner, "modulate:a", 1.0, 0.4)
@@ -193,10 +266,11 @@ func _draw_boss_bar() -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, 2)), Color("ff7080"))
 	# Marca de la segunda fase
 	draw_rect(Rect2(bar.position + Vector2(bar.size.x * 0.5, 0), Vector2(1, bar.size.y)), Color(0, 0, 0, 0.6))
-	var w: float = font.get_string_size(_boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var fs: int = _text_size()
+	var w: float = font.get_string_size(_boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var pos: Vector2 = Vector2(320 - w * 0.5, 324)
-	draw_string_outline(font, pos, _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 4, OUTLINE)
-	draw_string(font, pos, _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("f0c548"))
+	draw_string_outline(font, pos, _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, OUTLINE)
+	draw_string(font, pos, _boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f0c548"))
 
 
 ## Casilla del objeto activo con barra de carga segmentada.
@@ -219,7 +293,8 @@ func _draw_active() -> void:
 		var filled: bool = i < _charge
 		var col: Color = Color("7ee08a") if filled else Color("2a2333")
 		if ready:
-			col = col.lerp(Color.WHITE, _charge_flash * 0.8 + (sin(Time.get_ticks_msec() * 0.01) * 0.5 + 0.5) * 0.25)
+			var glow: float = _charge_flash * 0.8 + (sin(Time.get_ticks_msec() * 0.01) * 0.5 + 0.5) * 0.25
+			col = col.lerp(Color.WHITE, glow * (0.3 if Settings.reduce_flashes else 1.0))
 		draw_rect(r, col)
 	if ready:
 		queue_redraw()
@@ -260,7 +335,8 @@ func _draw_counter(index: int, icon: StringName, value: int) -> void:
 	var bump: float = _pulse[index] * 3.0
 	draw_texture(tex, pos - Vector2(0, bump))
 	var text: String = "%02d" % value
-	var tpos: Vector2 = pos + Vector2(17, 11)
-	draw_string_outline(font, tpos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 4, OUTLINE)
+	var fs: int = _text_size()
+	var tpos: Vector2 = pos + Vector2(17, 11 + (fs - 8) * 0.5)
+	draw_string_outline(font, tpos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, OUTLINE)
 	var col: Color = Color.WHITE.lerp(Color("ffe080"), _pulse[index])
-	draw_string(font, tpos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
+	draw_string(font, tpos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

@@ -8,6 +8,12 @@ const MAX_STAINS: int = 40
 var _emitters: Array[CPUParticles2D] = []
 var _next: int = 0
 var enabled: bool = true
+## Opción de accesibilidad: destellos más tenues, pequeños y sin mezcla aditiva.
+var reduce_flashes: bool = false
+## En móvil (iOS, Android) las ráfagas llevan la mitad de partículas y quedan menos manchas:
+## las CPUParticles2D gastan CPU y batería. En escritorio no cambia nada.
+var amount_scale: float = 0.5 if OS.has_feature("mobile") else 1.0
+var max_stains: int = 20 if OS.has_feature("mobile") else MAX_STAINS
 
 
 func _ready() -> void:
@@ -29,6 +35,11 @@ func _emitter() -> CPUParticles2D:
 	return p
 
 
+## Partículas de una ráfaga tras aplicar la escala de la plataforma; nunca menos de una.
+static func scaled_amount(amount: int, scale: float) -> int:
+	return maxi(1, roundi(amount * scale))
+
+
 ## Ráfaga genérica. `up` > 0 la lanza hacia arriba y la deja caer (gotas, escombros).
 func burst(pos: Vector2, color: Color, amount: int, speed: float, size: float = 2.0, life: float = 0.45, up: float = 0.0) -> void:
 	if not enabled:
@@ -36,7 +47,7 @@ func burst(pos: Vector2, color: Color, amount: int, speed: float, size: float = 
 	var p: CPUParticles2D = _emitter()
 	p.emitting = false
 	p.global_position = pos
-	p.amount = maxi(1, amount)
+	p.amount = scaled_amount(amount, amount_scale)
 	p.lifetime = life
 	p.direction = Vector2.UP
 	p.spread = 180.0
@@ -78,7 +89,7 @@ func stain(pos: Vector2, color: Color, scale_mult: float = 1.0) -> void:
 	var holder: Node2D = get_tree().get_first_node_in_group(&"room_decals") as Node2D
 	if holder == null:
 		return
-	if holder.get_child_count() > MAX_STAINS:
+	if holder.get_child_count() > max_stains:
 		holder.get_child(0).queue_free()
 	var s: Sprite2D = Sprite2D.new()
 	s.texture = Art.tex(&"stain")
@@ -97,9 +108,13 @@ func flash(pos: Vector2, color: Color, radius: float, time: float = 0.25) -> voi
 	s.texture = Art.tex(&"glow")
 	s.modulate = color
 	s.z_index = 21
-	var mat: CanvasItemMaterial = CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	s.material = mat
+	if reduce_flashes:
+		s.modulate.a *= 0.3
+		radius *= 0.6
+	else:
+		var mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		s.material = mat
 	add_child(s)
 	s.global_position = pos
 	s.scale = Vector2.ONE * (radius / 32.0) * 0.3

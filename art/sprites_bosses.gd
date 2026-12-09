@@ -8,6 +8,7 @@ const EYE: Color = Color("1c1426")
 static func boss(id: String, phase: int) -> Canvas:
 	match id:
 		"barrica": return _barrica(phase)
+		"barrica_agria": return _barrica(phase, Color("8fc03a"), Color("5e4a3a"))
 		"alambique": return _alambique(phase)
 		"maestro": return _maestro(phase)
 		"atanor": return _atanor(phase)
@@ -25,11 +26,10 @@ static func _angry_eyes(c: Canvas, cx: int, y: int, gap: int, r: int, glow: Colo
 
 
 ## Barrica Madre: un barril reventado del que rebosa un limo enorme. Fase 2: el limo sin barril.
-static func _barrica(phase: int) -> Canvas:
+## Barrica Madre. La variante agria cambia el limo por vinagre verde y la madera por roble viejo.
+static func _barrica(phase: int, slime: Color = Color("9b5cc4"), wood: Color = Color("9a6438")) -> Canvas:
 	var c: Canvas = Canvas.new(72, 68)
-	var slime: Color = Color("9b5cc4")
 	if phase == 1:
-		var wood: Color = Color("9a6438")
 		c.shaded_box(12, 22, 48, 44, wood, 8)
 		for x: int in [20, 28, 36, 44, 52]:
 			c.vline(x, 24, 64, Canvas.darker(wood, 0.3))
@@ -49,8 +49,8 @@ static func _barrica(phase: int) -> Canvas:
 		for p: Vector2 in [Vector2(8, 60), Vector2(22, 64), Vector2(50, 64), Vector2(64, 58)]:
 			c.shaded_ellipse(p.x, p.y, 5, 4, Canvas.darker(slime, 0.15), false)
 		# Restos de duelas clavadas
-		c.shaded_box(6, 34, 5, 18, Color("9a6438"), 2)
-		c.shaded_box(60, 38, 5, 16, Color("9a6438"), 2)
+		c.shaded_box(6, 34, 5, 18, wood, 2)
+		c.shaded_box(60, 38, 5, 16, wood, 2)
 		_angry_eyes(c, 36, 30, 10, 4, Color("ffe0f0"))
 		# Boca enorme con dientes
 		c.shaded_ellipse(36, 46, 14, 7, Color("2a1030"), false)

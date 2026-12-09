@@ -220,6 +220,14 @@ func debug_goto_boss() -> void:
 	debug_goto("boss")
 
 
+func debug_goto_altar() -> void:
+	debug_goto("altar")
+
+
+func debug_goto_gamble() -> void:
+	debug_goto("gamble")
+
+
 ## Atajo de depuración: mata a todos los enemigos de la sala (incluidos los que nacen al morir otros).
 func debug_clear_room() -> void:
 	if current == null:

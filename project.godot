@@ -11,11 +11,15 @@ config_version=5
 [application]
 
 config/name="Bodegas de Ceniza"
+config/name_localized={
+"es": "Bodegas de Ceniza"
+}
 config/description="Roguelike twin-stick de mazmorras: un aprendiz de alquimista desciende por las bodegas de una torre encantada."
-config/version="0.1.0"
+config/version="0.2.0"
 run/main_scene="res://scenes/ui/title_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.101960786, 0.078431375, 0.1254902, 1)
 
 [autoload]
 
@@ -26,6 +30,8 @@ Art="*res://autoload/art.gd"
 Fx="*res://autoload/fx.gd"
 Settings="*res://autoload/settings.gd"
 Music="*res://autoload/music.gd"
+Progress="*res://autoload/progress.gd"
+TouchInput="*res://autoload/touch_input.gd"
 
 [debug]
 
@@ -39,6 +45,8 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+window/handheld/orientation=4
+window/ios/allow_high_refresh_rate=false
 
 [editor_plugins]
 
@@ -188,3 +196,8 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 2d/snap/snap_2d_transforms_to_pixel=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/textos.es.translation", "res://i18n/textos.en.translation", "res://i18n/contenido.en.translation")
+locale/fallback="es"

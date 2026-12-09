@@ -10,7 +10,7 @@ var _attacks: int = 0
 
 func _init() -> void:
 	boss_name = "Atanor"
-	max_hp = 320.0
+	max_hp = 310.0
 	radius = 28.0
 	gore = Color("e07a3a")
 

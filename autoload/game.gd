@@ -13,6 +13,8 @@ var run_active: bool = false
 var eight_direction_shooting: bool = false
 var debug_enabled: bool = false
 var god_mode: bool = false
+## Aprendiz con el que se juega (ver game/characters.gd). Lo elige el título.
+var character: StringName = Characters.DEFAULT
 
 ## Un único RandomNumberGenerator por sistema. La misma semilla da la misma partida.
 var rng_floor: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -36,9 +38,10 @@ var revive_used: bool = false
 
 # Inventario de consumibles.
 const START_BOMBS: int = 1
+const START_KEYS: int = 1
 var coins: int = 0
 var bombs: int = START_BOMBS
-var keys: int = 0
+var keys: int = START_KEYS
 
 
 func add_coins(n: int) -> void:
@@ -115,6 +118,10 @@ func refresh_build() -> void:
 	for it: ItemData in items:
 		ids.append(it.id)
 	var all: Array = items.duplicate()
+	# Las estadísticas propias del aprendiz van primero: los objetos mandan sobre su color.
+	var innate: ItemData = Characters.bonus_item(character)
+	if innate != null:
+		all.push_front(innate)
 	for def: Dictionary in Synergies.active_for(ids):
 		var sid: StringName = StringName(def["id"])
 		all.append(Synergies.bonus_item(def))
@@ -222,10 +229,23 @@ func new_run(requested_seed: int = 0) -> void:
 	stats.recalculate([])
 	coins = 0
 	bombs = START_BOMBS
-	keys = 0
+	keys = START_KEYS
 	_seed_rngs()
+	# El marcador puede conservar el activo de la partida anterior (o de otro aprendiz).
+	Events.active_item_changed.emit(active_item, active_charge)
+	_apply_character()
 	Events.run_started.emit(seed_value)
 	_emit_inventory()
+
+
+## Estadísticas y objeto inicial del aprendiz. Va antes de `run_started` para que el
+## objeto inicial no cuente como encontrado.
+func _apply_character() -> void:
+	var start: ItemData = Characters.start_item(character)
+	if start != null:
+		add_item(start)
+	else:
+		refresh_build()
 
 
 func end_run(victory: bool) -> void:

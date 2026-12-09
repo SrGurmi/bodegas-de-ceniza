@@ -55,7 +55,8 @@ static func key() -> Canvas:
 
 
 ## Cofre: state "closed", "locked" (de hierro, con candado) u "open".
-static func chest(state: String) -> Canvas:
+## `padlock` dibuja el arco del candado sobre la cerradura (modo daltonismo).
+static func chest(state: String, padlock: bool = false) -> Canvas:
 	var c: Canvas = Canvas.new(28, 24)
 	var wood: Color = Color("9a6438") if state != "locked" else Color("8a8292")
 	var band: Color = GOLD if state != "locked" else Color("5a5468")
@@ -75,6 +76,12 @@ static func chest(state: String) -> Canvas:
 	if state != "open":
 		c.shaded_box(11, 9, 6, 6, band, 1)
 		c.rect(13, 11, 2, 3, Color("1a1420"))
+	if padlock:
+		c.rect(11, 3, 2, 7, Color("e8e8f0"))
+		c.rect(15, 3, 2, 7, Color("e8e8f0"))
+		c.rect(11, 2, 6, 2, Color("e8e8f0"))
+		c.shaded_box(10, 8, 8, 8, Color("e8e8f0"), 1)
+		c.rect(13, 10, 2, 4, Color("1a1420"))
 	c.outline()
 	return c
 
@@ -444,6 +451,74 @@ static func item_icon(shape: String, a: Color, b: Color) -> Canvas:
 			c.shaded_ellipse(13, 10, 7, 7, a, true)
 			c.line(9, 8, 12, 5, Color.WHITE)
 			c.line(10, 10, 15, 5, Color(1, 1, 1, 0.7))
+		"bellows":
+			# Fuelle: dos tablas con cuero plegado y boquilla de cobre
+			c.shaded_polygon(PackedVector2Array([Vector2(3, 6), Vector2(16, 9), Vector2(16, 17), Vector2(3, 20)]), Canvas.darker(a, 0.15))
+			c.shaded_polygon(PackedVector2Array([Vector2(2, 4), Vector2(15, 8), Vector2(5, 10)]), a)
+			c.shaded_polygon(PackedVector2Array([Vector2(2, 22), Vector2(15, 18), Vector2(5, 16)]), a)
+			for x: int in [6, 9, 12]:
+				c.vline(x, 9, 17, dark)
+			c.shaded_polygon(PackedVector2Array([Vector2(16, 11), Vector2(24, 12), Vector2(24, 14), Vector2(16, 15)]), b)
+			c.shaded_box(0, 11, 3, 4, b, 1)
+		"urn":
+			c.shaded_ellipse(13, 15, 8, 8, a, true)
+			c.shaded_box(9, 3, 8, 5, a, 1)
+			c.shaded_ellipse(13, 3, 5, 1.8, b, false)
+			c.shaded_box(8, 22, 10, 3, Canvas.darker(a, 0.2), 1)
+			c.hline(6, 20, 13, b)
+			c.hline(6, 20, 17, b)
+		"ember":
+			c.shaded_ellipse(13, 16, 9, 7, b, false)
+			c.line(6, 16, 11, 18, a)
+			c.line(11, 18, 15, 14, a)
+			c.line(15, 14, 20, 17, a)
+			c.shaded_ellipse(13, 9, 4, 6, a, true)
+			c.shaded_ellipse(13, 10, 2, 3.5, Color("fff1a8"), false)
+			c.px(8, 4, a)
+			c.px(18, 3, Canvas.lighter(a, 0.3))
+		"shroud":
+			c.shaded_polygon(PackedVector2Array([Vector2(8, 7), Vector2(18, 7), Vector2(23, 23), Vector2(3, 23)]), a)
+			c.shaded_ellipse(13, 8, 6.5, 6, Canvas.lighter(a, 0.05), true)
+			c.ellipse(10.5, 8.5, 1.6, 2.0, Color("140e1a"))
+			c.ellipse(15.5, 8.5, 1.6, 2.0, Color("140e1a"))
+			c.px(10, 8, b)
+			c.px(15, 8, b)
+			c.line(9, 14, 7, 22, Canvas.darker(a, 0.25))
+			c.line(17, 14, 19, 22, Canvas.darker(a, 0.25))
+		"crucible":
+			c.shaded_polygon(PackedVector2Array([Vector2(3, 7), Vector2(23, 7), Vector2(19, 23), Vector2(7, 23)]), a)
+			c.shaded_ellipse(13, 7, 10, 3, Canvas.darker(a, 0.2), false)
+			c.shaded_ellipse(13, 7, 8, 2, b, true)
+			# Grieta con metal que se escapa
+			c.line(15, 10, 13, 15, Color("140e1a"))
+			c.line(13, 15, 16, 20, Color("140e1a"))
+			c.px(14, 13, b)
+			c.px(15, 18, b)
+		"skull":
+			c.shaded_ellipse(13, 11, 9, 8.5, a, true)
+			c.shaded_box(8, 16, 10, 7, a, 2)
+			c.ellipse(9.5, 11.5, 2.5, 3.0, Color("140e1a"))
+			c.ellipse(16.5, 11.5, 2.5, 3.0, Color("140e1a"))
+			c.px(9, 11, b)
+			c.px(16, 11, b)
+			c.px(13, 16, Color("140e1a"))
+			for x: int in [10, 13, 16]:
+				c.vline(x, 20, 22, dark)
+		"ash_pile":
+			c.shaded_ellipse(13, 18, 11, 6, a, false)
+			c.shaded_ellipse(13, 13, 6, 5, Canvas.lighter(a, 0.1), false)
+			c.px(9, 19, b)
+			c.px(16, 17, b)
+			c.px(19, 20, Canvas.lighter(b, 0.3))
+			for i: int in 3:
+				c.shaded_box(7 + i * 5, 3 + (i % 2) * 2, 3, 3, Color("e8e8f0"), 1)
+		"puff":
+			# Nube de ceniza saliendo de una bolsita atada
+			c.shaded_ellipse(9, 10, 6, 5, a, false)
+			c.shaded_ellipse(16, 8, 6, 5.5, Canvas.lighter(a, 0.1), false)
+			c.shaded_ellipse(19, 14, 4.5, 4, a, false)
+			c.shaded_ellipse(9, 20, 5, 4.5, Color("7a4a2a"), true)
+			c.hline(6, 12, 17, b)
 		_:
 			c.shaded_ellipse(13, 13, 9, 9, a, true)
 	c.outline()
@@ -462,6 +537,65 @@ static func pedestal(top: Color) -> Canvas:
 	c.outline()
 	return c
 
+
+
+## Altar de basalto (32x26) con paño rojo y dos velas: los objetos se pagan con vida.
+static func altar() -> Canvas:
+	var c: Canvas = Canvas.new(32, 26)
+	var basalt: Color = Color("4a4058")
+	c.ellipse(16, 23, 14, 3, Color(0, 0, 0, 0.35))
+	c.shaded_box(6, 9, 20, 15, basalt, 1)
+	c.shaded_box(2, 5, 28, 6, Canvas.lighter(basalt, 0.08), 2)
+	c.shaded_box(4, 20, 24, 4, Canvas.darker(basalt, 0.2), 1)
+	# Paño rojo con el triángulo del fuego bordado
+	c.shaded_polygon(PackedVector2Array([Vector2(10, 10), Vector2(22, 10), Vector2(21, 19), Vector2(16, 21), Vector2(11, 19)]), Color("8f2731"))
+	c.line(16, 12, 13, 17, Color("f0c548"))
+	c.line(16, 12, 19, 17, Color("f0c548"))
+	c.hline(13, 19, 17, Color("f0c548"))
+	# Velas en las esquinas
+	for x: int in [3, 27]:
+		c.shaded_box(x, 0, 3, 6, Color("e8dcc8"), 1)
+		c.px(x + 1, 0, Color("ffb03a"))
+	c.ellipse(16, 6, 9, 1.6, Color("d9454f"))
+	c.outline()
+	return c
+
+
+## Mesa de apuestas (48x34): tablero de paño verde con tres cubiletes y un dado.
+## broken = patas rotas y cubiletes volcados.
+static func gamble_table(broken: bool) -> Canvas:
+	var c: Canvas = Canvas.new(48, 34)
+	var wood: Color = Color("7a4a2a")
+	var felt: Color = Color("3f7a4a")
+	var cup: Color = Color("c2743a")
+	c.ellipse(24, 31, 22, 3, Color(0, 0, 0, 0.35))
+	if broken:
+		# Tablero caído e inclinado
+		c.shaded_polygon(PackedVector2Array([Vector2(2, 22), Vector2(44, 16), Vector2(46, 24), Vector2(4, 30)]), wood)
+		c.shaded_polygon(PackedVector2Array([Vector2(6, 22), Vector2(41, 17), Vector2(42, 21), Vector2(7, 26)]), felt)
+		c.line(8, 28, 4, 33, Canvas.darker(wood, 0.3))
+		c.shaded_ellipse(12, 15, 4, 3, cup, false)
+		c.shaded_ellipse(34, 12, 3, 4, cup, false)
+		c.outline()
+		return c
+	# Patas
+	for x: int in [6, 39]:
+		c.shaded_box(x, 18, 4, 14, Canvas.darker(wood, 0.25), 1)
+	# Tablero
+	c.shaded_box(1, 12, 46, 9, wood, 2)
+	c.shaded_box(4, 13, 40, 5, felt, 1)
+	c.hline(2, 45, 20, Canvas.darker(wood, 0.4))
+	# Cubiletes de cobre boca abajo
+	for x: int in [12, 24, 36]:
+		c.shaded_polygon(PackedVector2Array([Vector2(x - 4, 4), Vector2(x + 4, 4), Vector2(x + 5, 15), Vector2(x - 5, 15)]), cup)
+		c.hline(x - 5, x + 5, 14, Canvas.darker(cup, 0.35))
+		c.hline(x - 3, x + 3, 4, Canvas.lighter(cup, 0.3))
+	# Dado de hueso
+	c.shaded_box(29, 0, 6, 6, Color("f4ecdf"), 1)
+	c.px(31, 2, Color("140e1a"))
+	c.px(33, 4, Color("140e1a"))
+	c.outline()
+	return c
 
 
 ## La Piedra Madre (32x32): gema roja facetada con brillo dorado.

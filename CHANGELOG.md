@@ -1,5 +1,62 @@
 # Cambios
 
+## v0.2.0 — 2026-12-09
+
+### Equilibrio
+- Escalado por planta reunido en un solo sitio: vida de enemigos y jefes, daño de contacto y de
+  disparo.
+- Economía rehecha: más monedas y llaves por planta para que la tienda y el tesoro sean
+  alcanzables. Se empieza con una llave.
+- Curva de dificultad más suave entre plantas y jefes con una duración creciente.
+- Informe de equilibrio generado automáticamente en [docs/EQUILIBRIO.md](docs/EQUILIBRIO.md).
+
+### Contenido
+- 4 enemigos nuevos: Sudario errante y Lápida errante (Cripta), Escoria ardiente y Crisol rabioso
+  (Horno frío).
+- 8 salas nuevas para las plantas 3 y 4.
+- Salas opcionales nuevas: Altar (un objeto de jefe a cambio de vida) y Mesa de apuestas.
+- 8 objetos y 3 sinergias nuevos.
+- Variante de jefe: Barrica Agria.
+
+### Progresión
+- Estadísticas, 12 logros y objetos que se desbloquean con ellos.
+- Segundo personaje: Vela, aprendiz de fundidora.
+- Desafío diario con semilla por fecha y mejor resultado del día.
+
+### Accesibilidad
+- Controles reasignables para teclado y mando.
+- Inglés, además de español (por defecto, el idioma del sistema).
+- Modo daltonismo, texto del HUD grande, reducir destellos y ayudas la primera vez.
+
+### Táctil y móvil
+- Controles táctiles: dos sticks, botones de bomba, objeto y pausa, y menús a toques.
+- Opción Auto/Sí/No con tamaño y opacidad, modo zurdo, vibración, ayuda la primera vez y
+  asistencia de apuntado opcional.
+- En móvil: pantalla completa, zona segura, horizontal, efectos más ligeros y 60 Hz en iPhone. La
+  partida se pausa y el progreso se guarda al salir de la app.
+- Build de iOS en pruebas (sin firmar) con iconos oscuro y tintado y manifiesto de privacidad.
+  Preset de Android preparado, sin probar.
+
+### Plataformas
+- Builds para Windows (x86_64), Linux (x86_64), macOS (universal) y navegador.
+- Icono del juego en el ejecutable de Windows y en la app de macOS.
+- Script de exportación y comprobación de builds, y workflow que crea el borrador de release al
+  empujar un tag de versión.
+
+### Corregido
+- Si el Atanor moría con fuego en el suelo, la sala no se abría y la partida quedaba bloqueada.
+- La tienda o el tesoro podían caer en el único camino al jefe y bloquear la partida sin llave.
+- El Sudario errante atravesaba los muros mientras era intangible.
+- Dos Sudarios materializados uno encima del otro se empujaban fuera de la sala.
+- Los enemigos invocados (ratas del Homúnculo) podían nacer dentro del muro.
+- Cambiar varias veces de objeto activo en un pedestal inflaba las estadísticas y el logro
+  "Estantería llena".
+
+### Conocido
+- Las builds no están firmadas: en Windows, SmartScreen puede avisar la primera vez.
+- La app de macOS no está notarizada. La primera vez, abre el menú contextual sobre la app y elige
+  **Abrir**.
+
 ## v0.1.0 — 2026-12-02
 
 Primera versión jugable de principio a fin: cuatro plantas con su jefe y la planta final con la

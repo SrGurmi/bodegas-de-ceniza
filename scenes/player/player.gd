@@ -30,6 +30,8 @@ var _familiars: Array[Node2D] = []
 var _hover: float = 0.0
 ## Dirección de disparo mientras se mantiene (cero si no dispara). La usan los familiares.
 var aiming: Vector2 = Vector2.ZERO
+## Prefijo de las texturas del aprendiz elegido (ver Characters.art_prefix).
+var _art: String = "player"
 
 @onready var visual: Node2D = $Visual
 @onready var head: Sprite2D = $Visual/Head
@@ -44,8 +46,9 @@ func _ready() -> void:
 	collision_layer = Layers.PLAYER
 	collision_mask = Layers.PLAYER_BODY_MASK
 	shadow.texture = Art.tex(&"shadow_m")
-	head.texture = Art.tex(&"player_head_0")
-	body.texture = Art.tex(&"player_body_0")
+	_art = Characters.art_prefix(Game.character)
+	head.texture = Art.tex(StringName(_art + "_head_0"))
+	body.texture = Art.tex(StringName(_art + "_body_0"))
 	if stats == null:
 		stats = Game.stats
 	Events.player_spawned.emit(self)
@@ -193,7 +196,12 @@ func _on_enemy_died(_enemy: Node2D, _pos: Vector2) -> void:
 
 ## 4 direcciones por defecto; 8 si está activado en Game.
 func _snap_aim(aim: Vector2) -> Vector2:
-	if Game.eight_direction_shooting:
+	return snap_aim(aim, Game.eight_direction_shooting)
+
+
+## Ajusta una dirección de disparo (teclado, mando o stick táctil) a 4 u 8 direcciones.
+static func snap_aim(aim: Vector2, eight: bool) -> Vector2:
+	if eight:
 		var angle: float = snappedf(aim.angle(), PI / 4.0)
 		return Vector2.from_angle(angle)
 	if absf(aim.x) >= absf(aim.y):
@@ -213,7 +221,7 @@ func _animate(delta: float) -> void:
 	var blinking: bool = _blink_timer < 0.12 or _shot_squash > 0.6
 	if _blink_timer < 0.0:
 		_blink_timer = randf_range(2.0, 4.5)
-	var head_id: String = "player_head_%d" % head_dir
+	var head_id: String = "%s_head_%d" % [_art, head_dir]
 	if blinking and head_dir != 2:
 		head_id += "_blink"
 	head.texture = Art.tex(StringName(head_id))
@@ -224,7 +232,7 @@ func _animate(delta: float) -> void:
 	if moving:
 		_bob_time += delta * 10.0
 		frame = 1 + (int(_bob_time) % 2)
-	body.texture = Art.tex(StringName("player_body_%s%d" % ["side_" if side else "", frame]))
+	body.texture = Art.tex(StringName("%s_body_%s%d" % [_art, "side_" if side else "", frame]))
 	body.flip_h = velocity.x < 0.0 if side else false
 	var bob: float = -1.0 if moving and frame == 1 else 0.0
 	body.position.y = BODY_Y
@@ -253,7 +261,7 @@ func hurt(halves: int, from: Vector2) -> void:
 	if Game.has_flag(&"block_chance") and randf() < 0.15 + stats.luck * 0.02:
 		_invuln_left = 0.5
 		Fx.flash(global_position + Vector2(0, -16), Color(1.0, 0.8, 0.3), 50.0, 0.25)
-		Fx.float_text(global_position + Vector2(0, -44), "¡Bloqueo!", Color("f0c548"))
+		Fx.float_text(global_position + Vector2(0, -44), tr("FLOAT_BLOCK"), Color("f0c548"))
 		return
 	var dealt: int = stats.take_damage(halves)
 	if dealt <= 0:
@@ -286,7 +294,7 @@ func _try_revive() -> bool:
 	_invuln_left = 2.0
 	Fx.flash(global_position + Vector2(0, -16), Color(1.0, 0.6, 0.2), 160.0, 0.6)
 	Fx.burst(global_position + Vector2(0, -16), Color("ffb03a"), 30, 160.0, 3.0, 0.8, -60.0)
-	Fx.float_text(global_position + Vector2(0, -44), "¡Renaces!", Color("ffb03a"))
+	Fx.float_text(global_position + Vector2(0, -44), tr("FLOAT_REVIVE"), Color("ffb03a"))
 	Audio.play(&"item", -2.0, 0.7)
 	Events.player_health_changed.emit(stats.halves, stats.max_halves)
 	return true

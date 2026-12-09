@@ -64,7 +64,17 @@ func _draw() -> void:
 		draw_rect(Rect2(pos, CELL), fill)
 		draw_rect(Rect2(pos, Vector2(CELL.x, 1)), fill.lightened(0.2))
 		var icon: Color = _icon_color(info)
-		if icon.a > 0.0:
+		if info.kind == FloorLayout.RoomKind.ALTAR:
+			# Vela encendida
+			draw_rect(Rect2(pos + Vector2(3, 0), Vector2(4, 6)), FRAME)
+			draw_rect(Rect2(pos + Vector2(4, 2), Vector2(2, 3)), icon)
+			draw_rect(Rect2(pos + Vector2(4, 1), Vector2(2, 1)), Color("ffb03a"))
+		elif info.kind == FloorLayout.RoomKind.GAMBLE:
+			# Dado con dos puntos
+			draw_rect(Rect2(pos + Vector2(2, 1), Vector2(7, 4)), FRAME)
+			draw_rect(Rect2(pos + Vector2(3, 2), Vector2(2, 2)), icon)
+			draw_rect(Rect2(pos + Vector2(6, 2), Vector2(2, 2)), icon)
+		elif icon.a > 0.0:
 			draw_rect(Rect2(pos + Vector2(3, 1), Vector2(4, 4)), FRAME)
 			draw_rect(Rect2(pos + Vector2(4, 2), Vector2(2, 2)), icon)
 

@@ -26,7 +26,13 @@ func _draw() -> void:
 	if title != "":
 		var font: Font = get_theme_default_font()
 		var fs: int = 16
-		var w: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var text: String = tr(title)
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var pos: Vector2 = Vector2((size.x - w) * 0.5, 26)
-		draw_string_outline(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, OUTLINE)
-		draw_string(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f0c548"))
+		draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, OUTLINE)
+		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f0c548"))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()

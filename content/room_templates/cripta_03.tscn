@@ -1,0 +1,45 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_ma5k8"]
+[ext_resource type="TileSet" path="res://art/tileset.tres" id="2_vsjvm"]
+
+[node name="RoomTemplate" type="Node2D" unique_id=286505578]
+script = ExtResource("1_ma5k8")
+template_id = "cripta_03"
+difficulty = 3
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=1688013821]
+tile_map_data = PackedByteArray("AAAEAAEAAAACAAAAAAAKAAEAAAAAAAAAAAAGAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAGAAQAAAABAAAAAAAIAAQAAAABAAAAAAAEAAUAAAAAAAAAAAAKAAUAAAABAAAAAAA=")
+tile_set = ExtResource("2_vsjvm")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=185421675]
+
+[node name="Enemy_1" type="Marker2D" parent="Spawns" unique_id=786602847]
+position = Vector2(48, 48)
+metadata/role = &"enemy"
+metadata/tier = 2
+
+[node name="Enemy_2" type="Marker2D" parent="Spawns" unique_id=1898844252]
+position = Vector2(432, 48)
+metadata/role = &"enemy"
+metadata/tier = 2
+
+[node name="Enemy_3" type="Marker2D" parent="Spawns" unique_id=892149608]
+position = Vector2(112, 112)
+metadata/role = &"enemy"
+metadata/tier = 1
+
+[node name="Enemy_4" type="Marker2D" parent="Spawns" unique_id=1750797182]
+position = Vector2(368, 112)
+metadata/role = &"enemy"
+metadata/tier = 1
+
+[node name="Enemy_5" type="Marker2D" parent="Spawns" unique_id=1268330331]
+position = Vector2(48, 176)
+metadata/role = &"enemy"
+metadata/tier = 2
+
+[node name="Enemy_6" type="Marker2D" parent="Spawns" unique_id=2034609704]
+position = Vector2(432, 176)
+metadata/role = &"enemy"
+metadata/tier = 2

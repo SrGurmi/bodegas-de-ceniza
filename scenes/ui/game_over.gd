@@ -1,6 +1,6 @@
 extends Control
 ## Fin de partida (muerte o victoria): resumen con semilla, planta, tiempo y objetos.
-## Mantener R reinicia; Esc vuelve al título.
+## Mantener R reinicia; Esc vuelve al título. Con los dedos, dos botones hacen lo mismo.
 
 signal restart_requested
 signal quit_requested
@@ -15,6 +15,8 @@ var _summary: Label
 var _hint: Label
 var _bar: ColorRect
 var _icons: Control
+## Botones para jugar con los dedos (en lugar de la ayuda de teclado).
+var _touch_list: MenuList
 
 
 func _ready() -> void:
@@ -45,6 +47,24 @@ func _ready() -> void:
 	_bar.position = Vector2(PANEL_SIZE.x * 0.5 - 60, 206)
 	_bar.size = Vector2(0, 4)
 	_panel.add_child(_bar)
+	_touch_list = MenuList.new()
+	_touch_list.row_width = 200
+	_touch_list.position = Vector2((PANEL_SIZE.x - 200) * 0.5, 186)
+	_touch_list.add_button("GAMEOVER_RESTART", func() -> void: restart_requested.emit())
+	_touch_list.add_button("PAUSE_QUIT_TITLE", func() -> void: quit_requested.emit())
+	_panel.add_child(_touch_list)
+	TouchInput.changed.connect(_sync_touch)
+	Settings.changed.connect(_sync_touch)
+	_sync_touch()
+
+
+## Con controles táctiles se ven los botones; si no, la ayuda de teclado y la barra de R.
+func _sync_touch() -> void:
+	var touch: bool = TouchInput.visible_now()
+	_touch_list.visible = touch
+	_touch_list.active = touch and visible
+	_hint.visible = not touch
+	_bar.visible = not touch
 
 
 func _label(pos: Vector2, size_: Vector2, font_size: int, color: Color) -> Label:
@@ -61,16 +81,18 @@ func _label(pos: Vector2, size_: Vector2, font_size: int, color: Color) -> Label
 
 func show_summary(victory: bool) -> void:
 	visible = true
-	_title.text = "¡Has recuperado\nla Piedra Madre!" if victory else "Nix ha caído"
+	_title.text = tr("GAMEOVER_VICTORY") if victory else tr("GAMEOVER_DEATH") % Characters.find(Game.character)["name"]
 	if not victory:
 		_title.position.y = 26
-	_summary.text = "Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d" % [
-		Game.floor_number, SpritesWorld.theme(Game.floor_number)["name"], Game.formatted_time(),
+	_summary.text = tr("GAMEOVER_SUMMARY") % [
+		Game.floor_number, I18n.floor_name(Game.floor_number), Game.formatted_time(),
 		Game.seed_to_text(), Game.items.size() + (1 if Game.active_item != null else 0)]
-	_hint.text = "Mantén R para volver a empezar  -  Esc: título"
+	_hint.text = tr("GAMEOVER_HINT") % [InputBindings.key_name(&"restart"), InputBindings.key_name(&"pause")]
 	_icons.queue_redraw()
 	_hold = 0.0
 	_bar.size.x = 0.0
+	_sync_touch()
+	_touch_list.selected = 0
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.6)
 
@@ -99,7 +121,7 @@ class IconRow extends Control:
 		if Game.active_item != null:
 			all.push_front(Game.active_item)
 		if all.is_empty():
-			draw_string(get_theme_default_font(), Vector2(0, 24), "Sin objetos", HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
+			draw_string(get_theme_default_font(), Vector2(0, 24), tr("GAMEOVER_NO_ITEMS"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
 			return
 		var per_row: int = int(size.x / 28)
 		var rows: int = ceili(all.size() / float(per_row))

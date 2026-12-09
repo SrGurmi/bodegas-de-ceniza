@@ -51,7 +51,7 @@ func launch(pos: Vector2, vel: Vector2, dmg: float, shot_range: float, size: flo
 		collision_layer = Layers.ENEMY_PROJECTILE
 		collision_mask = Layers.ENEMY_SHOT_MASK
 		sprite_color = Color("e0404f")
-		sprite.texture = Art.tex(&"enemy_shot")
+		sprite.texture = Art.tex(&"enemy_shot_marked" if Settings.colorblind else &"enemy_shot")
 	z_index = 2
 	set_deferred("monitoring", true)
 	set_deferred("monitorable", true)
@@ -82,7 +82,7 @@ func _on_body_entered(body: Node2D) -> void:
 		if from_player and body.is_in_group(&"enemies"):
 			body.hurt(damage, velocity.normalized())
 		elif not from_player and body.is_in_group(&"player"):
-			body.hurt(1, global_position)
+			body.hurt(maxi(1, int(damage)), global_position)
 		else:
 			return
 	hit(body)

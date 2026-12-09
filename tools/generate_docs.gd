@@ -56,6 +56,7 @@ const ACTIVE_DETAILS: Dictionary = {
 	"campana_de_bronce": "Confunde y ralentiza a todos los enemigos 4 s",
 	"espejo_de_plata": "Convierte las balas enemigas en vuelo en lágrimas tuyas dirigidas a los enemigos",
 	"bolsa_de_la_suerte": "Da entre 3 y 7 monedas",
+	"soplo_de_ceniza": "Confunde y frena a la mitad a los enemigos a menos de 200 px durante 3,5 s",
 }
 
 const STATS: Array[Array] = [
@@ -84,7 +85,11 @@ func _initialize() -> void:
 	md.append("- **Activos**: solo llevas uno; se usa con **Espacio** y se recarga limpiando salas (las rayas de la barra). Si coges otro, el anterior se queda en el pedestal.")
 	md.append("- **Sinergias**: ciertas parejas de pasivos dan un bonus extra al tenerlas juntas.")
 	md.append("- **Calidad** (0-4): cuanto mayor, más raro es que aparezca.")
-	md.append("- **Dónde salen**: Tesoro (sala dorada), Jefe (tras vencerlo), Tienda (15 monedas), Secreta.\n")
+	# Room usa autoloads: se carga en tiempo de ejecución para leer el precio de la tienda.
+	var price: int = load("res://scenes/rooms/room.gd").SHOP_ITEM_PRICE
+	md.append("- **Dónde salen**: Tesoro (sala dorada), Jefe (tras vencerlo), Tienda (%d monedas), Secreta." % price)
+	md.append("- **Altar** (a veces): un objeto de Jefe que se paga con 1 corazón de vida (2 si es de calidad 3 o más). Nunca te deja sin el último.")
+	md.append("- **Mesa de apuestas** (a veces): 3 monedas por tirada; puede dar monedas, corazón, bomba, llave, cofre o, rara vez, un objeto de Tesoro.\n")
 	md.append("## Modos de disparo\n")
 	md.append("Los efectos de varios objetos se combinan: unas lágrimas pueden ser a la vez teledirigidas, de fuego y explosivas.\n")
 	md.append("| Modo | Qué hace | Objetos |")

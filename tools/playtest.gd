@@ -5,6 +5,10 @@ extends SceneTree
 ## Acciones: +accion (pulsar), -accion (soltar), tap:accion (pulsar y soltar), shot (captura), quit.
 ## spawn:id_enemigo:N suelta enemigos; god activa la invulnerabilidad.
 ## give:id_objeto da un objeto (ver game/item_table.gd).
+## key:Q pulsa y suelta una tecla física real (para probar controles reasignados);
+## +key:Q / -key:Q la mantienen o la sueltan. setting:nombre=valor cambia una opción de Settings.
+## touch:N:x:y apoya el dedo N en (x, y) del viewport de 640x360; drag:N:x:y lo arrastra y
+## lift:N lo levanta (eventos InputEventScreenTouch/Drag reales, como en un móvil).
 ## PLAYTEST_SCENE=res://ruta.tscn cambia la escena inicial (por defecto la partida).
 
 var _frame: int = 0
@@ -46,7 +50,25 @@ func _process(_delta: float) -> bool:
 		if step["frame"] != _frame:
 			continue
 		var action: String = step["action"]
-		if action.begins_with("+"):
+		if action.begins_with("key:") or action.begins_with("+key:") or action.begins_with("-key:"):
+			var code: Key = OS.find_keycode_from_string(action.substr(action.find(":") + 1))
+			var down: InputEventKey = InputEventKey.new()
+			down.physical_keycode = code
+			down.keycode = code
+			down.pressed = not action.begins_with("-")
+			Input.parse_input_event(down)
+			if action.begins_with("key:"):
+				var release: InputEventKey = down.duplicate()
+				release.pressed = false
+				Input.parse_input_event.call_deferred(release)
+		elif action.begins_with("touch:") or action.begins_with("drag:") or action.begins_with("lift:"):
+			_touch_event(action)
+		elif action.begins_with("setting:"):
+			var pair: PackedStringArray = action.substr(8).split("=")
+			var settings: Node = root.get_node("Settings")
+			settings.set(pair[0], str_to_var(pair[1]))
+			settings.apply()
+		elif action.begins_with("+"):
 			Input.action_press(action.substr(1))
 		elif action.begins_with("-"):
 			Input.action_release(action.substr(1))
@@ -122,3 +144,31 @@ func _process(_delta: float) -> bool:
 			if node != null and node.has_method(spec[1]):
 				node.call(spec[1])
 	return false
+
+
+## Último punto de cada dedo simulado (en coordenadas del viewport).
+var _fingers: Dictionary = {}
+
+
+## Convierte la posición del viewport a la de la ventana (el motor la vuelve a escalar).
+func _touch_event(action: String) -> void:
+	var parts: PackedStringArray = action.split(":")
+	var finger: int = int(parts[1])
+	var last: Vector2 = root.get_final_transform() * (_fingers.get(finger, Vector2.ZERO) as Vector2)
+	if parts.size() >= 4:
+		_fingers[finger] = Vector2(float(parts[2]), float(parts[3]))
+	var pos: Vector2 = root.get_final_transform() * (_fingers.get(finger, Vector2.ZERO) as Vector2)
+	var ev: InputEvent
+	if parts[0] == "drag":
+		var d: InputEventScreenDrag = InputEventScreenDrag.new()
+		d.index = finger
+		d.position = pos
+		d.relative = pos - last
+		ev = d
+	else:
+		var t: InputEventScreenTouch = InputEventScreenTouch.new()
+		t.index = finger
+		t.position = pos
+		t.pressed = parts[0] == "touch"
+		ev = t
+	Input.parse_input_event(ev)

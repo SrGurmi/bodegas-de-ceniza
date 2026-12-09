@@ -90,3 +90,53 @@ func test_different_seeds_differ() -> void:
 				same = false
 				break
 	assert_false(same, "dos semillas distintas dieron la misma planta")
+
+
+# ---------------------------------------------------------------- salas especiales opcionales
+
+func test_altar_and_gamble_are_optional_dead_ends() -> void:
+	var altars: int = 0
+	var gambles: int = 0
+	for s: int in range(1, 201):
+		var layout: FloorLayout = _gen(s, 1 + s % 4)
+		var a: Array[FloorLayout.RoomInfo] = layout.rooms_of_kind(FloorLayout.RoomKind.ALTAR)
+		var g: Array[FloorLayout.RoomInfo] = layout.rooms_of_kind(FloorLayout.RoomKind.GAMBLE)
+		assert_lte(a.size(), 1, "semilla %d: más de un altar" % s)
+		assert_lte(g.size(), 1, "semilla %d: más de una mesa de apuestas" % s)
+		for info: FloorLayout.RoomInfo in a + g:
+			var normal_neighbors: int = 0
+			for n: Vector2i in info.neighbors:
+				if layout.get_room(n).kind != FloorLayout.RoomKind.SECRET:
+					normal_neighbors += 1
+			assert_eq(normal_neighbors, 1, "semilla %d: la sala especial no es un callejón" % s)
+			assert_true(info.template_id.begins_with(String(FloorLayout.kind_name(info.kind))),
+				"semilla %d: plantilla %s en sala %s" % [s, info.template_id, FloorLayout.kind_name(info.kind)])
+		altars += a.size()
+		gambles += g.size()
+	assert_gt(altars, 20, "el altar casi nunca aparece")
+	assert_gt(gambles, 20, "la mesa de apuestas casi nunca aparece")
+	assert_lt(altars, 200, "el altar debería ser opcional")
+
+
+func test_guarantees_hold_with_special_rooms_on_every_floor() -> void:
+	for floor_number: int in range(1, 5):
+		for s: int in range(1, SEEDS + 1):
+			var layout: FloorLayout = _gen(s * 7 + floor_number, floor_number)
+			assert_eq(layout.rooms_of_kind(FloorLayout.RoomKind.TREASURE).size(), 1)
+			assert_eq(layout.rooms_of_kind(FloorLayout.RoomKind.SHOP).size(), 1)
+			assert_eq(layout.rooms_of_kind(FloorLayout.RoomKind.BOSS).size(), 1)
+			assert_true(layout.has_secret())
+			var boss: FloorLayout.RoomInfo = layout.get_room(layout.boss_cell)
+			assert_eq(boss.distance, layout.max_distance(), "planta %d semilla %d: jefe" % [floor_number, s])
+			assert_eq(layout.reachable_from_start().size(), layout.room_count())
+
+
+func test_deep_templates_only_on_deep_floors() -> void:
+	for floor_number: int in range(1, 5):
+		for s: int in range(1, SEEDS + 1):
+			var layout: FloorLayout = _gen(s, floor_number)
+			for info: FloorLayout.RoomInfo in layout.rooms.values():
+				for def: Dictionary in RoomLayouts.LAYOUTS:
+					if def["id"] == info.template_id:
+						assert_lte(int(def.get("min_floor", 1)), floor_number,
+							"planta %d: plantilla %s demasiado pronto" % [floor_number, info.template_id])

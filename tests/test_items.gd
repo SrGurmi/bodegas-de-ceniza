@@ -6,7 +6,7 @@ func before_each() -> void:
 	Game.new_run(12345)
 
 
-func test_catalog_has_60_passives_and_11_actives() -> void:
+func test_catalog_has_67_passives_and_12_actives() -> void:
 	var passives: int = 0
 	var actives: int = 0
 	var ids: Array[StringName] = []
@@ -21,8 +21,8 @@ func test_catalog_has_60_passives_and_11_actives() -> void:
 			assert_gt(it.charge, 0, "%s activo sin carga" % it.id)
 		else:
 			passives += 1
-	assert_eq(passives, 60)
-	assert_eq(actives, 11)
+	assert_eq(passives, 67)
+	assert_eq(actives, 12)
 
 
 func test_every_shot_effect_builds_a_modifier() -> void:

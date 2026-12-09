@@ -1,0 +1,66 @@
+name: iOS
+
+# Exporta el proyecto de Xcode y lo compila para el simulador de iPhone, sin firmar, para
+# detectar a tiempo si algo rompe la build de iOS. No ejecuta el juego ni lo publica.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  simulador:
+    name: Build de simulador
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Caché de Godot y plantillas
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-macos-ios
+
+      - name: Descargar Godot y la plantilla de iOS
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          unzip -q godot.zip -d ~/godot
+          # De las plantillas solo hacen falta ios.zip y version.txt.
+          curl -fsSL -o plantillas.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          dest="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          unzip -q -j plantillas.tpz templates/ios.zip templates/version.txt -d "$dest"
+          rm godot.zip plantillas.tpz
+
+      - name: Exportar y compilar para el simulador
+        env:
+          SOLO_COMPILAR: "1"
+        run: |
+          export GODOT="$HOME/godot/Godot.app/Contents/MacOS/Godot"
+          "$GODOT" --version
+          xcodebuild -version
+          tools/ios_simulador.sh "$RUNNER_TEMP/ios"
+
+      - name: Guardar la app del simulador
+        uses: actions/upload-artifact@v4
+        with:
+          name: bodegas-de-ceniza-ios-simulador
+          path: ${{ runner.temp }}/ios/derived/Build/Products/Debug-iphonesimulator/*.app
+          retention-days: 7
+
+      - name: Guardar el log del export si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: export-log
+          path: ${{ runner.temp }}/ios/export.log
+          if-no-files-found: ignore

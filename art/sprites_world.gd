@@ -316,7 +316,8 @@ static func _pit(th: Dictionary, edge: bool) -> Canvas:
 
 ## Puerta orientada hacia arriba (el nodo la rota). 64x48: marco de piedra que invade el muro
 ## y hueco que da al interior en el borde inferior. state: "open", "closed", "locked".
-static func door(th: Dictionary, accent: Color, state: String, kind: int) -> Canvas:
+## `marked` (modo daltonismo) añade un emblema claro con el símbolo del tipo de sala.
+static func door(th: Dictionary, accent: Color, state: String, kind: int, marked: bool = false) -> Canvas:
 	var c: Canvas = Canvas.new(64, 48)
 	var stone: Color = Canvas.lighter(th["wall"], 0.12)
 	var is_boss: bool = kind == FloorLayout.RoomKind.BOSS
@@ -325,6 +326,10 @@ static func door(th: Dictionary, accent: Color, state: String, kind: int) -> Can
 		stone = Color("c8a048")
 	elif is_boss:
 		stone = Color("7a3038")
+	elif kind == FloorLayout.RoomKind.ALTAR:
+		stone = Color("4a4058")
+	elif kind == FloorLayout.RoomKind.GAMBLE:
+		stone = Color("8a5a2e")
 	# Marco: arco de piedra
 	c.shaded_box(4, 6, 56, 42, stone, 3)
 	c.shaded_ellipse(32, 12, 26, 10, stone, false)
@@ -369,8 +374,46 @@ static func door(th: Dictionary, accent: Color, state: String, kind: int) -> Can
 		c.shaded_ellipse(32, 4, 5, 4.5, Color("e8dcc8"), false)
 		c.rect(29, 3, 2, 2, Color("0a070e"))
 		c.rect(34, 3, 2, 2, Color("0a070e"))
+	elif kind == FloorLayout.RoomKind.ALTAR:
+		# Velas encendidas a los lados del arco
+		for x: int in [8, 53]:
+			c.shaded_box(x, 2, 3, 7, Color("e8dcc8"), 1)
+			c.px(x + 1, 1, Color("ffb03a"))
+			c.px(x + 1, 0, Color("fff1a8"))
+	elif kind == FloorLayout.RoomKind.GAMBLE:
+		# Dos monedas sobre la piedra clave
+		for x: int in [21, 40]:
+			c.shaded_ellipse(x + 0.5, 4.5, 3.0, 3.0, Color("f0c548"), true)
+	if marked:
+		_door_emblem(c, kind)
 	c.outline()
 	return c
+
+
+## Emblema sobre la clave del arco: corona (tesoro), moneda (tienda), espadas cruzadas
+## (desafío), rombo (secreta). La de jefe ya se distingue por los cuernos y la calavera.
+static func _door_emblem(c: Canvas, kind: int) -> void:
+	var ink: Color = Color("1a1420")
+	match kind:
+		FloorLayout.RoomKind.TREASURE:
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.polygon(PackedVector2Array([Vector2(27, 9), Vector2(27, 3), Vector2(29.5, 6), Vector2(32, 1.5),
+				Vector2(34.5, 6), Vector2(37, 3), Vector2(37, 9)]), ink)
+		FloorLayout.RoomKind.SHOP:
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.ellipse(32, 5.5, 4, 4, ink)
+			c.ellipse(32, 5.5, 2, 2, Color("f2e9d8"))
+			c.px(32, 5, ink)
+		FloorLayout.RoomKind.CHALLENGE:
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.line(27, 1, 36, 9, ink)
+			c.line(28, 1, 37, 9, ink)
+			c.line(36, 1, 27, 9, ink)
+			c.line(37, 1, 28, 9, ink)
+		FloorLayout.RoomKind.SECRET:
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.polygon(PackedVector2Array([Vector2(32, 1), Vector2(37, 5.5), Vector2(32, 10), Vector2(27, 5.5)]), ink)
+			c.polygon(PackedVector2Array([Vector2(32, 4), Vector2(33.5, 5.5), Vector2(32, 7), Vector2(30.5, 5.5)]), Color("f2e9d8"))
 
 
 # ============================================================================ decoración
