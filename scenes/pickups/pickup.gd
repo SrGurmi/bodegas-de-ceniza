@@ -88,6 +88,7 @@ func _try_collect(player: Player) -> void:
 			Game.add_keys(1)
 		Kind.CHEST, Kind.CHEST_LOCKED:
 			if kind == Kind.CHEST_LOCKED and not Game.use_key():
+				Events.key_needed.emit(global_position)
 				return
 			kind = Kind.CHEST_OPEN
 			price = 0

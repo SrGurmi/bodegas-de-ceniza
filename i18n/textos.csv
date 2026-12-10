@@ -127,3 +127,5 @@ STATS_DAILY_FLOOR,planta %d,floor %d
 FLOAT_NOTHING,Nada...,Nothing...
 FLOAT_JACKPOT,¡Premio gordo!,Jackpot!
 FLOAT_NEED_LIFE,Te falta vida,Not enough health
+FLOAT_NEED_KEY,Necesitas una llave,You need a key
+HINT_KEY,Llaves: abren las puertas y los cofres con candado.\nToca la puerta o el cofre y se gasta una.,Keys open padlocked doors and chests.\nWalk into one to use a key.
