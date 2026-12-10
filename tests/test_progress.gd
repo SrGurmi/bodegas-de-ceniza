@@ -250,9 +250,22 @@ func test_unlocked_items_can_roll() -> void:
 		assert_true(exclude.has(id), "%s ya sale" % id)
 
 
+## Los textos dependen del idioma: se fija aquí para no depender del sistema (en el CI de
+## GitHub es inglés).
+func _with_locale(locale: String, body: Callable) -> void:
+	var before: String = TranslationServer.get_locale()
+	TranslationServer.set_locale(locale)
+	body.call()
+	TranslationServer.set_locale(before)
+
+
 func test_reward_text() -> void:
-	assert_string_contains(AchievementsPanel.reward_text(&"piedra_madre"), "Vela")
-	assert_string_contains(AchievementsPanel.reward_text(&"primer_descenso"), "Lentes gemelas")
+	_with_locale("es", func() -> void:
+		assert_string_contains(AchievementsPanel.reward_text(&"piedra_madre"), "Vela (aprendiz)")
+		assert_string_contains(AchievementsPanel.reward_text(&"primer_descenso"), "Lentes gemelas"))
+	_with_locale("en", func() -> void:
+		assert_string_contains(AchievementsPanel.reward_text(&"piedra_madre"), "Vela (apprentice)")
+		assert_string_contains(AchievementsPanel.reward_text(&"primer_descenso"), "Twin Lenses"))
 	assert_eq(AchievementsPanel.reward_text(&"ninguno"), "")
 
 
@@ -306,12 +319,19 @@ func test_stats_lines() -> void:
 	var d: ProgressData = ProgressData.new()
 	d.on_run_started(false)
 	d.on_run_ended(true, 5, 754.0)
-	var cols: Array = StatsPanel.lines(d, {})
-	assert_eq(cols.size(), 2)
-	var left: Array = cols[0]
-	assert_eq(left[0][1], "1")
-	assert_eq(left[7][1], "12:34")
-	assert_eq(StatsPanel.daily_text({}), "sin jugar")
-	var right: Array = cols[1]
-	assert_string_contains(right[-1][0], "sin jugar")
-	assert_eq(StatsPanel.daily_text({"victory": false, "floor": 3, "time": 1.0}), "planta 3")
+	_with_locale("es", func() -> void:
+		var cols: Array = StatsPanel.lines(d, {})
+		assert_eq(cols.size(), 2)
+		var left: Array = cols[0]
+		assert_eq(left[0][0], "Partidas")
+		assert_eq(left[0][1], "1")
+		assert_eq(left[7][1], "12:34")
+		assert_eq(StatsPanel.daily_text({}), "sin jugar")
+		var right: Array = cols[1]
+		assert_string_contains(right[-1][0], "sin jugar")
+		assert_eq(StatsPanel.daily_text({"victory": false, "floor": 3, "time": 1.0}), "planta 3"))
+	_with_locale("en", func() -> void:
+		var cols: Array = StatsPanel.lines(d, {})
+		assert_eq(cols[0][0][0], "Runs")
+		assert_eq(StatsPanel.daily_text({}), "not played")
+		assert_eq(StatsPanel.daily_text({"victory": false, "floor": 3, "time": 1.0}), "floor 3"))
