@@ -135,3 +135,26 @@ func _reachable_without_locks(layout: FloorLayout, from: Vector2i, to: Vector2i,
 			seen[n] = true
 			queue.append(n)
 	return false
+
+
+## Pegado al muro de arriba, la cabeza (de donde salen las lágrimas) queda dentro de la pared y
+## las lágrimas se rompían nada más salir: el origen se mete en el interior de la sala.
+func test_shot_origin_is_moved_out_of_the_walls() -> void:
+	var inner: Rect2 = Tiles.inner_rect()
+	var room: Vector2 = Vector2(Tiles.ROOM_PX) * Vector2(2, -1)  # una sala cualquiera, no la (0,0)
+	var head_in_top_wall: Vector2 = room + Vector2(300, inner.position.y - 14)
+	var fixed: Vector2 = Player.shot_origin_inside_room(head_in_top_wall)
+	assert_eq(fixed.x, head_in_top_wall.x, "solo se baja, no se mueve de lado")
+	assert_gte(fixed.y - room.y, inner.position.y + Player.SHOT_MARGIN)
+	var in_left_wall: Vector2 = room + Vector2(inner.position.x - 3, 150)
+	assert_gte(Player.shot_origin_inside_room(in_left_wall).x - room.x, inner.position.x + Player.SHOT_MARGIN)
+	var middle: Vector2 = room + inner.get_center()
+	assert_eq(Player.shot_origin_inside_room(middle), middle, "en mitad de la sala no cambia")
+
+
+func test_inherited_velocity_into_the_wall_is_dropped() -> void:
+	# Origen bajado 20 px (estaba en el muro de arriba) y el jugador empuja hacia arriba y a la derecha.
+	var v: Vector2 = Player.inherited_velocity_off_wall(Vector2(0, 20), Vector2(30, -50))
+	assert_eq(v, Vector2(30, 0), "se quita solo lo que va hacia el muro")
+	assert_eq(Player.inherited_velocity_off_wall(Vector2.ZERO, Vector2(30, -50)), Vector2(30, -50))
+
