@@ -48,8 +48,14 @@ func _refresh() -> void:
 
 func _physics_process(delta: float) -> void:
 	if velocity.length_squared() > 1.0:
+		var before: Vector2 = position
 		position += velocity * delta
 		velocity = velocity.move_toward(Vector2.ZERO, FRICTION * delta)
+		# Al salir disparado no cruza fosos ni rocas: rebota y se queda donde se puede coger.
+		var room: Room = _room()
+		if room != null and not room.is_reachable(position):
+			position = before
+			velocity = -velocity * 0.4
 		var bounds: Rect2 = Tiles.inner_rect().grow(-MARGIN)
 		position.x = clampf(position.x, bounds.position.x, bounds.end.x)
 		position.y = clampf(position.y, bounds.position.y, bounds.end.y)
@@ -88,6 +94,7 @@ func _try_collect(player: Player) -> void:
 			Game.add_keys(1)
 		Kind.CHEST, Kind.CHEST_LOCKED:
 			if kind == Kind.CHEST_LOCKED and not Game.use_key():
+				Events.key_needed.emit(global_position)
 				return
 			kind = Kind.CHEST_OPEN
 			price = 0
@@ -149,3 +156,8 @@ static func texture_id(k: Kind) -> StringName:
 
 static func kind_name(k: Kind) -> StringName:
 	return StringName(Kind.keys()[k].to_lower())
+
+
+func _room() -> Room:
+	var parent: Node = get_parent()
+	return parent.get_parent() as Room if parent != null else null

@@ -9,6 +9,8 @@ const HEAD_Y: float = -27.0
 const BODY_Y: float = -8.0
 ## Altura desde la que sale el disparo (a la altura de la cara).
 const SHOT_HEIGHT: float = 20.0
+## Distancia mínima del origen de una lágrima a los muros (radio de la lágrima + 1).
+const SHOT_MARGIN: float = 6.0
 
 var stats: PlayerStats
 var pool: ProjectilePool
@@ -130,7 +132,30 @@ func fire_in_direction(dir: Vector2) -> void:
 
 
 func _fire_one(origin: Vector2, dir: Vector2, base_vel: Vector2) -> void:
-	pool.fire(origin, dir * stats.shot_speed + base_vel, stats.damage, stats.shot_range, stats.shot_size, shot_mods.duplicate())
+	var start: Vector2 = shot_origin_inside_room(origin, stats.shot_size)
+	base_vel = inherited_velocity_off_wall(start - origin, base_vel)
+	pool.fire(start, dir * stats.shot_speed + base_vel, stats.damage, stats.shot_range, stats.shot_size, shot_mods.duplicate())
+
+
+## Las lágrimas salen a la altura de la cabeza (SHOT_HEIGHT por encima de los pies). Pegado
+## a un muro, sobre todo al de arriba, ese punto cae dentro de la pared y la lágrima se rompía
+## nada más salir. Se mete el origen en el interior de la sala, con margen para su radio.
+static func shot_origin_inside_room(origin: Vector2, shot_size: float = 1.0) -> Vector2:
+	var room_px: Vector2 = Vector2(Tiles.ROOM_PX)
+	var room_origin: Vector2 = (origin / room_px).floor() * room_px
+	var inner: Rect2 = Tiles.inner_rect().grow(-(SHOT_MARGIN * maxf(shot_size, 1.0) + 2.0))
+	var local: Vector2 = origin - room_origin
+	return room_origin + local.clamp(inner.position, inner.end)
+
+
+## Si el origen se ha sacado de un muro (`pushed` != 0), la velocidad heredada del jugador que
+## empuja contra ese muro metería la lágrima en él en el primer fotograma: se quita ese componente.
+static func inherited_velocity_off_wall(pushed: Vector2, base_vel: Vector2) -> Vector2:
+	if pushed.x != 0.0 and signf(base_vel.x) == -signf(pushed.x):
+		base_vel.x = 0.0
+	if pushed.y != 0.0 and signf(base_vel.y) == -signf(pushed.y):
+		base_vel.y = 0.0
+	return base_vel
 
 
 ## Recalcula lo que depende de los objetos: modificadores, vuelo y familiares.

@@ -18,6 +18,8 @@ var hp: float = 300.0
 var phase: int = 1
 var radius: float = 24.0
 var flying: bool = false
+## Zona donde le dan las lágrimas, ajustada al sprite (ver ShotHurtbox).
+var shot_hurtbox: ShotHurtbox
 var player: Player
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var floor_number: int = 1
@@ -85,6 +87,10 @@ func _ready() -> void:
 	hs.shape = hc
 	hitbox.add_child(hs)
 	add_child(hitbox)
+	shot_hurtbox = ShotHurtbox.new()
+	shot_hurtbox.target = self
+	shot_hurtbox.fit(sprite.texture.get_size(), sprite.position.y)
+	add_child(shot_hurtbox)
 	player = get_tree().get_first_node_in_group(&"player") as Player
 	Events.boss_spawned.emit(boss_name, max_hp)
 	sprite.modulate.a = 0.0
@@ -92,6 +98,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	shot_hurtbox.follow(sprite)
 	state_time += delta
 	_anim += delta
 	_tick_flash(delta)

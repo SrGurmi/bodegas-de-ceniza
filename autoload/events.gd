@@ -34,6 +34,10 @@ signal synergy_activated(synergy_name: String)
 signal active_item_used(item: Resource)
 signal item_pedestal_shown(item: Resource)
 signal pickup_collected(kind: StringName, amount: int)
+## Se tocó una puerta o un cofre con candado sin llevar llaves.
+signal key_needed(position: Vector2)
+## Se ha montado una sala con al menos una puerta con candado.
+signal locked_door_seen
 signal bomb_requested(position: Vector2)
 signal secret_revealed
 signal map_reveal_requested(include_secret: bool)

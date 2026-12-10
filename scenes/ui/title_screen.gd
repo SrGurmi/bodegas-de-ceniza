@@ -10,6 +10,8 @@ var _options: OptionsMenu
 var _controls: ControlsPanel
 var _stats: StatsPanel
 var _achievements: AchievementsPanel
+var _gallery: GalleryPanel
+var _daily_row: int = -1
 var _hero_name: Label
 var _hero_info: Label
 var _nix: Node2D
@@ -65,12 +67,14 @@ func _ready() -> void:
 	_add_hero_labels()
 	_list = MenuList.new()
 	_list.row_width = 200
-	_list.position = Vector2(360, 112)
+	_list.position = Vector2(360, 96)
 	_list.add_button("MENU_NEW_GAME", _start)
+	_daily_row = _list.entries.size()
 	_list.add_button(_daily_text(), _start_daily)
 	_list.add_choice("MENU_CHARACTER", _character_names(), _character_index, _select_character)
 	_list.add_button("MENU_STATS", _open_stats)
 	_list.add_button("MENU_ACHIEVEMENTS", _open_achievements)
+	_list.add_button("MENU_GALLERY", _open_gallery)
 	_list.add_button("MENU_OPTIONS", _open_options)
 	_list.add_button("MENU_CONTROLS", _open_controls)
 	# En la web y en móvil las apps no se cierran desde dentro.
@@ -101,6 +105,10 @@ func _ready() -> void:
 	_achievements.visible = false
 	_achievements.closed.connect(func() -> void: _list.active = true)
 	add_child(_achievements)
+	_gallery = GalleryPanel.new()
+	_gallery.visible = false
+	_gallery.closed.connect(func() -> void: _list.active = true)
+	add_child(_gallery)
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -221,6 +229,11 @@ func _open_achievements() -> void:
 	_achievements.open()
 
 
+func _open_gallery() -> void:
+	_list.active = false
+	_gallery.open()
+
+
 # ---------------------------------------------------------------- aprendiz y desafío
 
 func _add_hero_labels() -> void:
@@ -250,11 +263,11 @@ func _refresh_hero() -> void:
 	_nix.modulate = Color.WHITE if unlocked else Color(0.05, 0.03, 0.08)
 	if unlocked:
 		_hero_name.text = def["name"]
-		_hero_info.text = "%s\n%s" % [def["title"], def["desc"]]
+		_hero_info.text = "%s\n%s" % [I18n.character_title(def), I18n.character_desc(def)]
 	else:
 		var ach: Dictionary = Achievements.find(Unlocks.CHARACTERS[Game.character])
 		_hero_name.text = "???"
-		_hero_info.text = "Bloqueado\nLogro: %s (%s)" % [ach["name"], String(ach["desc"]).to_lower()]
+		_hero_info.text = tr("HERO_LOCKED") % [I18n.achievement_name(ach), I18n.achievement_desc(ach).to_lower()]
 
 
 func _character_names() -> Array:
@@ -270,6 +283,16 @@ func _character_index() -> int:
 
 func _select_character(index: int) -> void:
 	Game.character = Characters.ids()[index]
+	_refresh_hero()
+
+
+## Al cambiar de idioma (Opciones) se rehacen los textos que no son una clave fija.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or _list == null or _hero_info == null:
+		return
+	if _daily_row >= 0:
+		_list.entries[_daily_row]["text"] = _daily_text()
+		_list.queue_redraw()
 	_refresh_hero()
 
 

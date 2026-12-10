@@ -81,12 +81,19 @@ func _build_room(cell: Vector2i) -> Room:
 	Game.reseed_for_room(cell)
 	room.build(ContentDB.template_scene(info.template_id), Game.rng_floor, Game.floor_number)
 	room.is_cleared = info.cleared
-	room.restore_state(info.state)
-	room.stock(Game.rng_loot)
+	var any_locked: bool = false
 	for n: Vector2i in info.neighbors:
 		var ninfo: FloorLayout.RoomInfo = layout.get_room(n)
 		var dir: Vector2i = n - cell
-		room.add_door(dir, ninfo.kind, _door_state_for(info, ninfo))
+		var state: Door.DoorState = _door_state_for(info, ninfo)
+		any_locked = any_locked or state == Door.DoorState.LOCKED
+		room.add_door(dir, ninfo.kind, state)
+	if any_locked:
+		Events.locked_door_seen.emit.call_deferred()
+	# Contenido después de las puertas: así se sabe a qué casillas se llega andando y nada se
+	# coloca en un foso o detrás de rocas (ver Room.reachable_point).
+	room.restore_state(info.state)
+	room.stock(Game.rng_loot)
 	room.build_walls()
 	room.door_entered.connect(_on_door_entered)
 	room.door_unlock_requested.connect(_on_unlock_requested)
@@ -110,6 +117,7 @@ func _door_state_for(from: FloorLayout.RoomInfo, to: FloorLayout.RoomInfo) -> Do
 
 func _on_unlock_requested(dir: Vector2i) -> void:
 	if not Game.use_key():
+		Events.key_needed.emit(_player.global_position)
 		return
 	layout.open_edge(current_cell, current_cell + dir)
 	current.unlock_door(dir)

@@ -23,6 +23,8 @@ var best_floor: int = 0
 var achievements: Array[StringName] = []
 ## Mejor resultado de cada desafío diario: "AAAA-MM-DD" -> {victory, floor, time, character}.
 var daily: Dictionary = {}
+## Objetos recogidos alguna vez (galería), en el orden en que se descubrieron.
+var discovered: Array[StringName] = []
 
 # --- Partida en curso (no se guarda) ---
 var in_run: bool = false
@@ -72,9 +74,22 @@ func on_item_found(id: StringName = &"") -> Array[StringName]:
 		return []
 	if id != &"":
 		run_item_ids.append(id)
+		discover(id)
 	items_found += 1
 	run_items += 1
 	return _check(&"estanteria_llena", run_items >= Achievements.ITEMS_GOAL)
+
+
+## Apunta un objeto en la galería. Devuelve true si es nuevo.
+func discover(id: StringName) -> bool:
+	if id == &"" or discovered.has(id):
+		return false
+	discovered.append(id)
+	return true
+
+
+func is_discovered(id: StringName) -> bool:
+	return discovered.has(id)
 
 
 func on_synergy() -> Array[StringName]:
@@ -151,6 +166,10 @@ func to_config() -> ConfigFile:
 		ach.append(String(id))
 	cfg.set_value("achievements", "earned", ach)
 	cfg.set_value("daily", "results", daily)
+	var found: PackedStringArray = PackedStringArray()
+	for id: StringName in discovered:
+		found.append(String(id))
+	cfg.set_value("gallery", "items", found)
 	return cfg
 
 
@@ -174,3 +193,6 @@ func from_config(cfg: ConfigFile) -> void:
 			achievements.append(StringName(id))
 	var d: Variant = cfg.get_value("daily", "results", {})
 	daily = d if d is Dictionary else {}
+	discovered.clear()
+	for id: Variant in cfg.get_value("gallery", "items", PackedStringArray()):
+		discover(StringName(str(id)))

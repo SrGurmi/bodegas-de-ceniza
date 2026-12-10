@@ -23,7 +23,7 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	_panel = PixelPanel.new()
-	_panel.title = "Estadísticas"
+	_panel.title = "STATS_TITLE"
 	_panel.size = PANEL_SIZE
 	_panel.position = (Vector2(640, 360) - PANEL_SIZE) * 0.5
 	add_child(_panel)
@@ -32,7 +32,7 @@ func _ready() -> void:
 	_list = MenuList.new()
 	_list.row_width = 120
 	_list.position = Vector2((PANEL_SIZE.x - 120) * 0.5, PANEL_SIZE.y - 32)
-	_list.add_button("Volver", close)
+	_list.add_button("MENU_BACK", close)
 	_list.cancelled.connect(close)
 	_panel.add_child(_list)
 
@@ -53,31 +53,35 @@ func close() -> void:
 ## y desafío diario a la derecha.
 static func lines(d: ProgressData, today_best: Dictionary) -> Array:
 	var left: Array = [
-		["Partidas", str(d.runs)],
-		["Victorias", str(d.victories)],
-		["Muertes", str(d.deaths)],
-		["Enemigos vencidos", str(d.enemies_killed)],
-		["Jefes vencidos", str(d.bosses_killed)],
-		["Objetos encontrados", str(d.items_found)],
-		["Planta más honda", str(d.best_floor) if d.best_floor > 0 else "-"],
-		["Mejor tiempo", format_time(d.best_time) if d.best_time > 0.0 else "-"],
-		["Logros", "%d/%d" % [d.achievements.size(), Achievements.LIST.size()]],
+		[_t("STATS_RUNS"), str(d.runs)],
+		[_t("STATS_VICTORIES"), str(d.victories)],
+		[_t("STATS_DEATHS"), str(d.deaths)],
+		[_t("STATS_KILLS"), str(d.enemies_killed)],
+		[_t("STATS_BOSSES"), str(d.bosses_killed)],
+		[_t("STATS_ITEMS"), str(d.items_found)],
+		[_t("STATS_BEST_FLOOR"), str(d.best_floor) if d.best_floor > 0 else "-"],
+		[_t("STATS_BEST_TIME"), format_time(d.best_time) if d.best_time > 0.0 else "-"],
+		[_t("STATS_ACHIEVEMENTS"), "%d/%d" % [d.achievements.size(), Achievements.LIST.size()]],
 	]
-	var right: Array = [["Muertes por planta", ""]]
+	var right: Array = [[_t("STATS_DEATHS_BY_FLOOR"), ""]]
 	for f: int in range(1, ProgressData.FLOORS + 1):
-		right.append(["  " + String(SpritesWorld.theme(f)["name"]), str(int(d.deaths_by_floor.get(f, 0)))])
+		right.append(["  " + I18n.floor_name(f), str(int(d.deaths_by_floor.get(f, 0)))])
 	right.append(["", ""])
-	right.append(["Desafío de hoy", ""])
+	right.append([_t("STATS_DAILY"), ""])
 	right.append(["  " + daily_text(today_best), ""])
 	return [left, right]
 
 
 static func daily_text(best: Dictionary) -> String:
 	if best.is_empty():
-		return "sin jugar"
+		return _t("STATS_DAILY_NONE")
 	if bool(best["victory"]):
-		return "victoria %s" % format_time(float(best["time"]))
-	return "planta %d" % int(best["floor"])
+		return _t("STATS_DAILY_WIN") % format_time(float(best["time"]))
+	return _t("STATS_DAILY_FLOOR") % int(best["floor"])
+
+
+static func _t(key: String) -> String:
+	return TranslationServer.translate(key)
 
 
 static func format_time(seconds: float) -> String:

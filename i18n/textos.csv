@@ -103,3 +103,99 @@ GAMEOVER_SUMMARY,Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d,Flo
 GAMEOVER_HINT,Mantén %s para volver a empezar  -  %s: título,Hold %s to start again  -  %s: title
 GAMEOVER_NO_ITEMS,Sin objetos,No items
 GAMEOVER_RESTART,Volver a empezar,Start again
+ACH_TITLE,Logros  %d/%d,Achievements  %d/%d
+ACH_TOAST,¡Logro conseguido!,Achievement unlocked!
+ACH_REWARD_CHARACTER,%s (aprendiz),%s (apprentice)
+HERO_LOCKED,"Bloqueado
+Logro: %s (%s)","Locked
+Achievement: %s (%s)"
+STATS_TITLE,Estadísticas,Stats
+STATS_RUNS,Partidas,Runs
+STATS_VICTORIES,Victorias,Victories
+STATS_DEATHS,Muertes,Deaths
+STATS_KILLS,Enemigos vencidos,Enemies defeated
+STATS_BOSSES,Jefes vencidos,Bosses defeated
+STATS_ITEMS,Objetos encontrados,Items found
+STATS_BEST_FLOOR,Planta más honda,Deepest floor
+STATS_BEST_TIME,Mejor tiempo,Best time
+STATS_ACHIEVEMENTS,Logros,Achievements
+STATS_DEATHS_BY_FLOOR,Muertes por planta,Deaths by floor
+STATS_DAILY,Desafío de hoy,Today's challenge
+STATS_DAILY_NONE,sin jugar,not played
+STATS_DAILY_WIN,victoria %s,victory %s
+STATS_DAILY_FLOOR,planta %d,floor %d
+FLOAT_NOTHING,Nada...,Nothing...
+FLOAT_JACKPOT,¡Premio gordo!,Jackpot!
+FLOAT_NEED_LIFE,Te falta vida,Not enough health
+FLOAT_NEED_KEY,Necesitas una llave,You need a key
+HINT_KEY,Llaves: abren las puertas y los cofres con candado.\nToca la puerta o el cofre y se gasta una.,Keys open padlocked doors and chests.\nWalk into one to use a key.
+MENU_GALLERY,Galería,Gallery
+GALLERY_TITLE,Galería  %d/%d,Gallery  %d/%d
+GALLERY_UNKNOWN,Sin descubrir,Undiscovered
+GALLERY_UNKNOWN_DESC,Encuéntralo en una partida para verlo aquí,Find it in a run to see it here
+GALLERY_LOCKED,Bloqueado: logro «%s»,Locked: achievement “%s”
+GALLERY_ACTIVE,Activo · carga %d,Active · charge %d
+GALLERY_PASSIVE,Pasivo,Passive
+EFFECT_TEARS,Lágrimas: %s,Tears: %s
+EFFECT_SHOT_HOMING,teledirigidas,homing
+EFFECT_SHOT_PIERCING,perforantes,piercing
+EFFECT_SHOT_SPECTRAL,espectrales,spectral
+EFFECT_SHOT_BOUNCE,rebote en muros,bounce off walls
+EFFECT_SHOT_SPLIT,divisoras,splitting
+EFFECT_SHOT_BURN,fuego,fire
+EFFECT_SHOT_POISON,veneno,poison
+EFFECT_SHOT_SLOW,hielo,ice
+EFFECT_SHOT_CONFUSE,confusión,confusion
+EFFECT_SHOT_EXPLODE,explosivas,explosive
+EFFECT_SHOT_CHAIN,relámpago,lightning
+EFFECT_SHOT_RICOCHET,ricochet,ricochet
+EFFECT_SHOT_WAVE,onda,wave
+EFFECT_SHOT_BOOMERANG,bumerán,boomerang
+EFFECT_SHOT_ORBIT,órbita,orbit
+EFFECT_SHOT_GROW,crecientes,growing
+EFFECT_SHOT_ACCELERATE,aceleradas,accelerating
+EFFECT_SHOT_MINE,minas,mines
+EFFECT_SHOT_CRIT,críticos,critical hits
+EFFECT_SHOT_KNOCKBACK,empuje,knockback
+EFFECT_SHOT_MIDAS,Midas (monedas),Midas (coins)
+EFFECT_SHOT_LEECH,vampiro,vampire
+EFFECT_STAT_HEARTS,%s corazón máx.,%s max heart
+EFFECT_STAT_HEAL,cura %s ½ corazón,heals %s ½ heart
+EFFECT_STAT_DAMAGE,%s daño,%s damage
+EFFECT_STAT_DAMAGE_MULTIPLIER,daño x%s,damage x%s
+EFFECT_STAT_FIRE_RATE,%s cadencia,%s fire rate
+EFFECT_STAT_FIRE_RATE_MULTIPLIER,cadencia x%s,fire rate x%s
+EFFECT_STAT_SHOT_SPEED,%s vel. lágrima,%s shot speed
+EFFECT_STAT_SHOT_RANGE,%s alcance,%s range
+EFFECT_STAT_MOVE_SPEED,%s velocidad,%s speed
+EFFECT_STAT_LUCK,%s suerte,%s luck
+EFFECT_STAT_SHOT_SIZE_MULTIPLIER,tamaño x%s,tear size x%s
+EFFECT_STAT_EXTRA_SHOTS,%s lágrimas extra,%s extra tears
+EFFECT_STAT_GIVE_COINS,%s monedas,%s coins
+EFFECT_STAT_GIVE_BOMBS,%s bombas,%s bombs
+EFFECT_STAT_GIVE_KEYS,%s llaves,%s keys
+EFFECT_FLAG_REAR_SHOT,Dispara también hacia atrás,Also shoots backwards
+EFFECT_FLAG_FOUR_WAY,Dispara en las cuatro direcciones a la vez,Shoots in all four directions at once
+EFFECT_FLAG_BLOCK_CHANCE,15 % (+2 % por suerte) de bloquear un golpe,15% (+2% per luck) to block a hit
+EFFECT_FLAG_THORNS,Al recibir daño lanzas 8 lágrimas alrededor,"When hurt, you fire 8 tears around you"
+EFFECT_FLAG_HEAL_ON_KILL,8 % de curar medio corazón al matar,8% to heal half a heart on kill
+EFFECT_FLAG_SECOND_LIFE,"La primera vez que mueres, renaces con 1 corazón","The first time you die, you revive with 1 heart"
+EFFECT_FLAG_MAP,Revela el mapa de cada planta,Reveals the map of every floor
+EFFECT_FLAG_MORE_DROPS,Más recompensas al limpiar salas,More rewards for clearing rooms
+EFFECT_FLAG_BIG_BOMBS,Bombas más grandes,Bigger bombs
+EFFECT_FAMILIAR_ORBITAL,Familiar que gira a tu alrededor y bloquea balas,Familiar that orbits you and blocks bullets
+EFFECT_FAMILIAR_SHOOTER,Familiar que dispara contigo,Familiar that shoots with you
+EFFECT_FLYING,"Vuelas sobre rocas, pinchos y fosos","You fly over rocks, spikes and pits"
+EFFECT_ACTIVE_FRASCO_DE_FUEGO,25 de daño y quemadura a todos los enemigos de la sala,25 damage and burn to every enemy in the room
+EFFECT_ACTIVE_RELOJ_DE_ARENA,Ralentiza a todos los enemigos 6 s,Slows every enemy for 6 s
+EFFECT_ACTIVE_LIBRO_DE_TRANSMUTACION,Cambia los objetos de los pedestales de la sala por otros,Rerolls the items on the room's pedestals
+EFFECT_ACTIVE_PIEDRA_FILOSOFAL_MENOR,Cura un corazón entero,Heals a full heart
+EFFECT_ACTIVE_SACO_DE_POLVORA,Suelta una bomba gratis a tus pies,Drops a free bomb at your feet
+EFFECT_ACTIVE_ESCUDO_DE_VIDRIO,Invulnerable 5 s,Invulnerable for 5 s
+EFFECT_ACTIVE_LAGRIMA_DE_DRAGON,"8 lágrimas dobles en todas direcciones, con tus efectos","8 double tears in every direction, with your effects"
+EFFECT_ACTIVE_BRUJULA_DE_AZUFRE,"Revela el mapa de la planta, sala secreta incluida","Reveals the floor map, secret room included"
+EFFECT_ACTIVE_CAMPANA_DE_BRONCE,Confunde y ralentiza a todos los enemigos 4 s,Confuses and slows every enemy for 4 s
+EFFECT_ACTIVE_ESPEJO_DE_PLATA,Convierte las balas enemigas en lágrimas tuyas,Turns enemy bullets into your own tears
+EFFECT_ACTIVE_BOLSA_DE_LA_SUERTE,Da entre 3 y 7 monedas,Gives 3 to 7 coins
+EFFECT_ACTIVE_SOPLO_DE_CENIZA,"Confunde y frena a los enemigos cercanos 3,5 s",Confuses and slows nearby enemies for 3.5 s
+EFFECT_NONE,Sin efecto especial,No special effect

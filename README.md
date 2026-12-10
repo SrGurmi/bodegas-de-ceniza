@@ -56,7 +56,9 @@ están firmadas ni notarizadas.
 - **11 enemigos** con comportamientos distintos: perseguir, torreta, carga, salto, división…
 - **60 objetos pasivos, 11 activos y 15 sinergias.** El disparo se modifica con veneno, fuego,
   rebote, órbita, minas, Midas y más. La lista completa está en [docs/OBJETOS.md](docs/OBJETOS.md).
-- Monedas, bombas, llaves, cofres y tienda.
+- Monedas, bombas, llaves, cofres y tienda. Las llaves abren las puertas con candado (la tienda
+  siempre; el tesoro desde la planta 2) y los cofres dorados: basta con tocarlos.
+- Galería con todos los objetos descubiertos, logros y estadísticas, en español e inglés.
 - Arte pixel generado por código, efectos de sonido y música CC0.
 - Partidas reproducibles por semilla.
 - Teclado, mando y pantalla táctil.

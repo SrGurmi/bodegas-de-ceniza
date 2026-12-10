@@ -78,6 +78,17 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if not active:
 		return
+	# Los enemigos con ShotHurtbox reciben las lágrimas por esa zona (ajustada al sprite), no
+	# por el círculo de los pies.
+	if from_player and body.get("shot_hurtbox") != null:
+		return
+	strike(body)
+
+
+## Impacto contra un cuerpo: daña si es un objetivo válido y aplica los modificadores.
+func strike(body: Node2D) -> void:
+	if not active:
+		return
 	if body.has_method("hurt"):
 		if from_player and body.is_in_group(&"enemies"):
 			body.hurt(damage, velocity.normalized())

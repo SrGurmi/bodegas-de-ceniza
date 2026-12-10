@@ -1,5 +1,27 @@
 # Cambios
 
+## v0.2.1 — 2026-12-10
+
+### Añadido
+- Galería de objetos en el título: los recogidos alguna vez se ven con su nombre y descripción;
+  el resto, como silueta (en rojo si aún los bloquea un logro).
+- Aviso "Necesitas una llave" al tocar una puerta o un cofre con candado sin llaves, y ayuda sobre
+  las llaves la primera vez.
+- En la pausa, al pasar el ratón (o tocar) por un objeto sale una ficha con lo que hace: modos de
+  lágrima, estadísticas, efecto del activo y su carga. La galería también lo muestra.
+
+### Corregido
+- Logros, aprendices, estadísticas, nombres de enemigos y varios avisos salían en español con el
+  juego en inglés.
+- Los textos del título (desafío diario y aprendiz) no cambiaban de idioma hasta reabrirlo.
+- Pegado a un muro (sobre todo al de arriba), las lágrimas se rompían nada más salir.
+- Las lágrimas dan donde se dibuja cada enemigo y jefe. Antes contaba un círculo en los pies: se
+  podía atravesar el dibujo sin dar (la Chispa errante solo recibía en un 20 % de su sprite, el
+  Maestro Hueco en un 41 %) y dar pasando por el suelo bajo el enemigo.
+- Cofres, corazones, monedas y objetos ya no aparecen en fosos, sobre rocas ni en zonas cerradas:
+  en 5 salas el centro (donde cae la recompensa por limpiarla) era un foso o una roca, y lo que
+  salía disparado de un cofre cruzaba los fosos y se quedaba encima.
+
 ## v0.2.0 — 2026-12-09
 
 ### Equilibrio

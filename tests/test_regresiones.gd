@@ -135,3 +135,75 @@ func _reachable_without_locks(layout: FloorLayout, from: Vector2i, to: Vector2i,
 			seen[n] = true
 			queue.append(n)
 	return false
+
+
+## Pegado al muro de arriba, la cabeza (de donde salen las lágrimas) queda dentro de la pared y
+## las lágrimas se rompían nada más salir: el origen se mete en el interior de la sala.
+func test_shot_origin_is_moved_out_of_the_walls() -> void:
+	var inner: Rect2 = Tiles.inner_rect()
+	var room: Vector2 = Vector2(Tiles.ROOM_PX) * Vector2(2, -1)  # una sala cualquiera, no la (0,0)
+	var head_in_top_wall: Vector2 = room + Vector2(300, inner.position.y - 14)
+	var fixed: Vector2 = Player.shot_origin_inside_room(head_in_top_wall)
+	assert_eq(fixed.x, head_in_top_wall.x, "solo se baja, no se mueve de lado")
+	assert_gte(fixed.y - room.y, inner.position.y + Player.SHOT_MARGIN)
+	var in_left_wall: Vector2 = room + Vector2(inner.position.x - 3, 150)
+	assert_gte(Player.shot_origin_inside_room(in_left_wall).x - room.x, inner.position.x + Player.SHOT_MARGIN)
+	var middle: Vector2 = room + inner.get_center()
+	assert_eq(Player.shot_origin_inside_room(middle), middle, "en mitad de la sala no cambia")
+
+
+func test_inherited_velocity_into_the_wall_is_dropped() -> void:
+	# Origen bajado 20 px (estaba en el muro de arriba) y el jugador empuja hacia arriba y a la derecha.
+	var v: Vector2 = Player.inherited_velocity_off_wall(Vector2(0, 20), Vector2(30, -50))
+	assert_eq(v, Vector2(30, 0), "se quita solo lo que va hacia el muro")
+	assert_eq(Player.inherited_velocity_off_wall(Vector2.ZERO, Vector2(30, -50)), Vector2(30, -50))
+
+
+func _room_with_doors(template: String) -> Room:
+	var room: Room = ROOM_SCENE.instantiate()
+	add_child_autofree(room)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 7
+	room.build(load("res://content/room_templates/%s.tscn" % template), rng, 3)
+	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		room.add_door(d, FloorLayout.RoomKind.NORMAL, Door.DoorState.OPEN)
+	return room
+
+
+## En varias salas el centro es un foso o una roca: la recompensa de limpiar la sala (cofre,
+## corazón...) aparecía ahí y no se podía coger. Ahora va a la casilla alcanzable más cercana.
+func test_clear_reward_never_lands_in_a_pit_or_rock() -> void:
+	for t: String in ["normal_03", "normal_10", "normal_15", "normal_19", "normal_23"]:
+		var room: Room = _room_with_doors(t)
+		assert_false(room.is_reachable(room.center()), "%s: el centro está bloqueado" % t)
+		var p: Pickup = room.spawn_pickup(Pickup.Kind.CHEST, room.center())
+		assert_true(room.is_reachable(p.position), "%s: el cofre queda donde se puede coger" % t)
+		assert_lt(p.position.distance_to(room.center()), 80.0, "%s: cerca del centro" % t)
+
+
+## Al salir disparados (cofres abiertos, monedas de Midas) los recogibles cruzaban fosos y rocas
+## y se quedaban encima.
+func test_scattered_pickups_stay_reachable() -> void:
+	var room: Room = _room_with_doors("normal_10")
+	var spot: Vector2 = room.reachable_point(room.center())
+	var spawned: Array[Pickup] = []
+	for i: int in 24:
+		spawned.append(room.spawn_pickup(Pickup.Kind.COIN, spot, 0, true))
+	await wait_physics_frames(90)
+	for p: Pickup in spawned:
+		assert_true(room.is_reachable(p.position), "moneda en %s" % p.position)
+
+
+## Ninguna plantilla deja un pedestal, puesto de tienda, mesa o reliquia donde no se llega.
+func test_every_template_spawn_spot_is_reachable() -> void:
+	for f: String in DirAccess.get_files_at("res://content/room_templates"):
+		f = f.trim_suffix(".remap")
+		if not f.ends_with(".tscn"):
+			continue
+		var room: Room = _room_with_doors(f.get_basename())
+		assert_true(room.is_reachable(room.reachable_point(room.center())), f)
+		for role: StringName in [&"pedestal", &"shop", &"gamble", &"relic"]:
+			for m: Marker2D in room.template.markers(role):
+				var p: Vector2 = room.reachable_point(room.template.position + m.position + Vector2(0, 10))
+				assert_true(room.is_reachable(p), "%s: %s" % [f, role])
+		room.free()

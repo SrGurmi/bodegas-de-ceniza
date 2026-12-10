@@ -1,7 +1,8 @@
 class_name I18n
 extends RefCounted
 ## Idiomas del juego. Los textos de interfaz se traducen con `tr("CLAVE")` desde
-## `i18n/textos.csv` (columnas es, en). Objetos, sinergias, plantas y jefes se traducen por id
+## `i18n/textos.csv` (columnas es, en). Objetos, sinergias, plantas, jefes, logros, aprendices y
+## enemigos se traducen por id
 ## desde `i18n/contenido.csv` (columna en); en español se usa el texto original del código
 ## (`game/item_table.gd`, `SpritesWorld.THEMES`, cada jefe).
 
@@ -44,6 +45,28 @@ static func floor_name(floor_number: int) -> String:
 ## Nombre de un jefe a partir del original ("Gran Alambique" -> BOSS_GRAN_ALAMBIQUE).
 static func boss_name(original: String) -> String:
 	return _by_id("BOSS_" + original.to_upper().replace(" ", "_"), original)
+
+
+## Nombre y descripción de un logro (`Achievements.LIST`).
+static func achievement_name(def: Dictionary) -> String:
+	return _by_id("ACH_%s_NAME" % String(def["id"]).to_upper(), def["name"])
+
+
+static func achievement_desc(def: Dictionary) -> String:
+	return _by_id("ACH_%s_DESC" % String(def["id"]).to_upper(), def["desc"])
+
+
+## Título y descripción de un aprendiz (`Characters.LIST`; el nombre propio no se traduce).
+static func character_title(def: Dictionary) -> String:
+	return _by_id("CHAR_%s_TITLE" % String(def["id"]).to_upper(), def["title"])
+
+
+static func character_desc(def: Dictionary) -> String:
+	return _by_id("CHAR_%s_DESC" % String(def["id"]).to_upper(), def["desc"])
+
+
+static func enemy_name(enemy: EnemyData) -> String:
+	return _by_id("ENEMY_%s_NAME" % String(enemy.id).to_upper(), enemy.display_name)
 
 
 static func _by_id(key: String, original: String) -> String:

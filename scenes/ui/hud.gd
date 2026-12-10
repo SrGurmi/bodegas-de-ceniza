@@ -14,6 +14,7 @@ var _max_halves: int = 6
 var _coins: int = 0
 var _bombs: int = 0
 var _keys: int = 0
+var _last_key_notice_ms: int = -100000
 var _debug: bool = false
 ## Destello de un contador al cambiar (por índice: monedas, bombas, llaves).
 var _pulse: Array[float] = [0.0, 0.0, 0.0]
@@ -66,6 +67,8 @@ func _ready() -> void:
 	_active = Game.active_item
 	_charge = Game.active_charge
 	Events.pickup_collected.connect(_on_pickup)
+	Events.key_needed.connect(_on_key_needed)
+	Events.locked_door_seen.connect(_on_locked_door_seen)
 	_hint = Label.new()
 	_hint.position = Vector2(80, 290)
 	_hint.size = Vector2(480, 30)
@@ -153,6 +156,27 @@ func _on_item(item: Resource) -> void:
 func _on_pickup(kind: StringName, _amount: int) -> void:
 	if kind == &"bomb" and Settings.take_hint("bomb"):
 		_show_hint(TouchInput.side_text("HINT_BOMB_TOUCH") if TouchInput.visible_now() else tr("HINT_BOMB") % InputBindings.both_names(&"bomb"))
+	elif kind == &"key" and Settings.take_hint("key"):
+		_show_hint(tr("HINT_KEY"))
+
+
+## La primera vez que aparece una puerta con candado, cómo se usan las llaves.
+func _on_locked_door_seen() -> void:
+	if Settings.take_hint("key"):
+		_show_hint(tr("HINT_KEY"))
+
+
+## Puerta o cofre con candado sin llaves: aviso flotante (como mucho uno por segundo) y, la
+## primera vez, la ayuda de las llaves.
+func _on_key_needed(pos: Vector2) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_key_notice_ms < 1000:
+		return
+	_last_key_notice_ms = now
+	Audio.play(&"menu_move", -6.0, 0.5)
+	Fx.float_text(pos + Vector2(0, -44), tr("FLOAT_NEED_KEY"), Color("f0c548"))
+	if Settings.take_hint("key"):
+		_show_hint(tr("HINT_KEY"))
 
 
 ## La primera vez que se ven los controles táctiles, cómo mover y disparar.

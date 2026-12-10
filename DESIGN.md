@@ -110,6 +110,27 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
   ligeros (`Fx.amount_scale`, `Fx.max_stains`) y 60 Hz en iPhone. La pausa se abre con
   `NOTIFICATION_APPLICATION_FOCUS_OUT`/`_PAUSED` y el progreso se guarda con `_PAUSED`.
 
+### Impactos
+- Cuerpo del enemigo/jefe = círculo en los pies (movimiento, muros, contacto). Las lágrimas del
+  jugador dan en `ShotHurtbox`, un rectángulo del 80 %×85 % del sprite que sigue al sprite
+  (saltos, vuelo); el proyectil ignora el cuerpo de quien tiene `shot_hurtbox`.
+- Las lágrimas salen a la altura de la cabeza; `Player.shot_origin_inside_room` mete el origen en
+  el interior de la sala y quita la velocidad heredada que empuja contra el muro.
+
+### Recogibles alcanzables
+- `Room.reachable_cells()` recorre el interior desde las puertas sin cruzar rocas ni fosos (se
+  recalcula al romper una roca). `spawn_pickup`, `spawn_pedestal` y la trampilla pasan su sitio por
+  `reachable_point` (la casilla alcanzable más cercana) y un recogible disparado rebota en vez de
+  meterse en un foso. Por eso `FloorManager` llama a `restore_state` y `stock` tras añadir las puertas.
+
+### Galería
+- `ProgressData.discovered` guarda los ids de los objetos recogidos alguna vez (sección `[gallery]`
+  de `user://progress.cfg`; el objeto inicial del aprendiz también cuenta). `GalleryPanel` los
+  muestra en una rejilla de 19 columnas con la ficha del seleccionado debajo.
+- Logros, aprendices y enemigos se traducen por id (`ACH_<ID>_NAME/DESC`, `CHAR_<ID>_TITLE/DESC`,
+  `ENEMY_<ID>_NAME` en `i18n/contenido.csv`); `test_every_tr_key_in_code_exists` vigila que toda
+  clave de `tr("...")` exista.
+
 ### Estadísticas
 - `PlayerStats` (Resource) guarda bases como constantes y recalcula los finales desde la lista de
   objetos (`recalculate(items)`). Vida en medios corazones.
