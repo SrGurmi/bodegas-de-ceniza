@@ -126,6 +126,7 @@ func _on_item(item: Resource) -> void:
 	# El objeto inicial del aprendiz no cuenta como encontrado.
 	var start: Dictionary = Characters.find(Game.character)
 	if item is ItemData and String((item as ItemData).id) == String(start.get("start_item", "")):
+		data.discover((item as ItemData).id)  # sí entra en la galería
 		return
 	_notify(data.on_item_found((item as ItemData).id if item is ItemData else &""))
 

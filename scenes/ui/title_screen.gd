@@ -10,6 +10,7 @@ var _options: OptionsMenu
 var _controls: ControlsPanel
 var _stats: StatsPanel
 var _achievements: AchievementsPanel
+var _gallery: GalleryPanel
 var _daily_row: int = -1
 var _hero_name: Label
 var _hero_info: Label
@@ -66,13 +67,14 @@ func _ready() -> void:
 	_add_hero_labels()
 	_list = MenuList.new()
 	_list.row_width = 200
-	_list.position = Vector2(360, 112)
+	_list.position = Vector2(360, 96)
 	_list.add_button("MENU_NEW_GAME", _start)
 	_daily_row = _list.entries.size()
 	_list.add_button(_daily_text(), _start_daily)
 	_list.add_choice("MENU_CHARACTER", _character_names(), _character_index, _select_character)
 	_list.add_button("MENU_STATS", _open_stats)
 	_list.add_button("MENU_ACHIEVEMENTS", _open_achievements)
+	_list.add_button("MENU_GALLERY", _open_gallery)
 	_list.add_button("MENU_OPTIONS", _open_options)
 	_list.add_button("MENU_CONTROLS", _open_controls)
 	# En la web y en móvil las apps no se cierran desde dentro.
@@ -103,6 +105,10 @@ func _ready() -> void:
 	_achievements.visible = false
 	_achievements.closed.connect(func() -> void: _list.active = true)
 	add_child(_achievements)
+	_gallery = GalleryPanel.new()
+	_gallery.visible = false
+	_gallery.closed.connect(func() -> void: _list.active = true)
+	add_child(_gallery)
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -221,6 +227,11 @@ func _open_stats() -> void:
 func _open_achievements() -> void:
 	_list.active = false
 	_achievements.open()
+
+
+func _open_gallery() -> void:
+	_list.active = false
+	_gallery.open()
 
 
 # ---------------------------------------------------------------- aprendiz y desafío

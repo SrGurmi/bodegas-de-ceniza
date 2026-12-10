@@ -129,3 +129,10 @@ FLOAT_JACKPOT,¡Premio gordo!,Jackpot!
 FLOAT_NEED_LIFE,Te falta vida,Not enough health
 FLOAT_NEED_KEY,Necesitas una llave,You need a key
 HINT_KEY,Llaves: abren las puertas y los cofres con candado.\nToca la puerta o el cofre y se gasta una.,Keys open padlocked doors and chests.\nWalk into one to use a key.
+MENU_GALLERY,Galería,Gallery
+GALLERY_TITLE,Galería  %d/%d,Gallery  %d/%d
+GALLERY_UNKNOWN,Sin descubrir,Undiscovered
+GALLERY_UNKNOWN_DESC,Encuéntralo en una partida para verlo aquí,Find it in a run to see it here
+GALLERY_LOCKED,Bloqueado: logro «%s»,Locked: achievement “%s”
+GALLERY_ACTIVE,Activo · carga %d,Active · charge %d
+GALLERY_PASSIVE,Pasivo,Passive
