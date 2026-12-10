@@ -41,6 +41,8 @@ const STATUS_TICK: Dictionary = {&"burn": 0.5, &"poison": 1.0, &"slow": 99.0, &"
 @onready var shadow: Sprite2D = $Shadow
 @onready var shape: CollisionShape2D = $Shape
 @onready var hitbox: Area2D = $Hitbox
+## Zona donde le dan las lágrimas, ajustada al sprite (ver ShotHurtbox).
+var shot_hurtbox: ShotHurtbox
 @onready var hitbox_shape: CollisionShape2D = $Hitbox/Shape
 
 
@@ -73,6 +75,10 @@ func _ready() -> void:
 	hitbox.collision_mask = Layers.PLAYER
 	sprite.offset = Vector2(0.0, -sprite.texture.get_height() * 0.5)
 	sprite.position.y = _sprite_base_y()
+	shot_hurtbox = ShotHurtbox.new()
+	shot_hurtbox.target = self
+	shot_hurtbox.fit(sprite.texture.get_size(), _sprite_base_y())
+	add_child(shot_hurtbox)
 	_anim_phase = _rng.randf_range(0.0, TAU)
 	_orbit_angle = _rng.randf_range(0.0, TAU)
 	_enter(State.SPAWNING)
@@ -80,6 +86,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	shot_hurtbox.follow(sprite)
 	_timer += delta
 	_state_time += delta
 	if _flash_left > 0.0:
@@ -468,12 +475,14 @@ func _set_phased(phased: bool) -> void:
 	sprite.modulate.a = 0.35 if phased else 1.0
 	shape.set_deferred("disabled", phased)
 	hitbox_shape.set_deferred("disabled", phased)
+	shot_hurtbox.set_enabled(not phased)
 
 
 func _set_burrowed(burrowed: bool) -> void:
 	sprite.visible = not burrowed
 	shape.set_deferred("disabled", burrowed)
 	hitbox_shape.set_deferred("disabled", burrowed)
+	shot_hurtbox.set_enabled(not burrowed)
 
 
 ## Aplica o renueva un estado alterado (burn, poison, slow).
