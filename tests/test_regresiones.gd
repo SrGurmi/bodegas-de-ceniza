@@ -207,3 +207,31 @@ func test_every_template_spawn_spot_is_reachable() -> void:
 				var p: Vector2 = room.reachable_point(room.template.position + m.position + Vector2(0, 10))
 				assert_true(room.is_reachable(p), "%s: %s" % [f, role])
 		room.free()
+
+
+## La zona que gasta la llave quedaba detrás del bloqueo de la puerta: Nix chocaba con el
+## candado y nunca la tocaba, así que ninguna puerta con llave se abría.
+func test_locked_door_opens_when_walked_into() -> void:
+	var actions: Dictionary = {Vector2i.DOWN: "move_down", Vector2i.UP: "move_up",
+		Vector2i.LEFT: "move_left", Vector2i.RIGHT: "move_right"}
+	for dir: Vector2i in actions:
+		var room: Room = _room()
+		var door: Door = room.add_door(dir, FloorLayout.RoomKind.TREASURE, Door.DoorState.LOCKED)
+		room.build_walls()
+		var asked: Array[bool] = [false]
+		var entered: Array[bool] = [false]
+		door.unlock_requested.connect(func(_d: Vector2i) -> void:
+			asked[0] = true
+			room.unlock_door(dir))
+		door.entered.connect(func(_d: Vector2i) -> void: entered[0] = true)
+		var player: Player = preload("res://scenes/player/player.tscn").instantiate()
+		add_child_autofree(player)
+		player.global_position = room.to_global(Room.door_position(dir) - Vector2(dir) * 40.0)
+		Input.action_press(actions[dir])
+		await wait_physics_frames(60)
+		Input.action_release(actions[dir])
+		assert_true(asked[0], "tocar la puerta %s pide la llave" % dir)
+		assert_true(entered[0], "abierta la puerta %s, Nix pasa sin retroceder" % dir)
+		room.queue_free()
+		player.queue_free()
+		await wait_physics_frames(1)
