@@ -32,13 +32,13 @@ func _ready() -> void:
 	_list = MenuList.new()
 	_list.row_width = 120
 	_list.position = Vector2((PANEL_SIZE.x - 120) * 0.5, PANEL_SIZE.y - 32)
-	_list.add_button("Volver", close)
+	_list.add_button("MENU_BACK", close)
 	_list.cancelled.connect(close)
 	_panel.add_child(_list)
 
 
 func open() -> void:
-	_panel.title = "Logros  %d/%d" % [Progress.data.achievements.size(), Achievements.LIST.size()]
+	_panel.title = tr("ACH_TITLE") % [Progress.data.achievements.size(), Achievements.LIST.size()]
 	_panel.queue_redraw()
 	_grid.queue_redraw()
 	visible = true
@@ -65,8 +65,8 @@ class Grid extends Control:
 			var pos: Vector2 = Vector2((i / 6) * (CELL.x + 8), (i % 6) * CELL.y)
 			draw_rect(Rect2(pos, CELL - Vector2(0, 3)), Color(1, 1, 1, 0.05 if got else 0.02))
 			draw_texture(Art.tex(&"badge" if got else &"badge_locked"), pos + Vector2(4, 7))
-			_text(font, pos + Vector2(30, 12), def["name"], Color("f0c548") if got else Color("9a90b0"))
-			_text(font, pos + Vector2(30, 23), def["desc"], Color("e8e0f0") if got else Color("6a6080"))
+			_text(font, pos + Vector2(30, 12), I18n.achievement_name(def), Color("f0c548") if got else Color("9a90b0"))
+			_text(font, pos + Vector2(30, 23), I18n.achievement_desc(def), Color("e8e0f0") if got else Color("6a6080"))
 			var reward: String = AchievementsPanel.reward_text(id)
 			if reward != "":
 				_text(font, pos + Vector2(30, 34), reward, Color("7ee08a") if got else Color("4f6a58"))
@@ -80,9 +80,9 @@ class Grid extends Control:
 static func reward_text(id: StringName) -> String:
 	var names: PackedStringArray = PackedStringArray()
 	for ch: StringName in Unlocks.characters_for(id):
-		names.append("%s (aprendiz)" % Characters.find(ch)["name"])
+		names.append(TranslationServer.translate("ACH_REWARD_CHARACTER") % Characters.find(ch)["name"])
 	for item_id: StringName in Unlocks.items_for(id):
 		var it: ItemData = ContentDB.item(item_id)
 		if it != null:
-			names.append(it.display_name)
+			names.append(I18n.item_name(it))
 	return "" if names.is_empty() else "+ " + ", ".join(names)

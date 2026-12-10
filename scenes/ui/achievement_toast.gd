@@ -55,8 +55,8 @@ func _draw() -> void:
 	var badge: Texture2D = Art.tex(&"badge")
 	draw_texture(badge, Vector2(8, (SIZE.y - badge.get_height()) * 0.5))
 	var font: Font = get_theme_default_font()
-	_text(font, Vector2(34, 15), "¡Logro conseguido!", Color("7ee08a"))
-	_text(font, Vector2(34, 28), _current["name"], Color("fff1c8"))
+	_text(font, Vector2(34, 15), tr("ACH_TOAST"), Color("7ee08a"))
+	_text(font, Vector2(34, 28), I18n.achievement_name(_current), Color("fff1c8"))
 
 
 func _text(font: Font, pos: Vector2, t: String, col: Color) -> void:

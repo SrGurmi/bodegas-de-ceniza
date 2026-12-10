@@ -103,3 +103,27 @@ GAMEOVER_SUMMARY,Planta %d (%s)   -   Tiempo %s\nSemilla %s   -   Objetos %d,Flo
 GAMEOVER_HINT,Mantén %s para volver a empezar  -  %s: título,Hold %s to start again  -  %s: title
 GAMEOVER_NO_ITEMS,Sin objetos,No items
 GAMEOVER_RESTART,Volver a empezar,Start again
+ACH_TITLE,Logros  %d/%d,Achievements  %d/%d
+ACH_TOAST,¡Logro conseguido!,Achievement unlocked!
+ACH_REWARD_CHARACTER,%s (aprendiz),%s (apprentice)
+HERO_LOCKED,"Bloqueado
+Logro: %s (%s)","Locked
+Achievement: %s (%s)"
+STATS_TITLE,Estadísticas,Stats
+STATS_RUNS,Partidas,Runs
+STATS_VICTORIES,Victorias,Victories
+STATS_DEATHS,Muertes,Deaths
+STATS_KILLS,Enemigos vencidos,Enemies defeated
+STATS_BOSSES,Jefes vencidos,Bosses defeated
+STATS_ITEMS,Objetos encontrados,Items found
+STATS_BEST_FLOOR,Planta más honda,Deepest floor
+STATS_BEST_TIME,Mejor tiempo,Best time
+STATS_ACHIEVEMENTS,Logros,Achievements
+STATS_DEATHS_BY_FLOOR,Muertes por planta,Deaths by floor
+STATS_DAILY,Desafío de hoy,Today's challenge
+STATS_DAILY_NONE,sin jugar,not played
+STATS_DAILY_WIN,victoria %s,victory %s
+STATS_DAILY_FLOOR,planta %d,floor %d
+FLOAT_NOTHING,Nada...,Nothing...
+FLOAT_JACKPOT,¡Premio gordo!,Jackpot!
+FLOAT_NEED_LIFE,Te falta vida,Not enough health

@@ -104,7 +104,7 @@ func _give(prize: Prize) -> void:
 	var top: Vector2 = global_position + Vector2(0, -30)
 	if prize == Prize.NOTHING:
 		Fx.burst(top, Color("8a8292"), 8, 50.0, 2.0, 0.5, -30.0)
-		Fx.float_text(top + Vector2(0, -14), "Nada...", Color("aab4c8"))
+		Fx.float_text(top + Vector2(0, -14), tr("FLOAT_NOTHING"), Color("aab4c8"))
 		return
 	Fx.flash(top, Color(1.0, 0.85, 0.4), 60.0, 0.3)
 	if room == null:
@@ -120,4 +120,4 @@ func _give(prize: Prize) -> void:
 			var it: ItemData = Game.roll_item(ItemData.Pool.TREASURE, Game.rng_loot)
 			if it != null:
 				room.spawn_pedestal(it, position + Vector2(0, 56), 0, ItemData.Pool.TREASURE)
-				Fx.float_text(top + Vector2(0, -14), "¡Premio gordo!", Color("f0c548"))
+				Fx.float_text(top + Vector2(0, -14), tr("FLOAT_JACKPOT"), Color("f0c548"))

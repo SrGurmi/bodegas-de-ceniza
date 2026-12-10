@@ -129,7 +129,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _pay_with_life() -> bool:
 	if not Game.god_mode and Game.stats.halves <= heart_price:
 		Audio.play(&"menu_move", -6.0, 0.5)
-		Fx.float_text(global_position + Vector2(0, -60), "Te falta vida", Color("e0404f"))
+		Fx.float_text(global_position + Vector2(0, -60), tr("FLOAT_NEED_LIFE"), Color("e0404f"))
 		return false
 	if not Game.god_mode:
 		Game.stats.take_damage(heart_price)
