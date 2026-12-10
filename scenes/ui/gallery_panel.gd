@@ -178,16 +178,17 @@ class Grid extends Control:
 	## Ficha: icono grande, nombre, tipo y descripción (o cómo conseguirlo).
 	func _draw_detail(it: ItemData, state: String) -> void:
 		var top: float = rows() * CELL + 10.0
-		var box: Rect2 = Rect2(0, top, size.x, 58)
+		var box: Rect2 = Rect2(0, top, size.x, 70)
 		draw_rect(box, Color(1, 1, 1, 0.04))
-		draw_texture_rect(Art.item_icon(it), Rect2(Vector2(6, top + 3), Vector2(52, 52)), false, _tint(state))
+		draw_texture_rect(Art.item_icon(it), Rect2(Vector2(6, top + 9), Vector2(52, 52)), false, _tint(state))
 		var font: Font = get_theme_default_font()
 		var x: float = 68.0
 		if state == "known":
 			_text(font, Vector2(x, top + 16), I18n.item_name(it), GOLD)
 			var kind: String = tr("GALLERY_ACTIVE") % it.charge if it.active else tr("GALLERY_PASSIVE")
 			_text(font, Vector2(x, top + 30), kind, Color("9ad0ff") if it.active else Color("c8bce0"))
-			_text(font, Vector2(x, top + 44), I18n.item_description(it), Color("e8e0f0"))
+			_text(font, Vector2(x, top + 44), ItemEffects.summary(it.id), Color("7ee08a"))
+			_text(font, Vector2(x, top + 58), I18n.item_description(it), Color("9a90b0"))
 		elif state == "locked":
 			_text(font, Vector2(x, top + 16), "???", Color("e07080"))
 			var ach: Dictionary = Achievements.find(Unlocks.ITEMS[it.id])

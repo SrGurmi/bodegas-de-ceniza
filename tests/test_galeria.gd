@@ -65,3 +65,32 @@ func test_gallery_grid_navigation_wraps() -> void:
 	panel.close()
 	assert_false(panel.visible)
 
+
+func test_item_effects_describe_stats_modes_and_actives() -> void:
+	var before: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("es")
+	var fire: String = ItemEffects.summary(&"aceite_de_lampara")
+	assert_string_contains(fire, "fuego")
+	assert_string_contains(ItemEffects.summary(&"frasco_de_fuego"), "25 de daño")
+	TranslationServer.set_locale("en")
+	assert_string_contains(ItemEffects.summary(&"aceite_de_lampara"), "fire")
+	TranslationServer.set_locale(before)
+
+
+func test_every_item_has_some_effect_text() -> void:
+	var missing: Array[String] = []
+	for it: ItemData in ContentDB.items():
+		if ItemEffects.lines(it.id).is_empty():
+			missing.append(String(it.id))
+	assert_eq(missing, [] as Array[String], "objetos sin efecto que mostrar")
+
+
+func test_pause_strip_hover_index() -> void:
+	var strip: PauseMenu.ItemStrip = PauseMenu.ItemStrip.new()
+	strip.size = Vector2(288, 70)
+	add_child_autofree(strip)
+	assert_eq(strip.per_row(), 10)
+	assert_eq(strip.index_at(Vector2(-3, 5)), -1)
+	assert_eq(strip.index_at(Vector2(285, 5)), -1, "fuera de las 10 columnas")
+	var expected: int = 0 if strip.items().size() > 0 else -1
+	assert_eq(strip.index_at(Vector2(5, 5)), expected)
