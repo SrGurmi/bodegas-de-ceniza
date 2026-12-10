@@ -1,5 +1,11 @@
 # Cambios
 
+## v0.2.2 — 2026-12-10
+
+### Corregido
+- Las puertas con candado no se abrían aunque llevaras llaves: Nix chocaba con la puerta sin
+  llegar a tocar el candado. Ahora se gasta la llave al chocar y se pasa a la sala sin retroceder.
+
 ## v0.2.1 — 2026-12-10
 
 ### Añadido

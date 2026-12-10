@@ -40,8 +40,21 @@ func setup(dir: Vector2i, kind: FloorLayout.RoomKind, initial: DoorState, floor_
 func set_state(new_state: DoorState) -> void:
 	if state == new_state:
 		return
+	var was_locked: bool = state == DoorState.LOCKED
 	state = new_state
 	_refresh()
+	# Al abrir el candado Nix sigue tocando la puerta y body_entered no se repite: pasa ya.
+	if was_locked and state == DoorState.OPEN:
+		_enter_if_touching.call_deferred()
+
+
+func _enter_if_touching() -> void:
+	if state != DoorState.OPEN or not is_inside_tree():
+		return
+	for body: Node2D in trigger.get_overlapping_bodies():
+		if body is Player:
+			entered.emit(direction)
+			return
 
 
 func _refresh() -> void:

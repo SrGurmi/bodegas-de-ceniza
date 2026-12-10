@@ -6,7 +6,7 @@
 size = Vector2(34, 28)
 
 [sub_resource type="RectangleShape2D" id="trig"]
-size = Vector2(24, 14)
+size = Vector2(24, 28)
 
 [node name="Door" type="Node2D"]
 script = ExtResource("1")
@@ -23,7 +23,7 @@ collision_mask = 0
 shape = SubResource("block")
 
 [node name="Trigger" type="Area2D" parent="."]
-position = Vector2(0, -14)
+position = Vector2(0, -8)
 collision_layer = 0
 collision_mask = 1
 
