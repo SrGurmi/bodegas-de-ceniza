@@ -33,7 +33,7 @@ func test_ios_preset_identity() -> void:
 	assert_eq(cfg.get_value(opts, "application/bundle_identifier"),
 		cfg.get_value(_preset_section(cfg, "macOS") + ".options", "application/bundle_identifier"),
 		"mismo bundle id que macOS")
-	assert_eq(cfg.get_value(opts, "application/short_version"), "0.2.0")
+	assert_eq(cfg.get_value(opts, "application/short_version"), "0.2.1")
 	# El Team ID se pone en local (Xcode o el editor), nunca en el repositorio.
 	assert_eq(cfg.get_value(opts, "application/app_store_team_id"), "")
 	assert_true(cfg.get_value(opts, "storyboard/use_custom_bg_color"))
@@ -104,7 +104,7 @@ func test_android_preset() -> void:
 	var opts: String = String(p[1]) + ".options"
 	assert_eq(cfg.get_value(p[1], "platform"), "Android")
 	assert_eq(cfg.get_value(opts, "package/unique_name"), "com.aguzman.bodegasdeceniza")
-	assert_eq(cfg.get_value(opts, "version/name"), "0.2.0")
+	assert_eq(cfg.get_value(opts, "version/name"), "0.2.1")
 	assert_gt(int(cfg.get_value(opts, "version/code")), 1)
 	assert_true(cfg.get_value(opts, "architectures/arm64-v8a"))
 	assert_true(String(cfg.get_value(p[1], "export_path")).begins_with("../"))
