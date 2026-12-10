@@ -44,6 +44,8 @@ var _rewarded: bool = false
 var _stocked: bool = false
 var _broken_rocks: Array[Vector2i] = []
 var _has_trapdoor: bool = false
+## Casillas del interior a las que llega Nix andando (caché; null = hay que recalcularla).
+var _reachable: Variant = null
 
 @onready var background: Sprite2D = $Background
 @onready var decals: Node2D = $Decals
@@ -175,6 +177,7 @@ func add_door(dir: Vector2i, target_kind: FloorLayout.RoomKind, state: Door.Door
 	door.entered.connect(func(d: Vector2i) -> void: door_entered.emit(d))
 	door.unlock_requested.connect(func(d: Vector2i) -> void: door_unlock_requested.emit(d))
 	doors[dir] = door
+	_reachable = null
 	return door
 
 
@@ -327,10 +330,67 @@ func _mark_cleared() -> void:
 
 # ---------------------------------------------------------------- recogibles
 
+## ¿Bloquea el paso esta casilla del interior? (rocas y fosos; los pinchos se pueden pisar).
+func _cell_blocked(c: Vector2i) -> bool:
+	if template == null:
+		return false
+	var atlas: Vector2i = template.tiles.get_cell_atlas_coords(c)
+	return Tiles.is_rock(atlas) or Tiles.is_pit(atlas)
+
+
+## Casillas del interior a las que se llega andando desde alguna puerta, sin volar ni romper
+## rocas. Sin puertas (salas de prueba), todas las que no están bloqueadas.
+func reachable_cells() -> Dictionary:
+	if _reachable != null:
+		return _reachable
+	var out: Dictionary = {}
+	var queue: Array[Vector2i] = []
+	for dir: Vector2i in doors:
+		var c: Vector2i = Tiles.world_to_cell(door_position(dir) - Vector2(dir) * 4.0 - Vector2(Tiles.INNER_ORIGIN))
+		queue.append(c)
+	if queue.is_empty():
+		for y: int in Tiles.INNER_H:
+			for x: int in Tiles.INNER_W:
+				if not _cell_blocked(Vector2i(x, y)):
+					out[Vector2i(x, y)] = true
+		_reachable = out
+		return out
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		if out.has(c) or c.x < 0 or c.y < 0 or c.x >= Tiles.INNER_W or c.y >= Tiles.INNER_H or _cell_blocked(c):
+			continue
+		out[c] = true
+		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			queue.append(c + d)
+	_reachable = out
+	return out
+
+
+func is_reachable(local_pos: Vector2) -> bool:
+	return reachable_cells().has(Tiles.world_to_cell(local_pos - Vector2(Tiles.INNER_ORIGIN)))
+
+
+## El punto si se llega a él andando; si no (foso, roca, zona cerrada), el centro de la casilla
+## alcanzable más cercana. Así ningún recogible ni objeto queda donde no se puede coger.
+func reachable_point(local_pos: Vector2) -> Vector2:
+	var cells: Dictionary = reachable_cells()
+	if cells.is_empty() or is_reachable(local_pos):
+		return local_pos
+	var best: Vector2 = local_pos
+	var best_d: float = INF
+	for c: Vector2i in cells:
+		var p: Vector2 = Vector2(Tiles.INNER_ORIGIN) + Tiles.cell_to_world(c)
+		var d: float = p.distance_squared_to(local_pos)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
 func spawn_pickup(pickup_kind: Pickup.Kind, local_pos: Vector2, price: int = 0, scatter: bool = false) -> Pickup:
 	var p: Pickup = PICKUP_SCENE.instantiate()
 	p.setup(pickup_kind, price)
-	p.position = local_pos
+	p.position = reachable_point(local_pos)
 	if scatter:
 		p.velocity = Vector2.from_angle(Game.rng_loot.randf_range(0.0, TAU)) * Game.rng_loot.randf_range(40.0, 90.0)
 	p.chest_opened.connect(_on_chest_opened, CONNECT_DEFERRED)
@@ -358,7 +418,7 @@ func spawn_trapdoor() -> void:
 	_has_trapdoor = true
 	var t: Trapdoor = Trapdoor.new()
 	t.floor_number = floor_number
-	t.position = center() + Vector2(64, 8)
+	t.position = reachable_point(center() + Vector2(64, 8))
 	t.z_index = -5
 	pickups.add_child(t)
 
@@ -398,7 +458,7 @@ func spawn_pedestal(item: ItemData, local_pos: Vector2, price: int = 0, pool: It
 		heart_price: int = 0) -> Pedestal:
 	var ped: Pedestal = Pedestal.new()
 	ped.setup(item, price, pool, heart_price)
-	ped.position = local_pos
+	ped.position = reachable_point(local_pos)
 	pickups.add_child(ped)
 	return ped
 
@@ -492,6 +552,7 @@ func _break_rock(inner_cell: Vector2i) -> void:
 		Fx.burst(pos, SpritesWorld.theme(floor_number)["rock"], 16, 150.0, 3.0, 0.6, 60.0)
 		Fx.stain(pos, Color(0.1, 0.08, 0.08), 0.9)
 	template.tiles.erase_cell(inner_cell)
+	_reachable = null
 	if not _broken_rocks.has(inner_cell):
 		_broken_rocks.append(inner_cell)
 
