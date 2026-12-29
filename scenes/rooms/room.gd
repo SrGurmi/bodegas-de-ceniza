@@ -22,6 +22,10 @@ const REWARD_TABLE: Array = [
 ]
 ## Precio del objeto de la tienda y consumibles a la venta [tipo, precio].
 const SHOP_ITEM_PRICE: int = 10
+## Hasta esta planta el tesoro no lleva candado.
+const FREE_TREASURE_FLOORS: int = 2
+## Probabilidad de que un cofre traiga un objeto (del tesoro) en vez de recogibles.
+const CHEST_ITEM_CHANCE: float = 0.2
 const SHOP_STOCK: Array = [
 	[Pickup.Kind.HEART_FULL, 3], [Pickup.Kind.BOMB, 5], [Pickup.Kind.KEY, 5], [Pickup.Kind.CHEST, 8],
 ]
@@ -446,6 +450,11 @@ static func random_reward(rng: RandomNumberGenerator) -> Pickup.Kind:
 
 func _on_chest_opened(world_pos: Vector2) -> void:
 	var rng: RandomNumberGenerator = Game.rng_loot
+	if rng.randf() < CHEST_ITEM_CHANCE:
+		var it: ItemData = Game.roll_item(ItemData.Pool.TREASURE, rng)
+		if it != null:
+			spawn_pedestal(it, to_local(world_pos) + Vector2(0, 32), 0, ItemData.Pool.TREASURE)
+			return
 	var n: int = rng.randi_range(2, 3)
 	for i: int in n:
 		var k: Pickup.Kind = random_reward(rng)

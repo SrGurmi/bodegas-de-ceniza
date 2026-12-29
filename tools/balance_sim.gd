@@ -248,8 +248,8 @@ func _report(enemy_sim: Dictionary, boss_sim: Dictionary) -> String:
 			e["coins"], int(e["coins_p10"]), int(e["coins_p90"]), e["coins_secret"], e["keys"],
 			BalanceModel.keys_needed(f), e["bombs"], e["hearts"]])
 	l.append("")
-	l.append("Partida completa (%d simulaciones, se arrastran monedas y llaves; llaves al empezar: %d). Nix abre primero el tesoro (con llave desde la planta 2), luego la tienda si le queda llave, y compra el objeto si le llega. Sin sala secreta ni suerte." % [
-		BalanceModel.SAMPLES, Game.START_KEYS])
+	l.append("Partida completa (%d simulaciones, se arrastran monedas y llaves; llaves al empezar: %d). Nix abre primero el tesoro (con llave pasada la planta %d), luego la tienda si le queda llave, y compra el objeto si le llega. Los cofres traen un objeto del tesoro el %d %% de las veces. Sin sala secreta ni suerte." % [
+		BalanceModel.SAMPLES, Game.START_KEYS, Room.FREE_TREASURE_FLOORS, roundi(Room.CHEST_ITEM_CHANCE * 100)])
 	l.append("")
 	l.append("| Planta | Monedas al llegar a la tienda | Abre el tesoro | Abre la tienda | Compra el objeto |")
 	l.append("|---|---|---|---|---|")

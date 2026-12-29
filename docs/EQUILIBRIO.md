@@ -123,19 +123,19 @@ Recompensa al limpiar una sala: 55 % de probabilidad (más con suerte). Media de
 
 | Planta | Salas | Combates | Monedas (p10–p90) | Con la secreta | Llaves | Llaves que pide | Bombas | ½♥ (más 2 del jefe) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 12.5 | 7.0 | 4.1 (0–9) | 7.3 | 1.24 | 1 | 0.61 | 0.83 |
-| 2 | 12.5 | 7.0 | 3.8 (0–10) | 7.0 | 1.25 | 2 | 0.63 | 0.86 |
-| 3 | 12.4 | 6.9 | 4.0 (0–9) | 7.2 | 1.16 | 2 | 0.60 | 0.78 |
-| 4 | 12.5 | 7.0 | 4.1 (0–10) | 7.2 | 1.18 | 2 | 0.60 | 0.78 |
+| 1 | 12.5 | 7.0 | 3.9 (0–9) | 6.9 | 1.15 | 1 | 0.58 | 0.77 |
+| 2 | 12.5 | 7.0 | 3.5 (0–8) | 6.3 | 1.21 | 1 | 0.62 | 0.78 |
+| 3 | 12.4 | 6.9 | 3.8 (0–8) | 6.7 | 1.11 | 2 | 0.60 | 0.72 |
+| 4 | 12.5 | 7.0 | 3.8 (0–9) | 6.5 | 1.19 | 2 | 0.57 | 0.74 |
 
-Partida completa (400 simulaciones, se arrastran monedas y llaves; llaves al empezar: 1). Nix abre primero el tesoro (con llave desde la planta 2), luego la tienda si le queda llave, y compra el objeto si le llega. Sin sala secreta ni suerte.
+Partida completa (400 simulaciones, se arrastran monedas y llaves; llaves al empezar: 1). Nix abre primero el tesoro (con llave pasada la planta 2), luego la tienda si le queda llave, y compra el objeto si le llega. Los cofres traen un objeto del tesoro el 20 % de las veces. Sin sala secreta ni suerte.
 
 | Planta | Monedas al llegar a la tienda | Abre el tesoro | Abre la tienda | Compra el objeto |
 |---|---|---|---|---|
-| 1 | 3.9 | 100 % | 100 % | 10 % |
-| 2 | 7.1 | 91 % | 69 % | 17 % |
-| 3 | 9.4 | 85 % | 57 % | 25 % |
-| 4 | 11.0 | 84 % | 50 % | 26 % |
+| 1 | 3.5 | 100 % | 100 % | 7 % |
+| 2 | 6.5 | 100 % | 91 % | 20 % |
+| 3 | 8.3 | 91 % | 69 % | 24 % |
+| 4 | 9.7 | 86 % | 59 % | 25 % |
 
 Precios de la tienda (`Room.SHOP_ITEM_PRICE` y `Room.SHOP_STOCK`): objeto 10, corazón 3, bomba 5, llave 5, cofre 8.
 

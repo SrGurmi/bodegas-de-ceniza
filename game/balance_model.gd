@@ -204,11 +204,12 @@ static func floor_economy(floor_number: int, samples: int = SAMPLES) -> Dictiona
 
 
 ## Genera una planta con `rng` y reparte las recompensas de sus combates como lo hace Room
-## (sin suerte ni objetos). Devuelve {rooms, fights, room_hp (suma), coins, keys, bombs, hearts}.
+## (sin suerte). Devuelve {rooms, fights, room_hp (suma), coins, keys, bombs, hearts, items}
+## (items: objetos salidos de cofres).
 static func floor_loot(floor_number: int, rng: RandomNumberGenerator) -> Dictionary:
 	var layout: FloorLayout = FloorGenerator.generate(rng, floor_number)
 	var loot: Dictionary = {"rooms": layout.room_count(), "fights": 0, "room_hp": 0.0,
-		"coins": 0, "keys": 0, "bombs": 0, "hearts": 0}
+		"coins": 0, "keys": 0, "bombs": 0, "hearts": 0, "items": 0}
 	var mean1: float = tier_mean_hp(1, floor_number)
 	var mean2: float = tier_mean_hp(2, floor_number)
 	for info: FloorLayout.RoomInfo in layout.rooms.values():
@@ -226,21 +227,22 @@ static func floor_loot(floor_number: int, rng: RandomNumberGenerator) -> Diction
 
 ## Lo que suelta la sala secreta (2-4 recompensas, como Room._stock_secret).
 static func secret_loot(rng: RandomNumberGenerator) -> Dictionary:
-	var loot: Dictionary = {"coins": 0, "keys": 0, "bombs": 0, "hearts": 0}
+	var loot: Dictionary = {"coins": 0, "keys": 0, "bombs": 0, "hearts": 0, "items": 0}
 	for i: int in rng.randi_range(2, 4):
 		_add_reward(loot, Room.random_reward(rng), rng)
 	return loot
 
 
 ## Simula `samples` partidas de la planta 1 a la 4 arrastrando monedas y llaves. Nix abre
-## primero el tesoro (gratis en la planta 1, con llave después), luego la tienda si le queda
-## llave, y compra el objeto si le llega. No cuenta la sala secreta ni la suerte.
-## Devuelve por planta: {coins (al llegar a la tienda), treasure, shop, buy} (fracciones 0..1).
+## primero el tesoro (gratis hasta Room.FREE_TREASURE_FLOORS, con llave después), luego la
+## tienda si le queda llave, y compra el objeto si le llega. No cuenta la sala secreta ni la suerte.
+## Devuelve por planta: {coins (al llegar a la tienda), treasure, shop, buy (fracciones 0..1),
+## chest_items (objetos de cofres por planta, de media)}.
 static func run_economy(samples: int = SAMPLES) -> Dictionary:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var out: Dictionary = {}
 	for f: int in range(1, FLOORS + 1):
-		out[f] = {"coins": 0.0, "treasure": 0.0, "shop": 0.0, "buy": 0.0}
+		out[f] = {"coins": 0.0, "treasure": 0.0, "shop": 0.0, "buy": 0.0, "chest_items": 0.0}
 	for s: int in samples:
 		rng.seed = hash([s, 0xEC0])
 		var coins: int = 0
@@ -250,8 +252,9 @@ static func run_economy(samples: int = SAMPLES) -> Dictionary:
 			coins = mini(99, coins + int(loot["coins"]))
 			keys += int(loot["keys"])
 			var row: Dictionary = out[f]
-			if f < 2 or keys > 0:
-				if f >= 2:
+			row["chest_items"] += float(loot["items"])
+			if f <= Room.FREE_TREASURE_FLOORS or keys > 0:
+				if f > Room.FREE_TREASURE_FLOORS:
 					keys -= 1
 				row["treasure"] += 1.0
 			row["coins"] += coins
@@ -267,9 +270,10 @@ static func run_economy(samples: int = SAMPLES) -> Dictionary:
 	return out
 
 
-## Llaves que pide la planta: la tienda siempre está cerrada y el tesoro desde la planta 2.
+## Llaves que pide la planta: la tienda siempre está cerrada y el tesoro pasada la planta
+## Room.FREE_TREASURE_FLOORS.
 static func keys_needed(floor_number: int) -> int:
-	return 2 if floor_number >= 2 else 1
+	return 2 if floor_number > Room.FREE_TREASURE_FLOORS else 1
 
 
 static func _add_reward(loot: Dictionary, kind: Pickup.Kind, rng: RandomNumberGenerator) -> void:
@@ -287,7 +291,11 @@ static func _add_reward(loot: Dictionary, kind: Pickup.Kind, rng: RandomNumberGe
 		Pickup.Kind.HEART_FULL:
 			loot["hearts"] += 2
 		Pickup.Kind.CHEST:
-			# Igual que Room._on_chest_opened: 2-3 recompensas y los cofres pasan a moneda grande.
+			# Igual que Room._on_chest_opened: a veces un objeto; si no, 2-3 recompensas y los
+			# cofres pasan a moneda grande.
+			if rng.randf() < Room.CHEST_ITEM_CHANCE:
+				loot["items"] += 1
+				return
 			for i: int in rng.randi_range(2, 3):
 				var k: Pickup.Kind = Room.random_reward(rng)
 				_add_reward(loot, Pickup.Kind.COIN_BIG if k == Pickup.Kind.CHEST else k, rng)

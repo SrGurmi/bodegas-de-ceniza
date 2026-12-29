@@ -103,7 +103,7 @@ func _build_room(cell: Vector2i) -> Room:
 
 
 ## Estado inicial de la puerta entre dos salas: oculta (secreta sin revelar), con llave
-## (tienda siempre; tesoro a partir de la planta 2) o abierta.
+## (tienda siempre; tesoro pasada la planta Room.FREE_TREASURE_FLOORS) o abierta.
 func _door_state_for(from: FloorLayout.RoomInfo, to: FloorLayout.RoomInfo) -> Door.DoorState:
 	var secret: bool = from.kind == FloorLayout.RoomKind.SECRET or to.kind == FloorLayout.RoomKind.SECRET
 	if secret and not layout.secret_revealed:
@@ -111,7 +111,7 @@ func _door_state_for(from: FloorLayout.RoomInfo, to: FloorLayout.RoomInfo) -> Do
 	if layout.is_edge_open(from.cell, to.cell):
 		return Door.DoorState.OPEN
 	var needs_key: bool = to.kind == FloorLayout.RoomKind.SHOP \
-		or (to.kind == FloorLayout.RoomKind.TREASURE and Game.floor_number >= 2)
+		or (to.kind == FloorLayout.RoomKind.TREASURE and Game.floor_number > Room.FREE_TREASURE_FLOORS)
 	return Door.DoorState.LOCKED if needs_key else Door.DoorState.OPEN
 
 
