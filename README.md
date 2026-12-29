@@ -5,13 +5,16 @@
 
 Roguelike twin-stick de mazmorras con vista cenital, sala por sala, hecho en Godot 4.
 
+![Nix entra en la sala del tesoro, coge un objeto y limpia una sala de la Despensa](docs/img/juego.gif)
+
 **Nix**, aprendiz de alquimista, desciende por las bodegas de la Torre de Ceniza para recuperar
 la Piedra Madre que su maestra dejó caer por el pozo de destilación. Cada planta es una bodega
 más profunda y más vieja, con sus propios enemigos y un jefe al final.
 
 ## Descargar y jugar
 
-Descarga la última versión desde [Releases](https://github.com/SrGurmi/bodegas-de-ceniza/releases/latest):
+Juega en el navegador o descárgalo en **[itch.io](https://srgurmi.itch.io/bodegas-de-ceniza)** (gratis; si te gusta,
+puedes dejar una donación). También está en [Releases](https://github.com/SrGurmi/bodegas-de-ceniza/releases/latest):
 
 | Sistema | Fichero | Cómo abrirlo |
 |---|---|---|
@@ -57,7 +60,8 @@ están firmadas ni notarizadas.
 - **60 objetos pasivos, 11 activos y 15 sinergias.** El disparo se modifica con veneno, fuego,
   rebote, órbita, minas, Midas y más. La lista completa está en [docs/OBJETOS.md](docs/OBJETOS.md).
 - Monedas, bombas, llaves, cofres y tienda. Las llaves abren las puertas con candado (la tienda
-  siempre; el tesoro desde la planta 2) y los cofres dorados: basta con tocarlos.
+  siempre; el tesoro desde la planta 3) y los cofres dorados: basta con tocarlos. Algunos cofres
+  guardan un objeto.
 - Galería con todos los objetos descubiertos, logros y estadísticas, en español e inglés.
 - Arte pixel generado por código, efectos de sonido y música CC0.
 - Partidas reproducibles por semilla.
@@ -107,6 +111,9 @@ tools/gen_content.sh
 
 # Regenerar la lista de objetos
 godot --headless -s res://tools/generate_docs.gd
+
+# Regenerar el GIF del README (necesita ffmpeg y gifski)
+tools/grabar_gif.sh
 ```
 
 En builds de depuración, F1 activa los atajos: G invencible, K limpiar sala, N saltar a la
@@ -153,3 +160,9 @@ Las decisiones técnicas están en [DESIGN.md](DESIGN.md).
 
 El arte y el código son originales. Los efectos de sonido, la música y las fuentes son de
 dominio público (CC0); el detalle está en [CREDITS.md](CREDITS.md).
+
+## Licencia
+
+El código y el arte se publican con licencia [MIT](LICENSE). Los recursos CC0 de
+[CREDITS.md](CREDITS.md) siguen siendo de dominio público, y el addon GUT de `addons/gut` tiene
+su propia licencia.
