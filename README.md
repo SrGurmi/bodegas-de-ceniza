@@ -154,3 +154,9 @@ Las decisiones técnicas están en [DESIGN.md](DESIGN.md).
 
 El arte y el código son originales. Los efectos de sonido, la música y las fuentes son de
 dominio público (CC0); el detalle está en [CREDITS.md](CREDITS.md).
+
+## Licencia
+
+El código y el arte se publican con licencia [MIT](LICENSE). Los recursos CC0 de
+[CREDITS.md](CREDITS.md) siguen siendo de dominio público, y el addon GUT de `addons/gut` tiene
+su propia licencia.
