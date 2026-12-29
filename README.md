@@ -5,6 +5,8 @@
 
 Roguelike twin-stick de mazmorras con vista cenital, sala por sala, hecho en Godot 4.
 
+![Nix entra en la sala del tesoro, coge un objeto y limpia una sala de la Despensa](docs/img/juego.gif)
+
 **Nix**, aprendiz de alquimista, desciende por las bodegas de la Torre de Ceniza para recuperar
 la Piedra Madre que su maestra dejó caer por el pozo de destilación. Cada planta es una bodega
 más profunda y más vieja, con sus propios enemigos y un jefe al final.
@@ -108,6 +110,9 @@ tools/gen_content.sh
 
 # Regenerar la lista de objetos
 godot --headless -s res://tools/generate_docs.gd
+
+# Regenerar el GIF del README (necesita ffmpeg y gifski)
+tools/grabar_gif.sh
 ```
 
 En builds de depuración, F1 activa los atajos: G invencible, K limpiar sala, N saltar a la

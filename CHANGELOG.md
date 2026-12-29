@@ -8,6 +8,8 @@
 
 ### Otros
 - Licencia MIT.
+- GIF del juego en el README y `tools/grabar_gif.sh` para regenerarlo.
+- Las capturas de las pruebas automáticas ya no salen vacías con la ventana tapada.
 
 ## v0.2.2 — 2026-12-10
 

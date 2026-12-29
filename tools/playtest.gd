@@ -83,6 +83,8 @@ func _process(_delta: float) -> bool:
 			Input.parse_input_event.call_deferred(up)
 		elif action == "shot":
 			_shots += 1
+			# macOS no dibuja las ventanas tapadas: se fuerza el dibujado para que la captura no salga vacía.
+			RenderingServer.force_draw(false)
 			var img: Image = root.get_viewport().get_texture().get_image()
 			var path: String = _out_dir.path_join("shot_%02d.png" % _shots)
 			img.save_png(path)
