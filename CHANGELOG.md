@@ -1,12 +1,13 @@
 # Cambios
 
-## Sin publicar
+## v0.2.3 — 2026-12-29
 
 ### Equilibrio
 - Más objetos al principio: el tesoro tampoco lleva candado en la planta 2 (antes solo en la 1).
 - Uno de cada cinco cofres trae un objeto del tesoro en lugar de monedas, llaves o bombas.
 
 ### Otros
+- Ya se puede jugar y descargar en itch.io: https://srgurmi.itch.io/bodegas-de-ceniza
 - Licencia MIT.
 - GIF del juego en el README y `tools/grabar_gif.sh` para regenerarlo.
 - Las capturas de las pruebas automáticas ya no salen vacías con la ventana tapada.

@@ -13,7 +13,8 @@ más profunda y más vieja, con sus propios enemigos y un jefe al final.
 
 ## Descargar y jugar
 
-Descarga la última versión desde [Releases](https://github.com/SrGurmi/bodegas-de-ceniza/releases/latest):
+Juega en el navegador o descárgalo en **[itch.io](https://srgurmi.itch.io/bodegas-de-ceniza)** (gratis; si te gusta,
+puedes dejar una donación). También está en [Releases](https://github.com/SrGurmi/bodegas-de-ceniza/releases/latest):
 
 | Sistema | Fichero | Cómo abrirlo |
 |---|---|---|
