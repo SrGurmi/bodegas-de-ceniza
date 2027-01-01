@@ -65,6 +65,13 @@ static func character_desc(def: Dictionary) -> String:
 	return _by_id("CHAR_%s_DESC" % String(def["id"]).to_upper(), def["desc"])
 
 
+## Historia de una línea de un aprendiz ("" si no tiene).
+static func character_story(def: Dictionary) -> String:
+	if not def.has("story"):
+		return ""
+	return _by_id("CHAR_%s_STORY" % String(def["id"]).to_upper(), def["story"])
+
+
 static func enemy_name(enemy: EnemyData) -> String:
 	return _by_id("ENEMY_%s_NAME" % String(enemy.id).to_upper(), enemy.display_name)
 

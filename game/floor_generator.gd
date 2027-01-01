@@ -9,6 +9,8 @@ extends RefCounted
 ## 2. Distancias por BFS desde el inicio. Los callejones sin salida se ordenan por distancia:
 ##    el más lejano es el jefe; los siguientes, tesoro, tienda y (a veces) desafío. Si sobran
 ##    callejones, a veces un altar (el más lejano que quede) y una mesa de apuestas (el más cercano).
+##    Después, a veces una sala de alquimia (crisol maldito, laboratorio o pila de transmutación)
+##    en un callejón que sobre o, si no queda ninguno, en uno nuevo que no pase la distancia del jefe.
 ## 3. La sala secreta va en una celda vacía con el máximo número de vecinos (3 o más si se puede),
 ##    nunca junto al jefe.
 ## 4. A cada sala se le asigna una plantilla por tipo y dificultad (según distancia y planta).
@@ -21,6 +23,16 @@ const MAX_ATTEMPTS: int = 2000
 const CHALLENGE_CHANCE: float = 0.5
 const ALTAR_CHANCE: float = 0.4
 const GAMBLE_CHANCE: float = 0.45
+## Salas de alquimia opcionales: [tipo, primera planta, última planta, peso].
+const ALCHEMY_ROOMS: Array = [
+	[FloorLayout.RoomKind.LAB, 1, 3, 1.0],
+	[FloorLayout.RoomKind.CRUCIBLE, 2, 4, 1.0],
+	[FloorLayout.RoomKind.TRANSMUTE, 1, 4, 1.2],
+]
+## Probabilidad de una sala de alquimia por planta, y de una segunda desde ALCHEMY_SECOND_FROM_FLOOR.
+const ALCHEMY_CHANCE: float = 0.5
+const ALCHEMY_SECOND_CHANCE: float = 0.3
+const ALCHEMY_SECOND_FROM_FLOOR: int = 3
 
 
 static func generate(rng: RandomNumberGenerator, floor_number: int,
@@ -48,7 +60,7 @@ static func generate(rng: RandomNumberGenerator, floor_number: int,
 		cells.append(c)
 
 	_compute_distances(layout)
-	_assign_special_rooms(layout, rng)
+	_assign_special_rooms(layout, rng, floor_number)
 	_place_secret_room(layout, rng)
 	_compute_distances(layout)
 	_assign_templates(layout, rng, floor_number)
@@ -119,7 +131,7 @@ static func _dead_ends(layout: FloorLayout) -> Array[FloorLayout.RoomInfo]:
 	return out
 
 
-static func _assign_special_rooms(layout: FloorLayout, rng: RandomNumberGenerator) -> void:
+static func _assign_special_rooms(layout: FloorLayout, rng: RandomNumberGenerator, floor_number: int = 1) -> void:
 	var dead_ends: Array[FloorLayout.RoomInfo] = _dead_ends(layout)
 	# Jefe: siempre la sala más lejana. Preferimos callejón; si no, cualquier sala a distancia máxima.
 	var boss: FloorLayout.RoomInfo = null
@@ -157,6 +169,57 @@ static func _assign_special_rooms(layout: FloorLayout, rng: RandomNumberGenerato
 	if not dead_ends.is_empty() and rng.randf() < GAMBLE_CHANCE:
 		var gamble: FloorLayout.RoomInfo = dead_ends.pop_front()
 		gamble.kind = FloorLayout.RoomKind.GAMBLE
+	_place_alchemy_rooms(layout, rng, floor_number, dead_ends, boss.distance)
+
+
+## Tipos de sala de alquimia que pueden salir en la planta.
+static func alchemy_kinds(floor_number: int) -> Array[FloorLayout.RoomKind]:
+	var out: Array[FloorLayout.RoomKind] = []
+	for def: Array in ALCHEMY_ROOMS:
+		if floor_number >= int(def[1]) and floor_number <= int(def[2]):
+			out.append(def[0])
+	return out
+
+
+## Salas de alquimia: siempre en callejones (nunca en el camino al jefe), sin repetir tipo.
+## Si no sobra ningún callejón se crea uno, mientras la planta no pase de MAX_ROOMS con la secreta.
+static func _place_alchemy_rooms(layout: FloorLayout, rng: RandomNumberGenerator, floor_number: int,
+		dead_ends: Array[FloorLayout.RoomInfo], boss_distance: int) -> void:
+	var rolls: int = 1 if rng.randf() < ALCHEMY_CHANCE else 0
+	if floor_number >= ALCHEMY_SECOND_FROM_FLOOR and rng.randf() < ALCHEMY_SECOND_CHANCE:
+		rolls += 1
+	var used: Array[FloorLayout.RoomKind] = []
+	for i: int in rolls:
+		var kind: int = _pick_alchemy_kind(rng, floor_number, used)
+		if kind < 0:
+			return
+		var pick: FloorLayout.RoomInfo = null
+		if not dead_ends.is_empty():
+			pick = dead_ends.pop_back()
+		elif layout.room_count() < MAX_ROOMS - 1:
+			pick = _new_dead_end(layout, boss_distance)
+		if pick == null:
+			return
+		pick.kind = kind as FloorLayout.RoomKind
+		used.append(pick.kind)
+
+
+static func _pick_alchemy_kind(rng: RandomNumberGenerator, floor_number: int, used: Array[FloorLayout.RoomKind]) -> int:
+	var total: float = 0.0
+	var options: Array = []
+	for def: Array in ALCHEMY_ROOMS:
+		if floor_number < int(def[1]) or floor_number > int(def[2]) or used.has(def[0]):
+			continue
+		options.append(def)
+		total += float(def[3])
+	if options.is_empty():
+		return -1
+	var roll: float = rng.randf() * total
+	for def: Array in options:
+		roll -= float(def[3])
+		if roll <= 0.0:
+			return int(def[0])
+	return int(options[-1][0])
 
 
 static func _farthest_normal(layout: FloorLayout, exclude: Array[Vector2i] = []) -> FloorLayout.RoomInfo:

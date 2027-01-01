@@ -7,7 +7,7 @@ extends Control
 
 signal closed
 
-const PANEL_SIZE: Vector2 = Vector2(460, 320)
+const PANEL_SIZE: Vector2 = Vector2(460, 336)
 const ROW_H: int = 16
 const TOP: float = 58.0
 const COL_ACTION: float = 24.0

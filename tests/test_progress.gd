@@ -27,7 +27,7 @@ func test_achievements_have_unique_ids_and_texts() -> void:
 		ids.append(def["id"])
 		assert_ne(String(def["name"]), "")
 		assert_ne(String(def["desc"]), "")
-	assert_between(ids.size(), 10, 14, "unos 12 logros")
+	assert_between(ids.size(), 14, 20, "unos 16 logros")
 	for f: int in Achievements.BOSS_BY_FLOOR:
 		assert_false(Achievements.find(Achievements.BOSS_BY_FLOOR[f]).is_empty())
 

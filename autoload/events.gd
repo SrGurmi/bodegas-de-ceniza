@@ -41,6 +41,11 @@ signal locked_door_seen
 signal bomb_requested(position: Vector2)
 signal secret_revealed
 signal map_reveal_requested(include_secret: bool)
+## Reactivos: cambian los frascos que se llevan, se identifica uno o se pide volver al inicio.
+signal reagents_changed
+signal reagent_identified(id: StringName)
+signal reagent_used(id: StringName)
+signal return_to_start_requested
 
 # Partida
 signal run_started(seed_value: int)

@@ -21,6 +21,9 @@ func _ready() -> void:
 	# BDC_SEED fija la semilla desde el entorno (pruebas automáticas y reproducción de partidas).
 	# Si no, la pone Progress: la del día en el desafío diario o aleatoria.
 	var forced_seed: String = OS.get_environment("BDC_SEED")
+	# BDC_CENIZA=1 juega en modo Ceniza sin pasar por el título (pruebas).
+	if OS.get_environment("BDC_CENIZA") == "1":
+		Difficulty.ash_mode = true
 	Game.new_run(int(forced_seed) if forced_seed.is_valid_int() else Progress.run_seed())
 	Events.player_died.connect(_on_player_died)
 	Events.room_transition_started.connect(_on_transition)
@@ -124,7 +127,7 @@ func _on_trapdoor() -> void:
 
 func _on_relic() -> void:
 	Game.end_run(true)
-	Music.stop(3.0)
+	Music.play_victory()
 	await get_tree().create_timer(1.5).timeout
 	game_over.show_summary(true)
 	get_tree().paused = true

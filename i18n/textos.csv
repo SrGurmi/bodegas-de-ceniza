@@ -199,3 +199,91 @@ EFFECT_ACTIVE_ESPEJO_DE_PLATA,Convierte las balas enemigas en lágrimas tuyas,Tu
 EFFECT_ACTIVE_BOLSA_DE_LA_SUERTE,Da entre 3 y 7 monedas,Gives 3 to 7 coins
 EFFECT_ACTIVE_SOPLO_DE_CENIZA,"Confunde y frena a los enemigos cercanos 3,5 s",Confuses and slows nearby enemies for 3.5 s
 EFFECT_NONE,Sin efecto especial,No special effect
+FLOAT_CRUCIBLE_TOLL,¡El crisol quema!,The crucible burns!
+FLOAT_CRUCIBLE_SPARED,El crisol te perdona,The crucible spares you
+FLOAT_TRANSMUTE_FAIL,La mezcla se echa a perder,The mixture spoils
+FLOAT_TRANSMUTE_ITEM,¡Transmutación!,Transmutation!
+MENU_MODE,Modo,Mode
+MODE_NORMAL,Normal,Normal
+MODE_ASH,Ceniza,Ash
+MODE_ASH_LOCKED,???,???
+MODE_ASH_INFO,"Modo Ceniza: enemigos más duros, un corazón menos y menos recompensas","Ash mode: tougher enemies, one heart less and fewer rewards"
+MODE_ASH_LOCKED_INFO,Recupera la Piedra Madre para desbloquear un modo nuevo,Recover the Mother Stone to unlock a new mode
+STATS_BEST_NORMAL,Mejor (Normal),Best (Normal)
+STATS_BEST_ASH,Mejor (Ceniza),Best (Ash)
+ACH_REWARD_ASH_MODE,modo Ceniza,Ash mode
+ACTION_USE_CONSUMABLE,Beber reactivo,Drink reagent
+HINT_REAGENT,Reactivo: pulsa %s para beberlo. No sabrás qué hace hasta probarlo,Reagent: press %s to drink it. You won't know what it does until you try it
+HINT_REAGENT_TOUCH,Reactivo: toca el frasco del muro para beberlo. No sabrás qué hace hasta probarlo,Reagent: tap the flask on the wall to drink it. You won't know what it does until you try it
+PAUSE_NOTEBOOK,Reactivos de esta partida,This run's reagents
+PAUSE_REAGENT_KIND,Reactivo (un solo uso),Reagent (single use)
+PAUSE_REAGENT_UNKNOWN,Sin identificar,Unidentified
+PAUSE_REAGENT_UNKNOWN_DESC,Bébelo para saber qué hace,Drink it to find out what it does
+GALLERY_REAGENT_UNKNOWN,Reactivo sin probar,Untried reagent
+GALLERY_REAGENT_UNKNOWN_DESC,Bébelo en una partida para apuntarlo aquí,Drink it during a run to note it down here
+REAGENT_UNKNOWN,Reactivo %s,%s reagent
+REAGENT_LOOK_0,carmesí,Crimson
+REAGENT_LOOK_1,ámbar,Amber
+REAGENT_LOOK_2,musgo,Moss
+REAGENT_LOOK_3,cobalto,Cobalt
+REAGENT_LOOK_4,violeta,Violet
+REAGENT_LOOK_5,rosa,Pink
+REAGENT_LOOK_6,turquesa,Turquoise
+REAGENT_LOOK_7,lechoso,Milky
+REAGENT_LOOK_8,plomizo,Leaden
+REAGENT_LOOK_9,dorado,Golden
+REAGENT_LOOK_10,anaranjado,Orange
+REAGENT_LOOK_11,celeste,Sky-blue
+EFFECT_FLAG_REAGENT_POUCH,Llevas 2 reactivos en vez de 1,You carry 2 reagents instead of 1
+EFFECT_FLAG_IDENTIFY_REAGENTS,Identifica todos los reactivos de la partida,Identifies every reagent in the run
+EFFECT_FLAG_REAGENT_DOUBLE,Los reactivos hacen el doble (también los malos),Reagents work twice as hard (bad ones too)
+REAGENT_TINTURA_DE_SANGRE_NAME,Tintura de sangre,Blood Tincture
+REAGENT_TINTURA_DE_SANGRE_DESC,Sabe a hierro,Tastes of iron
+REAGENT_TINTURA_DE_SANGRE_EFFECT,Cura un corazón,Heals one heart
+REAGENT_AGUA_DE_CARTOGRAFO_NAME,Agua de cartógrafo,Cartographer's Water
+REAGENT_AGUA_DE_CARTOGRAFO_DESC,Los pasillos se ven al trasluz,The corridors show through the glass
+REAGENT_AGUA_DE_CARTOGRAFO_EFFECT,"Revela el mapa de la planta, sala secreta incluida","Reveals the floor map, secret room included"
+REAGENT_POLVORA_LIQUIDA_NAME,Pólvora líquida,Liquid Powder
+REAGENT_POLVORA_LIQUIDA_DESC,No la agites,Don't shake it
+REAGENT_POLVORA_LIQUIDA_EFFECT,Suelta una bomba encendida a tus pies,Drops a lit bomb at your feet
+REAGENT_VIDRIO_FUNDIDO_NAME,Vidrio fundido,Molten Glass
+REAGENT_VIDRIO_FUNDIDO_DESC,Te endurece la piel,Hardens your skin
+REAGENT_VIDRIO_FUNDIDO_EFFECT,Invulnerable 4 s,Invulnerable for 4 s
+REAGENT_ESENCIA_DE_RETORNO_NAME,Esencia de retorno,Essence of Return
+REAGENT_ESENCIA_DE_RETORNO_DESC,Huele a casa,Smells like home
+REAGENT_ESENCIA_DE_RETORNO_EFFECT,Te lleva a la sala inicial de la planta,Takes you to the floor's starting room
+REAGENT_BALSAMO_DE_ORO_NAME,Bálsamo de oro,Gold Balm
+REAGENT_BALSAMO_DE_ORO_DESC,El dinero sí cura,Money does heal
+REAGENT_BALSAMO_DE_ORO_EFFECT,Cada 3 monedas curan medio corazón hasta llenar la vida,Every 3 coins heal half a heart until you are full
+REAGENT_FURIA_DESTILADA_NAME,Furia destilada,Distilled Fury
+REAGENT_FURIA_DESTILADA_DESC,Rabia en botella,Rage in a bottle
+REAGENT_FURIA_DESTILADA_EFFECT,"Daño x1,5 hasta salir de la sala",Damage x1.5 until you leave the room
+REAGENT_VAPOR_HELADO_NAME,Vapor helado,Frost Vapour
+REAGENT_VAPOR_HELADO_DESC,Se te congela el aliento,Your breath freezes
+REAGENT_VAPOR_HELADO_EFFECT,Frena mucho a todos los enemigos de la sala 5 s,Greatly slows every enemy in the room for 5 s
+REAGENT_ACEITE_DE_LLAMARADA_NAME,Aceite de llamarada,Flare Oil
+REAGENT_ACEITE_DE_LLAMARADA_DESC,Mejor lejos de la boca,Keep it away from your mouth
+REAGENT_ACEITE_DE_LLAMARADA_EFFECT,15 de daño y quemadura a todos los enemigos de la sala,15 damage and burn to every enemy in the room
+REAGENT_PURGANTE_AMARGO_NAME,Purgante amargo,Bitter Purge
+REAGENT_PURGANTE_AMARGO_DESC,Puaj,Yuck
+REAGENT_PURGANTE_AMARGO_EFFECT,Quita medio corazón (nunca el último),Takes half a heart (never the last one)
+REAGENT_ACIDO_VORAZ_NAME,Ácido voraz,Ravenous Acid
+REAGENT_ACIDO_VORAZ_DESC,Se come lo que llevas,It eats what you carry
+REAGENT_ACIDO_VORAZ_EFFECT,Disuelve la mitad de tus monedas,Dissolves half your coins
+REAGENT_LASTRE_DE_PLOMO_NAME,Lastre de plomo,Lead Ballast
+REAGENT_LASTRE_DE_PLOMO_DESC,Pesas como un yunque,You weigh like an anvil
+REAGENT_LASTRE_DE_PLOMO_EFFECT,Te mueves más lento hasta salir de la sala,You move slower until you leave the room
+OPT_HIT_STOP,Micro pausa al golpear,Hit stop
+GAMEOVER_FLOOR_TIME,Planta %d (%s)   -   Tiempo %s,Floor %d (%s)   -   Time %s
+GAMEOVER_KILLS_COINS,Enemigos derrotados %d   -   Monedas gastadas %d,Enemies defeated %d   -   Coins spent %d
+GAMEOVER_KILLED_BY,Último golpe: %s,Final blow: %s
+GAMEOVER_ITEMS,Objetos recogidos: %d,Items collected: %d
+GAMEOVER_SEED,Semilla %s,Seed %s
+GAMEOVER_SEED_COPIED,Semilla %s (copiada),Seed %s (copied)
+GAMEOVER_COPY_SEED,Copiar semilla,Copy seed
+GAMEOVER_RECORD_FLOOR,¡Nuevo récord! Has llegado a la planta %d,New record! You reached floor %d
+GAMEOVER_RECORD_TIME,¡Nuevo récord de tiempo!,New best time!
+CAUSE_SPIKES,Pinchos,Spikes
+CAUSE_FIRE,Llamas,Flames
+CAUSE_BOMB,Una bomba,A bomb
+CAUSE_UNKNOWN,Las bodegas,The cellars

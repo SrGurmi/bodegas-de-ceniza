@@ -46,7 +46,7 @@ func explode() -> void:
 			enemy.hurt(ENEMY_DAMAGE, (enemy.global_position - origin).normalized())
 	var player: Player = get_tree().get_first_node_in_group(&"player") as Player
 	if player != null and player.global_position.distance_to(origin) <= radius:
-		player.hurt(PLAYER_DAMAGE_HALVES, origin)
+		player.hurt(PLAYER_DAMAGE_HALVES, origin, &"bomb")
 	Events.explosion_at.emit(origin, radius)
 	Events.camera_shake_requested.emit(6.0)
 	Audio.play(&"explosion", -2.0)

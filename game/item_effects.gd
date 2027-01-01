@@ -22,7 +22,7 @@ const SHOT_MODES: Array[String] = [
 
 const FLAGS: Array[String] = [
 	"rear_shot", "four_way", "block_chance", "thorns", "heal_on_kill", "second_life", "map",
-	"more_drops", "big_bombs",
+	"more_drops", "big_bombs", "reagent_pouch", "identify_reagents", "reagent_double",
 ]
 
 

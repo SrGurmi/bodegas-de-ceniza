@@ -11,6 +11,18 @@ const BODY_Y: float = -8.0
 const SHOT_HEIGHT: float = 20.0
 ## Distancia mínima del origen de una lágrima a los muros (radio de la lágrima + 1).
 const SHOT_MARGIN: float = 6.0
+## Disparo cargado (regla "charge_shot" de Orso): la carga completa dura tantos intervalos de
+## disparo normales; por debajo de CHARGE_MIN no sale nada. Daño = base x CHARGE_DAMAGE x f²
+## (f = fracción de carga): cargar del todo rinde lo mismo que la ráfaga de Nix y además
+## atraviesa, pero soltarla antes de tiempo sale caro.
+const CHARGE_INTERVALS: float = 2.6
+const CHARGE_MIN: float = 0.3
+const CHARGE_DAMAGE: float = 3.0
+const CHARGE_SIZE: float = 0.9
+## Respiro tras soltar una gota cargada antes de empezar a cargar la siguiente (s).
+const CHARGE_RECOVERY: float = 0.15
+## Micro pausa al recibir daño (s).
+const HURT_STOP: float = 0.07
 
 var stats: PlayerStats
 var pool: ProjectilePool
@@ -34,6 +46,12 @@ var _hover: float = 0.0
 var aiming: Vector2 = Vector2.ZERO
 ## Prefijo de las texturas del aprendiz elegido (ver Characters.art_prefix).
 var _art: String = "player"
+## Orso: carga del disparo (s), dirección en la que se carga y brillo que lo muestra.
+var _charge_shot: bool = false
+var _charge: float = 0.0
+var _charge_dir: Vector2 = Vector2.ZERO
+var _charge_glow: Sprite2D
+var _charge_drop: Sprite2D
 
 @onready var visual: Node2D = $Visual
 @onready var head: Sprite2D = $Visual/Head
@@ -49,6 +67,7 @@ func _ready() -> void:
 	collision_mask = Layers.PLAYER_BODY_MASK
 	shadow.texture = Art.tex(&"shadow_m")
 	_art = Characters.art_prefix(Game.character)
+	_charge_shot = Characters.has_rule(Game.character, "charge_shot")
 	head.texture = Art.tex(StringName(_art + "_head_0"))
 	body.texture = Art.tex(StringName(_art + "_body_0"))
 	if stats == null:
@@ -68,6 +87,8 @@ func _physics_process(delta: float) -> void:
 		Events.bomb_requested.emit(global_position)
 	if Input.is_action_just_pressed("use_item"):
 		_use_active()
+	if Input.is_action_just_pressed("use_consumable"):
+		use_reagent()
 	if _shield_left > 0.0:
 		_shield_left -= delta
 		_shield_sprite.visible = _shield_left > 1.0 or fmod(_shield_left, 0.2) > 0.1
@@ -91,6 +112,9 @@ func _move(delta: float) -> void:
 func _shoot(delta: float) -> void:
 	_fire_cooldown -= delta
 	var aim: Vector2 = Input.get_vector("shoot_left", "shoot_right", "shoot_up", "shoot_down")
+	if _charge_shot:
+		_shoot_charged(delta, aim)
+		return
 	if aim.length_squared() < 0.1:
 		aiming = Vector2.ZERO
 		return
@@ -105,36 +129,139 @@ func _shoot(delta: float) -> void:
 	fire_in_direction(dir)
 
 
-func fire_in_direction(dir: Vector2) -> void:
+# ---------------------------------------------------------------- disparo cargado (Orso)
+
+## Segundos para cargar del todo: escala con la cadencia, así los objetos de cadencia ayudan.
+static func charge_time(s: PlayerStats) -> float:
+	return clampf(s.fire_interval() * CHARGE_INTERVALS, 0.3, 2.0)
+
+
+## Multiplicador de daño de una gota cargada a la fracción `f` (0 si no llega al mínimo).
+static func charge_damage_multiplier(f: float) -> float:
+	if f < CHARGE_MIN:
+		return 0.0
+	return CHARGE_DAMAGE * f * f
+
+
+## Daño por segundo cargando siempre del todo (para comparar con la ráfaga, ver tests).
+static func charged_dps(s: PlayerStats) -> float:
+	return s.damage * charge_damage_multiplier(1.0) / (charge_time(s) + CHARGE_RECOVERY)
+
+
+func charge_fraction() -> float:
+	return clampf(_charge / charge_time(stats), 0.0, 1.0)
+
+
+## Mientras se apunta, carga; al soltar, lanza la gota en la última dirección apuntada.
+func _shoot_charged(delta: float, aim: Vector2) -> void:
+	if aim.length_squared() >= 0.1:
+		var dir: Vector2 = _snap_aim(aim)
+		aiming = dir
+		_look = dir
+		_charge_dir = dir
+		if absf(dir.x) > 0.1:
+			_facing = signf(dir.x)
+		if _fire_cooldown <= 0.0:
+			var was_full: bool = charge_fraction() >= 1.0
+			_charge = minf(_charge + delta, charge_time(stats))
+			if not was_full and charge_fraction() >= 1.0:
+				Audio.play(&"menu_select", -12.0, 1.6)
+		_update_charge_glow()
+		return
+	aiming = Vector2.ZERO
+	if _charge > 0.0 and _charge_dir != Vector2.ZERO:
+		release_charge(_charge_dir)
+	_charge = 0.0
+	_charge_dir = Vector2.ZERO
+	_update_charge_glow()
+
+
+## Lanza la gota cargada (si llega al mínimo) y empieza la recuperación.
+func release_charge(dir: Vector2) -> void:
+	var f: float = charge_fraction()
+	var mult: float = charge_damage_multiplier(f)
+	_charge = 0.0
+	if mult <= 0.0 or pool == null:
+		return
+	var extra: Array = []
+	# La gota llena atraviesa enemigos.
+	if f >= 1.0 and not Game.shot_effects().has(&"piercing"):
+		var pierce: ShotModifier = ShotModifier.create(&"piercing")
+		if pierce != null:
+			extra.append(pierce)
+	fire_in_direction(dir, mult, 1.0 + CHARGE_SIZE * f, 1.0 + 0.15 * f, extra)
+	_fire_cooldown = CHARGE_RECOVERY
+	_shot_squash = 1.0 + f * 0.5
+
+
+## La gota que se va formando en la mano (crece con la carga) y un brillo que late al estar llena.
+func _update_charge_glow() -> void:
+	var f: float = charge_fraction()
+	if f <= 0.0:
+		if _charge_glow != null:
+			_charge_glow.visible = false
+			_charge_drop.visible = false
+		return
+	if _charge_glow == null:
+		_charge_glow = Sprite2D.new()
+		_charge_glow.texture = Art.tex(&"glow")
+		var mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_charge_glow.material = mat
+		add_child(_charge_glow)
+		_charge_drop = Sprite2D.new()
+		add_child(_charge_drop)
+	var col: Color = Game.tear_color
+	var at: Vector2 = Vector2(0, -SHOT_HEIGHT) + _charge_dir * 12.0
+	_charge_drop.texture = Art.tear(col)
+	_charge_drop.visible = true
+	_charge_drop.position = at
+	_charge_drop.scale = Vector2.ONE * (0.3 + (CHARGE_SIZE + 0.1) * f)
+	_charge_drop.modulate.a = 0.6 + 0.4 * f
+	_charge_glow.visible = f >= CHARGE_MIN
+	_charge_glow.position = at
+	var pulse: float = 0.0
+	if f >= 1.0:
+		pulse = (sin(Time.get_ticks_msec() * 0.02) * 0.5 + 0.5) * (0.1 if Settings.reduce_flashes else 0.4)
+	_charge_glow.scale = Vector2.ONE * (0.3 + 0.4 * f + pulse * 0.3)
+	_charge_glow.modulate = Color(col.r, col.g, col.b, 0.3 + 0.4 * f + pulse)
+
+
+func fire_in_direction(dir: Vector2, damage_mult: float = 1.0, size_mult: float = 1.0, speed_mult: float = 1.0,
+		extra_mods: Array = []) -> void:
 	var base_vel: Vector2 = velocity * stats.velocity_inheritance
 	var count: int = 1 + Game.extra_shots()
 	var head_pos: Vector2 = global_position + Vector2(0, -SHOT_HEIGHT) + dir * 8.0
 	if count == 1:
 		var side: Vector2 = dir.orthogonal() * (4.0 if _shot_alternate else -4.0)
 		_shot_alternate = not _shot_alternate
-		_fire_one(head_pos + side, dir, base_vel)
+		_fire_one(head_pos + side, dir, base_vel, damage_mult, size_mult, speed_mult, extra_mods)
 	elif count == 2:
 		for s: float in [-5.0, 5.0]:
-			_fire_one(head_pos + dir.orthogonal() * s, dir, base_vel)
+			_fire_one(head_pos + dir.orthogonal() * s, dir, base_vel, damage_mult, size_mult, speed_mult, extra_mods)
 	else:
 		var spread: float = deg_to_rad(9.0)
 		for i: int in count:
 			var ang: float = (i - (count - 1) * 0.5) * spread
-			_fire_one(head_pos, dir.rotated(ang), base_vel)
+			_fire_one(head_pos, dir.rotated(ang), base_vel, damage_mult, size_mult, speed_mult, extra_mods)
 	# Disparos extra en otras direcciones (Ojo en la nuca, Rosa de los vientos).
 	if Game.has_flag(&"rear_shot") or Game.has_flag(&"four_way"):
-		_fire_one(head_pos - dir * 16.0, -dir, base_vel)
+		_fire_one(head_pos - dir * 16.0, -dir, base_vel, damage_mult, size_mult, speed_mult, extra_mods)
 	if Game.has_flag(&"four_way"):
 		for side: Vector2 in [dir.orthogonal(), -dir.orthogonal()]:
-			_fire_one(head_pos - dir * 8.0 + side * 8.0, side, base_vel)
+			_fire_one(head_pos - dir * 8.0 + side * 8.0, side, base_vel, damage_mult, size_mult, speed_mult, extra_mods)
 	_shot_squash = 1.0
 	Audio.play(&"shoot", -10.0, randf_range(0.95, 1.05))
 
 
-func _fire_one(origin: Vector2, dir: Vector2, base_vel: Vector2) -> void:
-	var start: Vector2 = shot_origin_inside_room(origin, stats.shot_size)
+func _fire_one(origin: Vector2, dir: Vector2, base_vel: Vector2, damage_mult: float = 1.0, size_mult: float = 1.0,
+		speed_mult: float = 1.0, extra_mods: Array = []) -> void:
+	var size: float = minf(stats.shot_size * size_mult, 3.0)
+	var start: Vector2 = shot_origin_inside_room(origin, size)
 	base_vel = inherited_velocity_off_wall(start - origin, base_vel)
-	pool.fire(start, dir * stats.shot_speed + base_vel, stats.damage, stats.shot_range, stats.shot_size, shot_mods.duplicate())
+	var mods: Array = shot_mods.duplicate()
+	mods.append_array(extra_mods)
+	pool.fire(start, dir * stats.shot_speed * speed_mult + base_vel, stats.damage * damage_mult, stats.shot_range, size, mods)
 
 
 ## Las lágrimas salen a la altura de la cabeza (SHOT_HEIGHT por encima de los pies). Pegado
@@ -196,6 +323,14 @@ func _use_active() -> void:
 		return
 	if ActiveItems.use(Game.active_item, self):
 		Game.consume_active()
+
+
+## Bebe el primer reactivo que se lleve (acción use_consumable).
+func use_reagent() -> void:
+	if Game.reagents.is_empty():
+		Audio.play(&"menu_move", -10.0, 0.6)
+		return
+	Game.use_reagent(self)
 
 
 ## Escudo temporal (objeto activo): invulnerable mientras dure.
@@ -279,8 +414,10 @@ func _animate(delta: float) -> void:
 			visual.modulate = Color.WHITE
 
 
-## Daño en medios corazones desde una posición de origen (para el retroceso).
-func hurt(halves: int, from: Vector2) -> void:
+## Daño en medios corazones desde una posición de origen (para el retroceso). `source` dice
+## quién lo hace (EnemyData, Enemy, Boss o un peligro como &"spikes"): es la causa de la muerte
+## del resumen final (ver RunSummary).
+func hurt(halves: int, from: Vector2, source: Variant = null) -> void:
 	if _invuln_left > 0.0 or _shield_left > 0.0 or Game.god_mode or stats.is_dead():
 		return
 	if Game.has_flag(&"block_chance") and randf() < 0.15 + stats.luck * 0.02:
@@ -292,6 +429,7 @@ func hurt(halves: int, from: Vector2) -> void:
 	if dealt <= 0:
 		return
 	_invuln_left = INVULN_TIME
+	Game.last_hit = RunSummary.cause_from(source, get_tree())
 	var away: Vector2 = (global_position - from).normalized()
 	if away.length_squared() < 0.01:
 		away = Vector2.DOWN
@@ -301,7 +439,9 @@ func hurt(halves: int, from: Vector2) -> void:
 	if Game.has_flag(&"thorns") and pool != null:
 		for i: int in 8:
 			_fire_one(global_position + Vector2(0, -SHOT_HEIGHT), Vector2.from_angle(TAU * i / 8.0), Vector2.ZERO)
-	Events.camera_shake_requested.emit(3.0)
+	# Temblor y micro pausa según el daño: medio corazón se nota; uno entero, más.
+	Events.camera_shake_requested.emit(2.5 + 1.5 * dealt)
+	Fx.hit_stop(HURT_STOP + 0.02 * (dealt - 1))
 	Events.player_damaged.emit(dealt)
 	Events.player_health_changed.emit(stats.halves, stats.max_halves)
 	if stats.is_dead():

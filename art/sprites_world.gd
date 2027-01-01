@@ -330,6 +330,12 @@ static func door(th: Dictionary, accent: Color, state: String, kind: int, marked
 		stone = Color("4a4058")
 	elif kind == FloorLayout.RoomKind.GAMBLE:
 		stone = Color("8a5a2e")
+	elif kind == FloorLayout.RoomKind.CRUCIBLE:
+		stone = Color("4a2a3a")
+	elif kind == FloorLayout.RoomKind.LAB:
+		stone = Color("4a7a68")
+	elif kind == FloorLayout.RoomKind.TRANSMUTE:
+		stone = Color("4a5478")
 	# Marco: arco de piedra
 	c.shaded_box(4, 6, 56, 42, stone, 3)
 	c.shaded_ellipse(32, 12, 26, 10, stone, false)
@@ -384,6 +390,30 @@ static func door(th: Dictionary, accent: Color, state: String, kind: int, marked
 		# Dos monedas sobre la piedra clave
 		for x: int in [21, 40]:
 			c.shaded_ellipse(x + 0.5, 4.5, 3.0, 3.0, Color("f0c548"), true)
+	elif kind == FloorLayout.RoomKind.CRUCIBLE:
+		# Braseros a los lados y gotas de metal fundido que caen del arco
+		for x: int in [7, 52]:
+			c.shaded_box(x, 4, 5, 4, Color("3a3040"), 1)
+			c.shaded_ellipse(x + 2.5, 2.0, 2.5, 2.5, Color("ff8a3a"), false)
+			c.px(x + 2, 1, Color("fff1a8"))
+		for x: int in [22, 42]:
+			c.vline(x, 9, 12, Color("e0404f"))
+			c.px(x, 13, Color("ff8a3a"))
+	elif kind == FloorLayout.RoomKind.LAB:
+		# Dos matraces de cristal con reactivo verde
+		for x: int in [10, 54]:
+			c.shaded_box(x - 1, 0, 3, 3, Color("c8d8e0"), 0)
+			c.shaded_ellipse(x + 0.5, 6.0, 3.5, 3.0, Color("9fd8e8"), true)
+			c.ellipse(x + 0.5, 7.0, 2.5, 1.6, Color("7bd389"))
+	elif kind == FloorLayout.RoomKind.TRANSMUTE:
+		# Anillos de transmutación con un triángulo dentro
+		for x: int in [10, 54]:
+			for i: int in 16:
+				var a3: float = TAU * i / 16.0
+				c.px(x + roundi(cos(a3) * 4.0), 5 + roundi(sin(a3) * 4.0), Color("9fb4ff"))
+			c.line(x, 2, x - 3, 7, Color("dfe6ff"))
+			c.line(x, 2, x + 3, 7, Color("dfe6ff"))
+			c.hline(x - 3, x + 3, 7, Color("dfe6ff"))
 	if marked:
 		_door_emblem(c, kind)
 	c.outline()
@@ -414,9 +444,106 @@ static func _door_emblem(c: Canvas, kind: int) -> void:
 			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
 			c.polygon(PackedVector2Array([Vector2(32, 1), Vector2(37, 5.5), Vector2(32, 10), Vector2(27, 5.5)]), ink)
 			c.polygon(PackedVector2Array([Vector2(32, 4), Vector2(33.5, 5.5), Vector2(32, 7), Vector2(30.5, 5.5)]), Color("f2e9d8"))
+		FloorLayout.RoomKind.CRUCIBLE:
+			# Caldero con una gota encima
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.polygon(PackedVector2Array([Vector2(27, 5), Vector2(37, 5), Vector2(35, 10), Vector2(29, 10)]), ink)
+			c.px(32, 1, ink)
+			c.rect(31, 2, 3, 2, ink)
+		FloorLayout.RoomKind.LAB:
+			# Matraz
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.rect(31, 1, 3, 4, ink)
+			c.polygon(PackedVector2Array([Vector2(30, 5), Vector2(34, 5), Vector2(37, 10), Vector2(27, 10)]), ink)
+		FloorLayout.RoomKind.TRANSMUTE:
+			# Círculo con un punto (anillo de transmutación)
+			c.shaded_box(24, 0, 16, 11, Color("f2e9d8"), 1)
+			c.ellipse(32, 5.5, 4.5, 4.5, ink)
+			c.ellipse(32, 5.5, 3, 3, Color("f2e9d8"))
+			c.rect(31, 4, 2, 3, ink)
 
 
 # ============================================================================ decoración
+
+## Dibujo en el suelo de una sala de alquimia, bajo sus pedestales o su pila.
+## Crisol: anillo chamuscado con grietas de brasa que une los dos pedestales (160x72).
+## Laboratorio: alfombra de trabajo con símbolos bajo los tres pedestales (300x60).
+## Pila: círculo de transmutación con triángulo y cuadrado inscritos (128x84).
+static func alchemy_floor(kind: int, _th: Dictionary) -> Canvas:
+	match kind:
+		FloorLayout.RoomKind.CRUCIBLE:
+			var c: Canvas = Canvas.new(160, 72)
+			var scorch: Color = Color(0.08, 0.03, 0.04, 0.45)
+			c.ellipse(80, 36, 78, 34, scorch)
+			c.ellipse(80, 36, 70, 28, Color(0.1, 0.04, 0.05, 0.25))
+			_ring(c, 80, 36, 74, 31, Color(0.75, 0.2, 0.25, 0.55))
+			_ring(c, 80, 36, 62, 25, Color(0.75, 0.2, 0.25, 0.35))
+			# Grietas de brasa entre los dos pedestales
+			var p: Vector2i = Vector2i(24, 34)
+			for i: int in 112:
+				c.px(p.x, p.y, Color(1.0, 0.45, 0.2, 0.55) if i % 3 != 0 else Color(1.0, 0.75, 0.3, 0.6))
+				p.x += 1
+				if PixelArt.hash_noise(i, 5, 611) > 0.7:
+					p.y = clampi(p.y + (1 if PixelArt.hash_noise(i, 6, 612) > 0.5 else -1), 30, 42)
+			for x: int in [44, 116]:
+				c.line(x, 22, x + 6, 30, Color(1.0, 0.45, 0.2, 0.4))
+				c.line(x, 50, x - 5, 42, Color(1.0, 0.45, 0.2, 0.4))
+			return c
+		FloorLayout.RoomKind.LAB:
+			var c2: Canvas = Canvas.new(300, 60)
+			var cloth: Color = Color(0.22, 0.32, 0.3, 0.55)
+			c2.rect(4, 6, 292, 48, cloth)
+			c2.rect(8, 10, 284, 40, Color(0.28, 0.42, 0.38, 0.45))
+			for x: int in range(4, 296, 2):
+				c2.px(x, 6, Color(0.78, 0.66, 0.35, 0.6))
+				c2.px(x, 53, Color(0.78, 0.66, 0.35, 0.6))
+			# Flecos
+			for x2: int in range(6, 296, 4):
+				c2.vline(x2, 54, 57, Color(0.78, 0.66, 0.35, 0.45))
+				c2.vline(x2, 2, 5, Color(0.78, 0.66, 0.35, 0.45))
+			# Símbolos de los cuatro elementos entre los pedestales
+			var ink: Color = Color(0.85, 0.8, 0.6, 0.5)
+			for cx: int in [86, 214]:
+				c2.line(cx - 6, 36, cx, 24, ink)
+				c2.line(cx + 6, 36, cx, 24, ink)
+				c2.hline(cx - 6, cx + 6, 36, ink)
+				c2.hline(cx - 4, cx + 4, 31, ink)
+			for cx2: int in [22, 278]:
+				_ring(c2, cx2, 30, 7, 7, ink)
+				c2.px(cx2, 30, ink)
+			return c2
+		FloorLayout.RoomKind.TRANSMUTE:
+			var c3: Canvas = Canvas.new(128, 84)
+			var glow: Color = Color(0.45, 0.6, 1.0, 0.18)
+			c3.ellipse(64, 42, 62, 40, glow)
+			var line_col: Color = Color(0.62, 0.74, 1.0, 0.6)
+			_ring(c3, 64, 42, 60, 38, line_col)
+			_ring(c3, 64, 42, 52, 32, Color(0.62, 0.74, 1.0, 0.4))
+			# Triángulo y cuadrado inscritos
+			var tri: Array[Vector2i] = [Vector2i(64, 10), Vector2i(109, 58), Vector2i(19, 58)]
+			for i: int in 3:
+				c3.line(tri[i].x, tri[i].y, tri[(i + 1) % 3].x, tri[(i + 1) % 3].y, line_col)
+			var sq: Array[Vector2i] = [Vector2i(37, 25), Vector2i(91, 25), Vector2i(91, 59), Vector2i(37, 59)]
+			for i2: int in 4:
+				c3.line(sq[i2].x, sq[i2].y, sq[(i2 + 1) % 4].x, sq[(i2 + 1) % 4].y, Color(0.62, 0.74, 1.0, 0.35))
+			# Marcas en el anillo
+			for i3: int in 12:
+				var a: float = TAU * i3 / 12.0
+				c3.rect(64 + roundi(cos(a) * 56) - 1, 42 + roundi(sin(a) * 35) - 1, 2, 2, Color(0.85, 0.9, 1.0, 0.55))
+			return c3
+	return Canvas.new(1, 1)
+
+
+## Anillo de 1 px (elipse sin relleno).
+static func _ring(c: Canvas, cx: float, cy: float, rx: float, ry: float, col: Color) -> void:
+	var steps: int = int(maxf(rx, ry) * 7.0)
+	var done: Dictionary = {}
+	for i: int in steps:
+		var a: float = TAU * i / steps
+		var p: Vector2i = Vector2i(roundi(cx + cos(a) * rx), roundi(cy + sin(a) * ry))
+		if not done.has(p):
+			done[p] = true
+			c.px(p.x, p.y, col)
 
 static func decal(kind: String, th: Dictionary, variant: int) -> Canvas:
 	var c: Canvas = Canvas.new(T, T)

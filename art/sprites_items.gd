@@ -151,6 +151,8 @@ static func hud_icon(kind: String) -> Canvas:
 
 ## Icono de 26x26 de un objeto: forma + dos colores.
 static func item_icon(shape: String, a: Color, b: Color) -> Canvas:
+	if shape == "reagent":
+		return reagent_flask(a, [], true)
 	var c: Canvas = Canvas.new(26, 26)
 	var dark: Color = Canvas.darker(a, 0.4)
 	match shape:
@@ -519,8 +521,90 @@ static func item_icon(shape: String, a: Color, b: Color) -> Canvas:
 			c.shaded_ellipse(19, 14, 4.5, 4, a, false)
 			c.shaded_ellipse(9, 20, 5, 4.5, Color("7a4a2a"), true)
 			c.hline(6, 12, 17, b)
+		"flask_belt":
+			# Faltriquera: cinto de cuero con dos frascos redondos en sus presillas.
+			c.shaded_box(1, 13, 24, 6, a, 2)
+			c.hline(2, 23, 15, Canvas.darker(a, 0.3))
+			c.shaded_box(11, 12, 4, 8, Color("e0a83a"), 1)
+			for fx: int in [6, 19]:
+				c.shaded_box(fx - 1, 3, 3, 4, Color("d0f0f8"), 0)
+				c.rect(fx - 1, 2, 3, 2, Color("a0704a"))
+				c.shaded_ellipse(fx + 0.5, 10, 4.5, 4.5, Color("d0f0f8"), true)
+				c.shaded_ellipse(fx + 0.5, 11, 3.5, 3.0, b if fx == 6 else Color("e0a83a"), true)
+				c.px(fx - 1, 8, Color.WHITE)
+		"chart":
+			# Tabla de afinidades: pergamino con una cuadrícula de símbolos.
+			c.shaded_box(3, 3, 20, 20, a, 1)
+			c.shaded_ellipse(3, 4, 2, 2, Canvas.darker(a, 0.15), false)
+			c.shaded_ellipse(23, 22, 2, 2, Canvas.darker(a, 0.15), false)
+			for i: int in 3:
+				c.hline(5, 21, 9 + i * 5, Canvas.darker(a, 0.35))
+				c.vline(9 + i * 5, 5, 21, Canvas.darker(a, 0.35))
+			c.hline(5, 21, 5, b)
+			c.vline(5, 5, 21, b)
+			for p: Vector2i in [Vector2i(7, 7), Vector2i(12, 12), Vector2i(17, 17), Vector2i(12, 7), Vector2i(7, 17), Vector2i(17, 12)]:
+				c.px(p.x, p.y, b)
+				c.px(p.x + 1, p.y, b)
+				c.px(p.x, p.y + 1, Canvas.darker(b, 0.2))
+		"double_flask":
+			# Matraz de doble fondo: un matraz con un tabique y dos líquidos.
+			c.shaded_box(10, 1, 6, 4, Color("a0704a"), 1)
+			c.shaded_box(10, 4, 6, 6, Color("d0f0f8"), 1)
+			c.shaded_ellipse(13, 16, 9.5, 9, Color("d0f0f8"), true)
+			c.shaded_ellipse(9, 18, 4.5, 5.5, a, true)
+			c.shaded_ellipse(17, 18, 4.5, 5.5, b, true)
+			c.vline(13, 9, 24, Color("8fb8c8"))
+			c.px(7, 12, Color.WHITE)
+			c.px(8, 11, Color.WHITE)
 		_:
 			c.shaded_ellipse(13, 13, 9, 9, a, true)
+	c.outline()
+	return c
+
+
+# ============================================================================ reactivos
+
+## Frasco de reactivo: matraz redondo con tapón de corcho, líquido `liquid` y la marca de su
+## aspecto (5x5, ver Reagents.LOOKS) pintada en el cristal. big = 26x26 (pausa y galería);
+## si no, 16x20 (suelo y marcador). Sin marca, una etiqueta de papel en blanco.
+static func reagent_flask(liquid: Color, mark: Array, big: bool) -> Canvas:
+	var w: int = 26 if big else 16
+	var h: int = 26 if big else 20
+	var c: Canvas = Canvas.new(w, h)
+	var glass: Color = Color("d0f0f8")
+	var cork: Color = Color("a0704a")
+	var cx: float = w * 0.5
+	var r: float = 10.0 if big else 6.5
+	var cy: float = h - r - 1.5
+	var neck_w: int = 6 if big else 4
+	var neck_x: int = int(cx) - (neck_w >> 1)
+	# Cuello y tapón
+	c.shaded_box(neck_x, int(cy - r) - (5 if big else 4), neck_w, (7 if big else 5), glass, 1)
+	c.shaded_box(neck_x - 1, int(cy - r) - (8 if big else 6), neck_w + 2, (4 if big else 3), cork, 1)
+	c.hline(neck_x - 1, neck_x + neck_w, int(cy - r) - (5 if big else 4), Canvas.darker(cork, 0.3))
+	# Cuerpo de cristal y líquido (con su superficie más clara)
+	c.shaded_ellipse(cx, cy, r, r, glass, true)
+	c.shaded_ellipse(cx, cy + r * 0.18, r - 1.2, r * 0.78, liquid, true)
+	c.hline(int(cx - r * 0.7), int(cx + r * 0.7), int(cy - r * 0.5), Canvas.lighter(liquid, 0.35))
+	# Burbujas
+	c.px(int(cx + r * 0.35), int(cy + r * 0.1), Canvas.lighter(liquid, 0.5))
+	c.px(int(cx - r * 0.45), int(cy + r * 0.45), Canvas.lighter(liquid, 0.4))
+	# Brillo del cristal
+	c.px(int(cx - r * 0.55), int(cy - r * 0.35), Color.WHITE)
+	c.px(int(cx - r * 0.45), int(cy - r * 0.5), Color(1, 1, 1, 0.8))
+	if mark.is_empty():
+		if big:
+			c.shaded_box(int(cx) - 4, int(cy) - 2, 8, 6, Color("e8dcc8"), 1)
+			c.hline(int(cx) - 2, int(cx) + 1, int(cy), Color("8a5a2e"))
+			c.hline(int(cx) - 2, int(cx) + 2, int(cy) + 2, Color("8a5a2e"))
+	else:
+		# La marca, clara sobre líquidos oscuros y oscura sobre los claros.
+		var ink: Color = Color("140e1a") if liquid.get_luminance() > 0.45 else Color("f4ecdf")
+		var at: Vector2i = Vector2i(int(cx) - 2, int(cy + r * 0.18) - 2)
+		if big:
+			c.shaded_box(at.x - 2, at.y - 2, 9, 9, Color("e8dcc8"), 1)
+			ink = Color("3a2418")
+		c.stencil(PackedStringArray(mark), {"#": ink}, at)
 	c.outline()
 	return c
 
@@ -594,6 +678,73 @@ static func gamble_table(broken: bool) -> Canvas:
 	c.shaded_box(29, 0, 6, 6, Color("f4ecdf"), 1)
 	c.px(31, 2, Color("140e1a"))
 	c.px(33, 4, Color("140e1a"))
+	c.outline()
+	return c
+
+
+## Pedestal del crisol maldito (32x26): brasero de hierro negro con brasas y cadenas.
+static func crucible_pedestal() -> Canvas:
+	var c: Canvas = Canvas.new(32, 26)
+	var iron: Color = Color("3a3040")
+	c.ellipse(16, 23, 14, 3, Color(0, 0, 0, 0.4))
+	# Patas en garra
+	for x: int in [7, 22]:
+		c.shaded_polygon(PackedVector2Array([Vector2(x, 14), Vector2(x + 3, 14), Vector2(x + 4, 24), Vector2(x - 1, 24)]), Canvas.darker(iron, 0.15))
+	# Cuenco del brasero
+	c.shaded_polygon(PackedVector2Array([Vector2(2, 5), Vector2(30, 5), Vector2(25, 16), Vector2(7, 16)]), iron)
+	c.hline(4, 27, 9, Canvas.lighter(iron, 0.2))
+	# Brasas al rojo en el borde
+	for i: int in 7:
+		var x2: int = 5 + i * 4
+		c.px(x2, 5, Color("ff8a3a"))
+		c.px(x2 + 1, 6, Color("e0404f"))
+	c.ellipse(16, 5, 12, 1.6, Color("b8323c"))
+	c.hline(8, 24, 5, Color("ffb03a"))
+	# Cadenas que cuelgan
+	for x3: int in [4, 27]:
+		for y: int in range(8, 18, 3):
+			c.px(x3, y, Color("8a8292"))
+			c.px(x3, y + 1, Color("5a5468"))
+	c.outline()
+	return c
+
+
+## Pila de transmutación (44x40): pila de piedra con un líquido azul que burbujea y un anillo
+## de latón con las cuatro marcas de la escalera. broken = pila partida y seca.
+static func transmute_pile(broken: bool) -> Canvas:
+	var c: Canvas = Canvas.new(44, 40)
+	var stone: Color = Color("6a6a7e")
+	var brass: Color = Color("c8a048")
+	var fluid: Color = Color("4fb8e0")
+	c.ellipse(22, 36, 19, 3.5, Color(0, 0, 0, 0.4))
+	# Pie
+	c.shaded_box(15, 22, 14, 13, Canvas.darker(stone, 0.1), 1)
+	c.shaded_box(11, 31, 22, 5, Canvas.darker(stone, 0.25), 1)
+	if broken:
+		c.shaded_polygon(PackedVector2Array([Vector2(3, 12), Vector2(20, 10), Vector2(18, 24), Vector2(6, 22)]), stone)
+		c.shaded_polygon(PackedVector2Array([Vector2(24, 11), Vector2(41, 13), Vector2(38, 23), Vector2(25, 25)]), Canvas.darker(stone, 0.1))
+		c.line(20, 10, 23, 26, Color("1a1420"))
+		c.ellipse(13, 15, 5, 1.5, Color("2a3a48"))
+		c.shaded_ellipse(36, 30, 3, 2, Color("8a8292"), false)
+		c.outline()
+		return c
+	# Cuenco
+	c.shaded_ellipse(22, 15, 19, 9, stone, false)
+	c.ellipse(22, 12, 16, 5.5, Canvas.darker(stone, 0.45))
+	# Líquido con burbujas
+	c.ellipse(22, 12.5, 14, 4.5, fluid)
+	c.ellipse(19, 11.5, 7, 2, Canvas.lighter(fluid, 0.3))
+	for b: Vector2i in [Vector2i(15, 12), Vector2i(26, 11), Vector2i(29, 14), Vector2i(21, 14)]:
+		c.px(b.x, b.y, Color("e8fbff"))
+	# Anillo de latón con runas
+	c.hline(5, 38, 19, brass)
+	c.hline(6, 37, 20, Canvas.darker(brass, 0.3))
+	for x: int in [9, 17, 26, 34]:
+		c.px(x, 19, Color("fff1a8"))
+	# Vapor
+	c.px(18, 4, Color(0.8, 0.95, 1.0, 0.6))
+	c.px(19, 2, Color(0.8, 0.95, 1.0, 0.4))
+	c.px(26, 5, Color(0.8, 0.95, 1.0, 0.5))
 	c.outline()
 	return c
 

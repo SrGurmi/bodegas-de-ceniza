@@ -149,6 +149,150 @@ static func nix_body(frame: int, side: bool, pal: Dictionary = {}) -> Canvas:
 	return c
 
 
+# ============================================================================ Orso
+
+const ORSO_SKIN: Color = Color("d9a27a")
+const ORSO_HAIR: Color = Color("b0562a")
+const ORSO_CAP: Color = Color("2f6a52")
+const ORSO_SHIRT: Color = Color("c8a050")
+const ORSO_APRON: Color = Color("6a4228")
+const COPPER: Color = Color("c2743a")
+
+
+## Cabeza de un aprendiz con dibujo propio (Characters: "drawn").
+static func head_for(art: String, dir: int, blink: bool) -> Canvas:
+	match art:
+		"orso": return orso_head(dir, blink)
+	return nix_head(dir, blink)
+
+
+static func body_for(art: String, frame: int, side: bool) -> Canvas:
+	match art:
+		"orso": return orso_body(frame, side)
+	return nix_body(frame, side)
+
+
+## Orso, aprendiz de destilador: gorro de lana con borla de corcho, rizos cobrizos que asoman,
+## anteojos redondos de latón y pecas. dir: 0 abajo, 1 lado (derecha), 2 arriba.
+static func orso_head(dir: int, blink: bool = false) -> Canvas:
+	var c: Canvas = Canvas.new(28, 28)
+	var fx: float = 14.0 if dir != 1 else 16.0
+	# Rizos detrás de la cara (asoman por los lados y la nuca)
+	for p: Vector2 in [Vector2(5, 16), Vector2(23, 16), Vector2(6, 20), Vector2(22, 20)]:
+		if dir == 1 and p.x > 14.0:
+			continue
+		c.shaded_ellipse(p.x, p.y, 3.2, 3.0, ORSO_HAIR, false)
+	if dir == 2:
+		# De espaldas: nuca llena de rizos bajo el gorro
+		c.shaded_ellipse(14, 18, 10, 7, ORSO_HAIR, false)
+		for i: int in 4:
+			c.px(8 + i * 4, 21, Canvas.darker(ORSO_HAIR, 0.3))
+			c.px(9 + i * 4, 23, Canvas.darker(ORSO_HAIR, 0.3))
+	else:
+		# Cara
+		c.shaded_ellipse(fx, 17, 9.0 if dir == 0 else 8.0, 8.5, ORSO_SKIN, false, 0.35)
+	# Gorro de lana: copa, vuelta con canalé y borla de corcho
+	c.shaded_ellipse(14, 9, 11, 7.5, ORSO_CAP, false)
+	c.shaded_box(3, 10, 22, 4, Canvas.darker(ORSO_CAP, 0.12), 2)
+	for x: int in range(4, 25, 2):
+		c.vline(x, 11, 12, Canvas.darker(ORSO_CAP, 0.32))
+	var tassel_x: float = 9.0 if dir == 1 else 14.0
+	c.shaded_ellipse(tassel_x, 2.5, 2.6, 2.4, Color("c9a77c"), true)
+	if dir != 2:
+		# Mechón bajo el gorro
+		c.px(int(fx) - 4, 14, ORSO_HAIR)
+		c.px(int(fx) - 3, 14, ORSO_HAIR)
+		c.px(int(fx) + 3, 14, ORSO_HAIR)
+		if dir == 0:
+			_orso_lens(c, 10, 17, blink)
+			_orso_lens(c, 18, 17, blink)
+			c.hline(12, 16, 16, Canvas.darker(BRASS, 0.2))
+			# Pecas y boca
+			for p2: Vector2i in [Vector2i(7, 20), Vector2i(9, 21), Vector2i(19, 21), Vector2i(21, 20)]:
+				c.px(p2.x, p2.y, Color("b86a48"))
+			c.hline(13, 15, 23, Canvas.darker(ORSO_SKIN, 0.45))
+			c.px(16, 22, Canvas.darker(ORSO_SKIN, 0.45))
+		else:
+			_orso_lens(c, 20, 17, blink)
+			c.hline(10, 16, 16, Canvas.darker(BRASS, 0.2))
+			c.px(22, 21, Color("b86a48"))
+			c.px(21, 23, Canvas.darker(ORSO_SKIN, 0.45))
+			c.px(22, 23, Canvas.darker(ORSO_SKIN, 0.45))
+			# Oreja
+			c.shaded_ellipse(11, 18, 1.8, 2.4, Canvas.darker(ORSO_SKIN, 0.08), false)
+	c.outline()
+	return c
+
+
+## Anteojo redondo de latón con el ojo detrás.
+static func _orso_lens(c: Canvas, x: int, y: int, blink: bool) -> void:
+	c.ellipse(x + 0.5, y + 0.5, 3.6, 3.6, Canvas.darker(BRASS, 0.15))
+	c.ellipse(x + 0.5, y + 0.5, 2.6, 2.6, Color("e8f4f0"))
+	if blink:
+		c.hline(x - 1, x + 1, y + 1, EYE)
+	else:
+		c.rect(x, y - 1, 2, 3, EYE)
+		c.px(x, y - 1, Color.WHITE)
+	c.px(x - 2, y - 2, Color.WHITE)
+
+
+## Cuerpo de Orso: camisa mostaza, mandil de cuero, serpentín de cobre en bandolera y un
+## alambique pequeño a la espalda. frame 0 quieto, 1 y 2 pasos; side = de perfil.
+static func orso_body(frame: int, side: bool) -> Canvas:
+	var c: Canvas = Canvas.new(20, 16)
+	var l_off: int = 0
+	var r_off: int = 0
+	if frame == 1:
+		l_off = -2
+		r_off = 1
+	elif frame == 2:
+		l_off = 1
+		r_off = -2
+	var boot: Color = Color("3a2a26")
+	# Alambique a la espalda (asoma por arriba y, de perfil, por detrás)
+	if side:
+		c.shaded_ellipse(4.5, 6, 3.5, 4.5, COPPER, true)
+		c.rect(3, 1, 3, 2, Canvas.darker(COPPER, 0.25))
+	else:
+		c.shaded_ellipse(10, 3, 6, 3, COPPER, true)
+	if side:
+		c.shaded_box(7 + l_off, 11, 4, 5, boot, 1)
+		c.shaded_box(9 + r_off, 11, 4, 5, Canvas.darker(boot, 0.15), 1)
+	else:
+		c.shaded_box(6, 11 + mini(l_off, 0), 4, 5 - mini(l_off, 0), boot, 1)
+		c.shaded_box(10, 11 + mini(r_off, 0), 4, 5 - mini(r_off, 0), boot, 1)
+	# Camisa
+	c.shaded_polygon(PackedVector2Array([Vector2(5, 1), Vector2(15, 1), Vector2(16, 13), Vector2(4, 13)]), ORSO_SHIRT)
+	# Mandil de cuero con bolsillo
+	if side:
+		c.shaded_polygon(PackedVector2Array([Vector2(11, 4), Vector2(15, 4), Vector2(16, 13), Vector2(11, 13)]), ORSO_APRON)
+	else:
+		c.shaded_polygon(PackedVector2Array([Vector2(7, 4), Vector2(13, 4), Vector2(14, 13), Vector2(6, 13)]), ORSO_APRON)
+		c.rect(8, 9, 4, 2, Canvas.darker(ORSO_APRON, 0.3))
+	c.hline(4, 15, 12, Canvas.darker(ORSO_APRON, 0.35))
+	# Serpentín de cobre en bandolera, con su espiral en la cadera
+	if side:
+		c.line(6, 2, 12, 8, COPPER)
+		c.line(6, 1, 12, 7, Canvas.lighter(COPPER, 0.3))
+		c.shaded_ellipse(13, 9, 2.0, 2.0, COPPER, true)
+	else:
+		c.line(5, 1, 14, 8, COPPER)
+		c.line(6, 1, 15, 8, Canvas.lighter(COPPER, 0.3))
+		c.shaded_ellipse(15, 9.5, 2.2, 2.2, COPPER, true)
+		c.px(15, 9, Canvas.darker(COPPER, 0.4))
+	# Brazos
+	if side:
+		c.shaded_ellipse(9, 6, 2.2, 3.5, Canvas.darker(ORSO_SHIRT, 0.1))
+		c.shaded_ellipse(9.5, 9.5, 1.6, 1.4, ORSO_SKIN, false)
+	else:
+		c.shaded_ellipse(3.5, 6, 2.0, 3.5, Canvas.darker(ORSO_SHIRT, 0.1))
+		c.shaded_ellipse(16.5, 6, 2.0, 3.5, Canvas.darker(ORSO_SHIRT, 0.1))
+		c.shaded_ellipse(3.5, 9.5, 1.6, 1.4, ORSO_SKIN, false)
+		c.shaded_ellipse(16.5, 9.5, 1.6, 1.4, ORSO_SKIN, false)
+	c.outline()
+	return c
+
+
 ## Gota de esencia (proyectil del jugador).
 static func tear(base: Color = ESSENCE, size: int = 10) -> Canvas:
 	var c: Canvas = Canvas.new(size + 2, size + 2)

@@ -1,10 +1,11 @@
 class_name Pickup
 extends Area2D
-## Recogible: corazones, monedas, bombas, llaves y cofres. Con `price` > 0 es un artículo de tienda.
+## Recogible: corazones, monedas, bombas, llaves, cofres y reactivos. Con `price` > 0 es un
+## artículo de tienda.
 
 signal chest_opened(position: Vector2)
 
-enum Kind { HEART_HALF, HEART_FULL, COIN, COIN_BIG, BOMB, KEY, CHEST, CHEST_LOCKED, CHEST_OPEN }
+enum Kind { HEART_HALF, HEART_FULL, COIN, COIN_BIG, BOMB, KEY, CHEST, CHEST_LOCKED, CHEST_OPEN, REAGENT }
 
 const FRICTION: float = 300.0
 ## Zona en la que pueden quedar los recogibles (interior de la sala con margen).
@@ -12,6 +13,8 @@ const MARGIN: float = 14.0
 
 var kind: Kind = Kind.COIN
 var price: int = 0
+## Reactivo que contiene (solo Kind.REAGENT; ver game/reagents.gd).
+var reagent: StringName = &""
 var velocity: Vector2 = Vector2.ZERO
 var _bob: float = 0.0
 
@@ -35,6 +38,14 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
+	if kind == Kind.REAGENT:
+		# Frasco con el aspecto que tiene en esta partida (la marca ya lo distingue sin color).
+		sprite.texture = Art.reagent_icon(Game.reagent_look(reagent))
+		shadow.texture = Art.tex(&"shadow_s")
+		label.visible = price > 0
+		label.text = "%d" % price
+		set_deferred("monitoring", true)
+		return
 	sprite.texture = Art.tex(texture_id(kind))
 	if Settings.colorblind:
 		# Contorno claro y candado visible: no dependen solo del color.
@@ -59,11 +70,12 @@ func _physics_process(delta: float) -> void:
 		var bounds: Rect2 = Tiles.inner_rect().grow(-MARGIN)
 		position.x = clampf(position.x, bounds.position.x, bounds.end.x)
 		position.y = clampf(position.y, bounds.position.y, bounds.end.y)
-	if kind == Kind.KEY or kind == Kind.COIN or kind == Kind.COIN_BIG or kind == Kind.HEART_FULL or kind == Kind.HEART_HALF:
+	if kind == Kind.KEY or kind == Kind.COIN or kind == Kind.COIN_BIG or kind == Kind.HEART_FULL or kind == Kind.HEART_HALF \
+			or kind == Kind.REAGENT:
 		_bob += delta * 4.0
 		sprite.position.y = -8.0 + sin(_bob) * 1.5
 		# Brillo periódico de las monedas
-		if kind != Kind.HEART_FULL and kind != Kind.HEART_HALF:
+		if kind != Kind.HEART_FULL and kind != Kind.HEART_HALF and kind != Kind.REAGENT:
 			sprite.modulate = Color.WHITE * (1.0 + maxf(0.0, sin(_bob * 1.5) - 0.85) * 3.0)
 
 
@@ -92,6 +104,8 @@ func _try_collect(player: Player) -> void:
 			Game.add_bombs(1)
 		Kind.KEY:
 			Game.add_keys(1)
+		Kind.REAGENT:
+			Game.add_reagent(reagent)
 		Kind.CHEST, Kind.CHEST_LOCKED:
 			if kind == Kind.CHEST_LOCKED and not Game.use_key():
 				Events.key_needed.emit(global_position)
@@ -120,6 +134,8 @@ func _play_collect_sound() -> void:
 			Audio.play(&"bomb_pickup", -4.0)
 		Kind.KEY:
 			Audio.play(&"key", -4.0)
+		Kind.REAGENT:
+			Audio.play(&"item", -8.0, 1.5)
 		_:
 			Audio.play(&"pickup", -10.0)
 
@@ -128,6 +144,7 @@ func _sparkle_color() -> Color:
 	match kind:
 		Kind.HEART_HALF, Kind.HEART_FULL: return Color("ff6070")
 		Kind.KEY, Kind.COIN, Kind.COIN_BIG: return Color("ffe080")
+		Kind.REAGENT: return Reagents.look_color(Game.reagent_look(reagent))
 	return Color(0.9, 0.9, 1.0)
 
 
@@ -137,6 +154,8 @@ func _can_take(player: Player) -> bool:
 			return player.stats.halves < player.stats.max_halves
 		Kind.CHEST_LOCKED:
 			return Game.keys > 0 or price > 0
+		Kind.REAGENT:
+			return Game.can_take_reagent()
 	return true
 
 
@@ -151,6 +170,7 @@ static func texture_id(k: Kind) -> StringName:
 		Kind.CHEST: return &"pickup_chest"
 		Kind.CHEST_LOCKED: return &"pickup_chest_locked"
 		Kind.CHEST_OPEN: return &"pickup_chest_open"
+		Kind.REAGENT: return &"hud_reagent"
 	return &"pickup_coin"
 
 

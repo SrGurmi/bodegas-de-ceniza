@@ -7,6 +7,8 @@ const HEART_STEP: int = 17
 const HEARTS_PER_ROW: int = 6
 const HEARTS_ORIGIN: Vector2 = Vector2(58, 14)
 const ITEMS_ORIGIN: Vector2 = Vector2(14, 52)
+## Frascos de reactivo, debajo de los consumibles (uno o dos huecos).
+const REAGENTS_ORIGIN: Vector2 = Vector2(12, 106)
 const OUTLINE: Color = Color("140e1a")
 
 var _halves: int = 6
@@ -67,6 +69,9 @@ func _ready() -> void:
 	_active = Game.active_item
 	_charge = Game.active_charge
 	Events.pickup_collected.connect(_on_pickup)
+	Events.reagents_changed.connect(queue_redraw)
+	Events.player_stats_changed.connect(func(_s: PlayerStats) -> void: queue_redraw())
+	Events.reagent_used.connect(_on_reagent_used)
 	Events.key_needed.connect(_on_key_needed)
 	Events.locked_door_seen.connect(_on_locked_door_seen)
 	_hint = Label.new()
@@ -156,6 +161,8 @@ func _on_item(item: Resource) -> void:
 func _on_pickup(kind: StringName, _amount: int) -> void:
 	if kind == &"bomb" and Settings.take_hint("bomb"):
 		_show_hint(TouchInput.side_text("HINT_BOMB_TOUCH") if TouchInput.visible_now() else tr("HINT_BOMB") % InputBindings.both_names(&"bomb"))
+	elif kind == &"reagent" and Settings.take_hint("reagent"):
+		_show_hint(tr("HINT_REAGENT_TOUCH") if TouchInput.visible_now() else tr("HINT_REAGENT") % InputBindings.both_names(&"use_consumable"))
 	elif kind == &"key" and Settings.take_hint("key"):
 		_show_hint(tr("HINT_KEY"))
 
@@ -195,6 +202,12 @@ func _show_hint(text: String) -> void:
 	_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.3)
 	_hint_tween.tween_interval(5.0)
 	_hint_tween.tween_property(_hint, "modulate:a", 0.0, 0.6)
+
+
+## Al beber un reactivo se descubre qué era: su nombre y lo que hace.
+func _on_reagent_used(id: StringName) -> void:
+	var col: Color = Color("e07080") if Reagents.is_bad(id) else Reagents.look_color(Game.reagent_look(id)).lerp(Color.WHITE, 0.4)
+	_show_item_banner(Reagents.display_name(id), Reagents.effect_text(id), col)
 
 
 func _on_boss_spawned(boss_name: String, max_hp: float) -> void:
@@ -272,6 +285,7 @@ func _draw() -> void:
 	_draw_counter(0, &"hud_coin", _coins)
 	_draw_counter(1, &"hud_bomb", _bombs)
 	_draw_counter(2, &"hud_key", _keys)
+	_draw_reagents()
 
 
 ## Barra de vida del jefe sobre el muro inferior (con daño reciente en blanco).
@@ -322,6 +336,29 @@ func _draw_active() -> void:
 		draw_rect(r, col)
 	if ready:
 		queue_redraw()
+
+
+## Huecos de reactivo: el frasco con el color de esta partida (o una silueta tenue si está
+## vacío, para que se sepa que existe) y la tecla para beberlo.
+func _draw_reagents() -> void:
+	var cap: int = Game.reagent_capacity()
+	for i: int in cap:
+		var box: Rect2 = Rect2(REAGENTS_ORIGIN + Vector2(i * 22, 0), Vector2(20, 24))
+		draw_rect(box, Color(OUTLINE, 0.7))
+		draw_rect(box.grow(-1), Color(0.18, 0.14, 0.24, 0.6))
+		if i < Game.reagents.size():
+			var id: StringName = Game.reagents[i]
+			var tex: Texture2D = Art.reagent_icon(Game.reagent_look(id))
+			draw_texture(tex, box.position + Vector2(2, 2), Color.WHITE if i == 0 else Color(0.75, 0.75, 0.8))
+		else:
+			draw_texture(Art.tex(&"hud_reagent"), box.position + Vector2(2, 2), Color(1, 1, 1, 0.18))
+	if not Game.reagents.is_empty() and not TouchInput.visible_now():
+		var font: Font = get_theme_default_font()
+		var key: String = InputBindings.key_name(&"use_consumable")
+		var fs: int = _text_size()
+		var kpos: Vector2 = REAGENTS_ORIGIN + Vector2(6, 34 + (fs - 8) * 0.5)
+		draw_string_outline(font, kpos, key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, OUTLINE)
+		draw_string(font, kpos, key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("c8bce0"))
 
 
 func _draw_hearts() -> void:

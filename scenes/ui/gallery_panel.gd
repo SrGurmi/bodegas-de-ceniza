@@ -2,7 +2,7 @@ class_name GalleryPanel
 extends Control
 ## Galería de objetos: todos los del catálogo en una rejilla. Los recogidos alguna vez se ven
 ## con su nombre y descripción; los demás salen como silueta (y en rojo si aún los bloquea un
-## logro). Se abre desde el título.
+## logro). Detrás van los reactivos, que se apuntan al beberlos. Se abre desde el título.
 
 signal closed
 
@@ -41,9 +41,11 @@ func _ready() -> void:
 
 
 func open() -> void:
-	_grid.items = ContentDB.items()
+	_grid.items = ContentDB.items().duplicate()
+	_grid.items.append_array(Reagents.gallery_items())
 	_grid.selected = clampi(_grid.selected, 0, maxi(0, _grid.items.size() - 1))
-	_panel.title = tr("GALLERY_TITLE") % [discovered_count(Progress.data), _grid.items.size()]
+	var known: int = discovered_count(Progress.data) + Progress.data.reagents_known.size()
+	_panel.title = tr("GALLERY_TITLE") % [known, _grid.items.size()]
 	_panel.queue_redraw()
 	_grid.queue_redraw()
 	visible = true
@@ -69,6 +71,9 @@ static func discovered_count(d: ProgressData) -> int:
 
 ## Qué se sabe de un objeto: "known" (recogido), "locked" (lo bloquea un logro) o "unknown".
 static func item_state(it: ItemData, d: ProgressData) -> String:
+	var reagent: StringName = Reagents.id_of_item(it)
+	if reagent != &"":
+		return "known" if d.reagents_known.has(reagent) else "unknown"
 	if d.is_discovered(it.id):
 		return "known"
 	if Unlocks.ITEMS.has(it.id) and not d.has(Unlocks.ITEMS[it.id]):
@@ -183,6 +188,17 @@ class Grid extends Control:
 		draw_texture_rect(Art.item_icon(it), Rect2(Vector2(6, top + 9), Vector2(52, 52)), false, _tint(state))
 		var font: Font = get_theme_default_font()
 		var x: float = 68.0
+		var reagent: StringName = Reagents.id_of_item(it)
+		if reagent != &"":
+			if state == "known":
+				_text(font, Vector2(x, top + 16), Reagents.display_name(reagent), GOLD)
+				_text(font, Vector2(x, top + 30), tr("PAUSE_REAGENT_KIND"), Color("e07080") if Reagents.is_bad(reagent) else Color("f0a0d0"))
+				_text(font, Vector2(x, top + 44), Reagents.effect_text(reagent), Color("7ee08a"))
+				_text(font, Vector2(x, top + 58), Reagents.description(reagent), Color("9a90b0"))
+			else:
+				_text(font, Vector2(x, top + 16), tr("GALLERY_REAGENT_UNKNOWN"), Color("9a90b0"))
+				_text(font, Vector2(x, top + 30), tr("GALLERY_REAGENT_UNKNOWN_DESC"), Color("6a6080"))
+			return
 		if state == "known":
 			_text(font, Vector2(x, top + 16), I18n.item_name(it), GOLD)
 			var kind: String = tr("GALLERY_ACTIVE") % it.charge if it.active else tr("GALLERY_PASSIVE")

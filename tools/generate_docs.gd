@@ -41,6 +41,9 @@ const FLAGS: Dictionary = {
 	"map": "Revela el mapa de cada planta",
 	"more_drops": "Más recompensas al limpiar salas",
 	"big_bombs": "Bombas más grandes",
+	"reagent_pouch": "Llevas 2 reactivos en vez de 1",
+	"identify_reagents": "Identifica todos los reactivos de la partida",
+	"reagent_double": "Los reactivos hacen el doble de efecto (también los malos)",
 }
 
 ## Qué hace cada activo (ver game/active_items.gd).
@@ -118,6 +121,16 @@ func _initialize() -> void:
 	md.append("|---|---|---|---|")
 	for e: Dictionary in actives:
 		md.append("| **%s** | %s | %d | %s |" % [e["display_name"], ACTIVE_DETAILS.get(e["id"], e["description"]), e.get("charge", 0), _pools(e)])
+	md.append("")
+	md.append("## Reactivos (%d)\n" % Reagents.LIST.size())
+	md.append("Frascos de un solo uso que se beben con **Q** (LB en el mando). Salen en las recompensas de las salas y los cofres (poco), en la tienda (4 monedas) y en la sala secreta. Se lleva uno (dos con la Faltriquera de vidrio) y, con el cupo lleno, no se puede coger otro.")
+	md.append("Aparecen **sin identificar**: cada partida reparte por semilla un color y una marca a cada reactivo, y solo se sabe qué es al beberlo (o con la Tabla de afinidades). La pausa muestra los frascos de la partida y la galería los bebidos alguna vez.\n")
+	md.append("| Reactivo | Qué hace |")
+	md.append("|---|---|")
+	TranslationServer.set_locale("es")
+	for def: Dictionary in Reagents.LIST:
+		var rid: String = String(def["id"]).to_upper()
+		md.append("| **%s**%s | %s |" % [tr("REAGENT_%s_NAME" % rid), " (malo)" if def.get("bad", false) else "", tr("REAGENT_%s_EFFECT" % rid)])
 	md.append("")
 	md.append("## Sinergias (%d)\n" % ItemTable.SYNERGIES.size())
 	md.append("| Sinergia | Requiere | Bonus |")

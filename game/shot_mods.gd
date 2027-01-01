@@ -52,20 +52,88 @@ static func nearest_enemy(from: Vector2, max_dist: float, tree: SceneTree, skip:
 	return best
 
 
-## Gira hacia el enemigo más cercano.
+## Teledirigida: al salir elige el enemigo más a mano en la dirección en la que se apunta (un
+## cono delante, no el más cercano en cualquier sitio) y gira hacia él con un giro máximo por
+## segundo. Apunta al cuerpo dibujado (sigue a los que saltan o vuelan) con algo de adelanto.
+## No orbita: si el objetivo queda detrás o ya ha girado demasiado, sigue recta.
 class Homing extends ShotModifier:
-	const TURN: float = 5.0
-	const RANGE: float = 220.0
+	## Giro máximo (rad/s) y giro total antes de rendirse (rad).
+	const TURN: float = 3.6
+	const MAX_TOTAL_TURN: float = PI * 0.85
+	const RANGE: float = 260.0
+	## Mitad del cono de elección, medido desde la dirección del disparo.
+	const CONE: float = PI * 0.33
+	## Más allá de este ángulo el objetivo ha quedado atrás: se deja de girar.
+	const GIVE_UP: float = PI * 0.6
+	## Fracción del adelanto (0 = apunta adonde está; 1 = adonde estará al llegar).
+	const LEAD: float = 0.6
+
+	func on_fire(p: Projectile) -> void:
+		p.data["home_aim"] = p.velocity.normalized()
 
 	func on_physics(p: Projectile, delta: float) -> void:
-		var target: Node2D = ShotMods.nearest_enemy(p.global_position, RANGE, p.get_tree())
-		if target == null:
+		if p.data.get("home_done", false):
 			return
-		var want: Vector2 = (target.global_position + Vector2(0, -10) - p.global_position).normalized()
+		var target: Node2D = p.data.get("home_target") as Node2D if is_instance_valid(p.data.get("home_target")) else null
+		if target == null or target.is_queued_for_deletion() or (target.has_method("is_targetable") and not target.is_targetable()):
+			var aim: Vector2 = p.data.get("home_aim", p.velocity.normalized())
+			target = Homing.pick_target(p.global_position, aim, p.get_tree())
+			p.data["home_target"] = target
+			if target == null:
+				return
 		var speed: float = p.velocity.length()
 		var dir: Vector2 = p.velocity.normalized()
-		var ang: float = clampf(dir.angle_to(want), -TURN * delta, TURN * delta)
-		p.velocity = dir.rotated(ang) * speed
+		var to: Vector2 = Homing.aim_point(target, p.global_position, speed) - p.global_position
+		var ang: float = dir.angle_to(to)
+		if absf(ang) > GIVE_UP:
+			p.data["home_done"] = true
+			return
+		var step: float = clampf(ang, -TURN * delta, TURN * delta)
+		var total: float = float(p.data.get("home_turned", 0.0)) + absf(step)
+		p.data["home_turned"] = total
+		if total > MAX_TOTAL_TURN:
+			p.data["home_done"] = true
+		p.velocity = dir.rotated(step) * speed
+
+	## El enemigo que mejor encaja con la dirección `aim` desde `from`: dentro del cono y del
+	## alcance, puntuando la distancia y lo desviado que está (mejor de frente y cerca).
+	static func pick_target(from: Vector2, aim: Vector2, tree: SceneTree) -> Node2D:
+		var best: Node2D = null
+		var best_score: float = INF
+		for e: Node in tree.get_nodes_in_group(&"enemies"):
+			var n: Node2D = e as Node2D
+			if n == null or n.is_queued_for_deletion():
+				continue
+			if n.has_method("is_targetable") and not n.is_targetable():
+				continue
+			var to: Vector2 = Homing.body_center(n) - from
+			var d: float = to.length()
+			if d > RANGE:
+				continue
+			var off: float = absf(aim.angle_to(to)) if d > 0.001 else 0.0
+			if off > CONE:
+				continue
+			var score: float = d * (1.0 + 2.0 * off / CONE)
+			if score < best_score:
+				best_score = score
+				best = n
+		return best
+
+	## Centro de la zona de impacto (el sprite, que sube al saltar), o los pies si no la tiene.
+	static func body_center(n: Node2D) -> Vector2:
+		var hb: Variant = n.get("shot_hurtbox")
+		if hb is ShotHurtbox and is_instance_valid(hb):
+			return n.global_position + (hb as ShotHurtbox).rect().get_center()
+		return n.global_position + Vector2(0, -10)
+
+	## Punto al que apuntar: el centro del cuerpo con parte del adelanto por su velocidad.
+	static func aim_point(n: Node2D, from: Vector2, speed: float) -> Vector2:
+		var c: Vector2 = Homing.body_center(n)
+		var v: Variant = n.get("velocity")
+		if v is Vector2 and speed > 1.0:
+			var t: float = minf(from.distance_to(c) / speed, 0.5)
+			c += (v as Vector2) * t * LEAD
+		return c
 
 
 ## Atraviesa enemigos (no muros ni rocas).

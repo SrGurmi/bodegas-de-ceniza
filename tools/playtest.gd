@@ -5,11 +5,16 @@ extends SceneTree
 ## Acciones: +accion (pulsar), -accion (soltar), tap:accion (pulsar y soltar), shot (captura), quit.
 ## spawn:id_enemigo:N suelta enemigos; god activa la invulnerabilidad.
 ## give:id_objeto da un objeto (ver game/item_table.gd).
+## champion:id_enemigo:principio:N suelta N campeones (principios en game/champions.gd).
+## boss:variant / boss:normal pone el jefe de la planta actual (o su variante) en la sala;
+## boss_phase2 lo deja en la fase 2; kill_enemies mata a los enemigos que no son jefes.
 ## key:Q pulsa y suelta una tecla física real (para probar controles reasignados);
 ## +key:Q / -key:Q la mantienen o la sueltan. setting:nombre=valor cambia una opción de Settings.
 ## touch:N:x:y apoya el dedo N en (x, y) del viewport de 640x360; drag:N:x:y lo arrastra y
 ## lift:N lo levanta (eventos InputEventScreenTouch/Drag reales, como en un móvil).
 ## PLAYTEST_SCENE=res://ruta.tscn cambia la escena inicial (por defecto la partida).
+## PLAYTEST_CHARACTER=orso juega con otro aprendiz. reagent:id da un reactivo (ver
+## game/reagents.gd) y drop_reagent:N suelta N frascos al azar en la sala actual.
 
 var _frame: int = 0
 var _out_dir: String = "user://"
@@ -33,6 +38,9 @@ func _initialize() -> void:
 	var scene_path: String = OS.get_environment("PLAYTEST_SCENE")
 	if scene_path == "":
 		scene_path = "res://scenes/main.tscn"
+	var character: String = OS.get_environment("PLAYTEST_CHARACTER")
+	if character != "":
+		root.get_node("Game").character = StringName(character)
 	var main: PackedScene = load(scene_path)
 	var inst: Node = main.instantiate()
 	root.add_child(inst)
@@ -125,6 +133,35 @@ func _process(_delta: float) -> bool:
 			for i: int in (int(spec2[1]) if spec2.size() > 1 else 3):
 				var pos2: Vector2 = room2.to_global(Tiles.inner_rect().get_center() + Vector2(randf_range(40, 200), randf_range(-80, 80)))
 				room2.spawn_enemy(edata, pos2, i)
+		elif action.begins_with("champion:"):
+			# champion:id_enemigo:principio:N suelta N campeones en la mitad derecha de la sala.
+			var spec3: PackedStringArray = action.substr(9).split(":")
+			var room3: Node = root.get_node("Main/FloorManager").current
+			var cdata: EnemyData = ContentDB.enemy(StringName(spec3[0]))
+			for i: int in (int(spec3[2]) if spec3.size() > 2 else 1):
+				# Rejilla de 4 columnas según los enemigos que ya hay: varios campeones no se pisan.
+				var idx: int = room3.enemies.get_child_count()
+				var pos3: Vector2 = room3.to_global(Tiles.inner_rect().get_center() + Vector2(-165 + 110 * (idx % 4), -70 + 110 * (floori(idx / 4.0) % 2)))
+				var ce: Node = room3.spawn_enemy(cdata, pos3, i)
+				ce.call(&"make_champion", StringName(spec3[1]))
+		elif action.begins_with("boss:"):
+			# boss:variant / boss:normal pone el jefe de la planta actual en la sala.
+			var room4: Node = root.get_node("Main/FloorManager").current
+			var game4: Node = root.get_node("Game")
+			# Sin nombrar Room ni Boss: este script se compila antes de que existan los autoloads.
+			var boss: Node2D = load("res://scenes/rooms/room.gd").boss_for_floor(game4.floor_number, 0.0 if action.substr(5) == "variant" else 1.0)
+			boss.call(&"setup", game4.floor_number, 1)
+			room4.enemies.add_child(boss)
+			boss.global_position = room4.to_global(Tiles.inner_rect().get_center() + Vector2(90, -30))
+		elif action == "kill_enemies":
+			# Mata a todos los enemigos que no son jefes (para ver lo que dejan al morir).
+			for e: Node in get_nodes_in_group(&"enemies"):
+				if not e.is_in_group(&"boss") and e.has_method("die"):
+					e.call(&"die")
+		elif action.begins_with("boss_phase2"):
+			# Baja al jefe presente justo por debajo de la mitad de su vida (fase 2).
+			for b: Node in get_nodes_in_group(&"boss"):
+				b.call(&"hurt", float(b.get(&"hp")) - float(b.get(&"max_hp")) * 0.49, Vector2.ZERO, false)
 		elif action == "god":
 			root.get_node("Game").god_mode = true
 		elif action.begins_with("floor:"):
@@ -139,6 +176,14 @@ func _process(_delta: float) -> bool:
 				root.get_node("Game").add_item(item)
 			else:
 				push_error("[playtest] objeto desconocido " + action.substr(5))
+		elif action.begins_with("reagent:"):
+			root.get_node("Game").add_reagent(StringName(action.substr(8)))
+		elif action.begins_with("drop_reagent:"):
+			var room3: Node = root.get_node("Main/FloorManager").current
+			# Pickup nombra autoloads: se carga en tiempo de ejecución para que este script compile.
+			var reagent_kind: int = load("res://scenes/pickups/pickup.gd").Kind.REAGENT
+			for i: int in int(action.substr(13)):
+				room3.spawn_pickup(reagent_kind, Tiles.inner_rect().get_center() + Vector2(-60 + i * 40, 50))
 		elif action.begins_with("call:"):
 			# call:NodePath.method — para atajos de depuración.
 			var spec: PackedStringArray = action.substr(5).split(".")

@@ -24,4 +24,7 @@ static func room_accent(kind: FloorLayout.RoomKind) -> Color:
 		FloorLayout.RoomKind.CHALLENGE: return PAL["p"]
 		FloorLayout.RoomKind.ALTAR: return PAL["w"]
 		FloorLayout.RoomKind.GAMBLE: return Color("e07a3a")
+		FloorLayout.RoomKind.CRUCIBLE: return Color("c0397a")
+		FloorLayout.RoomKind.LAB: return Color("4fc0a8")
+		FloorLayout.RoomKind.TRANSMUTE: return Color("6a8cff")
 	return PAL["m"]

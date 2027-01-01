@@ -1,6 +1,6 @@
 class_name OptionsMenu
 extends Control
-## Opciones: volumen, pantalla, disparo en 8 direcciones, temblor, partículas, FPS, idioma,
+## Opciones: volumen, pantalla, disparo en 8 direcciones, temblor, micro pausa, partículas, FPS, idioma,
 ## accesibilidad (daltonismo, texto del HUD, destellos), controles táctiles y acceso a Controles.
 ## Se usa desde el título y desde la pausa. Emite `closed` al volver.
 
@@ -59,6 +59,8 @@ func _build() -> void:
 		func(v: bool) -> void: s.eight_direction = v; s.apply())
 	_list.add_toggle("OPT_SHAKE", func() -> bool: return s.screen_shake,
 		func(v: bool) -> void: s.screen_shake = v; s.apply())
+	_list.add_toggle("OPT_HIT_STOP", func() -> bool: return s.hit_stop,
+		func(v: bool) -> void: s.hit_stop = v; s.apply())
 	_list.add_toggle("OPT_PARTICLES", func() -> bool: return s.particles,
 		func(v: bool) -> void: s.particles = v; s.apply())
 	_list.add_toggle("OPT_FPS", func() -> bool: return s.show_fps,
