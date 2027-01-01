@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_xquuy"]
+
+[resource]
+script = ExtResource("1_xquuy")
+id = &"faltriquera_de_vidrio"
+display_name = "Faltriquera de vidrio"
+description = "Dos frascos mejor que uno"
+pools = Array[int]([0, 2])
+flags = Array[StringName]([&"reagent_pouch"])
+icon_shape = &"flask_belt"
+icon_color = Color(0.5411765, 0.3529412, 0.18039216, 1)
+icon_color2 = Color(0.60784316, 0.36078432, 0.76862746, 1)

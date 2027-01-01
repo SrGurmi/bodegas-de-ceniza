@@ -3,6 +3,8 @@ extends Area2D
 ## Pedestal con un objeto flotando. Al tocarlo, Nix lo recoge (pagando si tiene precio).
 ## Si era un activo y ya llevaba otro, el viejo se queda en el pedestal.
 ## En el altar se paga con vida (`heart_price`, en medios corazones) en vez de monedas.
+## Los pedestales con el mismo `choice_group` (> 0) son una elección: la sala hace desaparecer
+## los demás cuando se recoge uno (crisol maldito, laboratorio del maestro).
 
 signal collected(item: ItemData)
 
@@ -10,6 +12,9 @@ var item: ItemData
 var price: int = 0
 var pool: ItemData.Pool = ItemData.Pool.TREASURE
 var heart_price: int = 0
+var choice_group: int = 0
+## Textura de la base si no es la normal (p. ej. &"crucible_pedestal").
+var base_id: StringName = &""
 
 var _icon: Sprite2D
 var _glow: Sprite2D
@@ -25,7 +30,7 @@ func _ready() -> void:
 	collision_layer = Layers.PICKUP
 	collision_mask = Layers.PLAYER
 	var base: Sprite2D = Sprite2D.new()
-	base.texture = Art.tex(&"altar" if heart_price > 0 else &"pedestal")
+	base.texture = Art.tex(base_id if base_id != &"" else (&"altar" if heart_price > 0 else &"pedestal"))
 	base.position = Vector2(0, -8)
 	add_child(base)
 	_glow = Sprite2D.new()

@@ -1,7 +1,7 @@
 class_name TouchControls
 extends Control
 ## Controles táctiles en partida: dos sticks que aparecen donde se apoya el dedo (izquierda
-## mueve, derecha dispara) y botones de bomba, objeto activo y pausa en el muro derecho.
+## mueve, derecha dispara) y botones de bomba, objeto activo, reactivo y pausa en el muro derecho.
 ## En modo zurdo (Settings.left_handed) los sticks y los botones de bomba y objeto cambian de lado.
 ## Pulsan las mismas acciones del Input Map que el teclado y el mando, así el resto del juego
 ## no distingue de dónde viene la entrada. Se ven según TouchInput y Settings.
@@ -98,7 +98,7 @@ func _on_press(finger: int, pos: Vector2) -> void:
 			_send_event(&"pause", true)
 			_send_event.call_deferred(&"pause", false)
 		else:
-			# Bomba y objeto se leen con Input.is_action_just_pressed: basta el estado.
+			# Bomba, objeto y reactivo se leen con Input.is_action_just_pressed: basta el estado.
 			_finger_buttons[finger] = button
 			Input.action_press(button)
 		return
@@ -184,6 +184,8 @@ func button_rects() -> Dictionary:
 	if Game.active_item != null:
 		out[&"use_item"] = Rect2(Vector2(right, safe.position.y + 150.0) - half, half * 2.0)
 	out[&"bomb"] = Rect2(Vector2(right, safe.position.y + 206.0) - half, half * 2.0)
+	if not Game.reagents.is_empty():
+		out[&"use_consumable"] = Rect2(Vector2(right, safe.position.y + 262.0) - half, half * 2.0)
 	return out
 
 
@@ -234,6 +236,8 @@ func _draw() -> void:
 				var scale_icon: float = minf(1.0, (side - 8.0) / icon.get_width())
 				var isize: Vector2 = icon.get_size() * scale_icon
 				draw_texture_rect(icon, Rect2(c - isize * 0.5, isize), false, solid if ready else Color(0.5, 0.5, 0.55, alpha))
+			&"use_consumable":
+				_draw_centered(Art.reagent_icon(Game.reagent_look(Game.reagents[0])), c, solid)
 
 
 ## Dónde se dibujan los sticks en reposo: [movimiento, disparo]. El del lado de los botones se

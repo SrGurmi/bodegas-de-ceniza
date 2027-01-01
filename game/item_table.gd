@@ -175,6 +175,13 @@ const ITEMS: Array[Dictionary] = [
 		"shot_effects": ["knockback"], "damage": 0.7, "shot_speed": -20.0, "tear_color": "a8a0b0", "icon_shape": "ash_pile", "icon_color": "a8a0b0", "icon_color2": "ff8a3a", "pools": ["treasure", "shop"], "quality": 1},
 	{"id": "soplo_de_ceniza", "display_name": "Soplo de ceniza", "description": "Ciega a los que te rodean",
 		"active": true, "charge": 2, "icon_shape": "puff", "icon_color": "8a8292", "icon_color2": "e0a83a", "pools": ["treasure", "shop", "secret"]},
+	# ------------------------------------------------------------------ reactivos (ver game/reagents.gd)
+	{"id": "faltriquera_de_vidrio", "display_name": "Faltriquera de vidrio", "description": "Dos frascos mejor que uno",
+		"flags": ["reagent_pouch"], "icon_shape": "flask_belt", "icon_color": "8a5a2e", "icon_color2": "9b5cc4", "pools": ["treasure", "shop"], "quality": 1},
+	{"id": "tabla_de_afinidades", "display_name": "Tabla de afinidades", "description": "Cada frasco tiene su casilla",
+		"flags": ["identify_reagents"], "icon_shape": "chart", "icon_color": "e8dcc8", "icon_color2": "7a3a8a", "pools": ["treasure", "shop", "secret"], "quality": 1},
+	{"id": "matraz_de_doble_fondo", "display_name": "Matraz de doble fondo", "description": "Lo bueno y lo malo, por dos",
+		"flags": ["reagent_double"], "icon_shape": "double_flask", "icon_color": "3ac0b0", "icon_color2": "f08ab0", "pools": ["treasure", "secret"], "quality": 2},
 ]
 
 

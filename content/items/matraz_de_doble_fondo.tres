@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/item_data.gd" id="1_0e500"]
+
+[resource]
+script = ExtResource("1_0e500")
+id = &"matraz_de_doble_fondo"
+display_name = "Matraz de doble fondo"
+description = "Lo bueno y lo malo, por dos"
+pools = Array[int]([0, 3])
+quality = 2
+flags = Array[StringName]([&"reagent_double"])
+icon_shape = &"double_flask"
+icon_color = Color(0.22745098, 0.7529412, 0.6901961, 1)
+icon_color2 = Color(0.9411765, 0.5411765, 0.6901961, 1)

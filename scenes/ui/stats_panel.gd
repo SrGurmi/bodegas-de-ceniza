@@ -62,6 +62,8 @@ static func lines(d: ProgressData, today_best: Dictionary) -> Array:
 		[_t("STATS_BEST_FLOOR"), str(d.best_floor) if d.best_floor > 0 else "-"],
 		[_t("STATS_BEST_TIME"), format_time(d.best_time) if d.best_time > 0.0 else "-"],
 		[_t("STATS_ACHIEVEMENTS"), "%d/%d" % [d.achievements.size(), Achievements.LIST.size()]],
+		[_t("STATS_BEST_NORMAL"), mode_text(d.best_for_mode("normal"))],
+		[_t("STATS_BEST_ASH"), mode_text(d.best_for_mode("ash"))],
 	]
 	var right: Array = [[_t("STATS_DEATHS_BY_FLOOR"), ""]]
 	for f: int in range(1, ProgressData.FLOORS + 1):
@@ -70,6 +72,15 @@ static func lines(d: ProgressData, today_best: Dictionary) -> Array:
 	right.append([_t("STATS_DAILY"), ""])
 	right.append(["  " + daily_text(today_best), ""])
 	return [left, right]
+
+
+## Mejor resultado de un modo, corto: el tiempo si se ganó, la planta si no.
+static func mode_text(best: Dictionary) -> String:
+	if best.is_empty():
+		return "-"
+	if bool(best["victory"]):
+		return _t("STATS_DAILY_WIN") % format_time(float(best["time"]))
+	return _t("STATS_DAILY_FLOOR") % int(best["floor"])
 
 
 static func daily_text(best: Dictionary) -> String:

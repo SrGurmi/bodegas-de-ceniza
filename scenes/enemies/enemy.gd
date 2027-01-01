@@ -10,6 +10,9 @@ const FLASH_TIME: float = 0.08
 const ACCEL: float = 1100.0
 const HIT_KNOCKBACK: float = 130.0
 const ACCEL_SCALE: float = 1.8
+## Micro pausa al morir (s): un poco más larga para los grandes.
+const KILL_STOP: float = 0.035
+const KILL_STOP_BIG: float = 0.06
 
 var data: EnemyData
 var hp: float = 10.0
@@ -34,6 +37,12 @@ var _shot_squash: float = 0.0
 ## Estados alterados: nombre -> {time, power, tick}.
 var _status: Dictionary = {}
 var _dead: bool = false
+## Principio del campeón (ver Champions; &"" = enemigo normal).
+var champion: StringName = &""
+## Escala del cuerpo (las crías de Sal son más pequeñas).
+var body_scale: float = 1.0
+var _aura: ChampionAura
+var _glass_cd: float = 0.0
 const STATUS_TINT: Dictionary = {&"burn": Color(1.0, 0.6, 0.35), &"poison": Color(0.6, 1.0, 0.5), &"slow": Color(0.6, 0.8, 1.0), &"confuse": Color(1.0, 0.7, 1.0)}
 const STATUS_TICK: Dictionary = {&"burn": 0.5, &"poison": 1.0, &"slow": 99.0, &"confuse": 99.0}
 
@@ -83,6 +92,8 @@ func _ready() -> void:
 	_orbit_angle = _rng.randf_range(0.0, TAU)
 	_enter(State.SPAWNING)
 	player = get_tree().get_first_node_in_group(&"player") as Player
+	if champion != &"":
+		_champion_visuals()
 
 
 func _physics_process(delta: float) -> void:
@@ -98,6 +109,9 @@ func _physics_process(delta: float) -> void:
 		if _state_time >= SPAWN_DELAY:
 			sprite.modulate.a = 1.0
 			_enter(State.IDLE)
+			if champion != &"":
+				Fx.float_text(global_position + Vector2(0, -sprite.texture.get_height() - 10.0),
+					Champions.display_name(champion, data), Champions.find(champion)["color"])
 		return
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group(&"player") as Player
@@ -105,6 +119,11 @@ func _physics_process(delta: float) -> void:
 	_tick_status(delta)
 	if is_queued_for_deletion():
 		return
+	if champion == Champions.VITREO and _glass_cd > 0.0:
+		_glass_cd -= delta
+		if _glass_cd <= 0.0 and _aura != null:
+			_aura.shell_up = true
+			Audio.play(&"pickup", -16.0, 1.6)
 	match data.behavior:
 		EnemyData.Behavior.CHASER: _chaser()
 		EnemyData.Behavior.WANDERER: _wanderer()
@@ -375,6 +394,7 @@ func _ember_trail(delta: float) -> void:
 		if room != null:
 			var fire: FireHazard = FireHazard.new()
 			fire.lifetime = data.attack_interval
+			fire.source = data
 			room.hazards.add_child(fire)
 			fire.global_position = global_position
 
@@ -424,7 +444,7 @@ func _animate(delta: float) -> void:
 	_shot_squash = move_toward(_shot_squash, 0.0, delta * 6.0)
 	var s: float = sin(_anim_phase) * 0.06
 	var squash: float = _land_squash * 0.25 + _shot_squash * 0.15
-	sprite.scale = Vector2(1.0 - s + squash, 1.0 + s - squash)
+	sprite.scale = Vector2(1.0 - s + squash, 1.0 + s - squash) * body_scale
 	if data.flying and state != State.JUMP:
 		sprite.position.y = _sprite_base_y() + sin(_anim_phase * 0.7) * 3.0
 
@@ -452,7 +472,7 @@ func _apply_motion(delta: float) -> void:
 
 ## Empujón externo (lágrimas con retroceso).
 func push(impulse: Vector2) -> void:
-	if not _is_untouchable():
+	if not _is_untouchable() and champion != Champions.PLOMO:
 		_knock = impulse
 
 
@@ -537,14 +557,15 @@ func _contact_damage() -> void:
 		return
 	for body: Node2D in hitbox.get_overlapping_bodies():
 		if body is Player:
-			(body as Player).hurt(Difficulty.contact_damage(data.contact_damage, _floor_number), global_position)
+			(body as Player).hurt(Difficulty.contact_damage(data.contact_damage, _floor_number), global_position, data)
 
 
 func _shoot(dir: Vector2) -> void:
 	var pool: ProjectilePool = get_tree().get_first_node_in_group(&"enemy_shots") as ProjectilePool
 	if pool == null:
 		return
-	pool.fire(global_position + Vector2(0, -data.radius - 4.0), dir * data.shot_speed, Difficulty.shot_damage(_floor_number), 480.0, 1.0)
+	var shot: Projectile = pool.fire(global_position + Vector2(0, -data.radius - 4.0), dir * data.shot_speed, Difficulty.shot_damage(_floor_number), 480.0, 1.0)
+	shot.source = data
 	_shot_squash = 1.0
 	Audio.play(&"enemy_shoot", -12.0, _rng.randf_range(0.85, 1.1))
 
@@ -553,11 +574,23 @@ func _shoot(dir: Vector2) -> void:
 func hurt(amount: float, dir: Vector2 = Vector2.ZERO, flash: bool = true) -> void:
 	if _is_untouchable() or hp <= 0.0:
 		return
+	# Vítreo: el caparazón para un golpe directo (no los estados) y se rehace al rato.
+	if champion == Champions.VITREO and flash and _glass_cd <= 0.0 and amount > 0.0:
+		_glass_cd = Champions.GLASS_REGEN
+		if _aura != null:
+			_aura.shell_up = false
+		Fx.burst(global_position + Vector2(0, -data.radius), Champions.find(champion)["color"], 10, 120.0, 2.0, 0.4, 30.0)
+		Audio.play(&"rock_break", -10.0, 1.8)
+		return
 	hp -= amount
 	if flash:
-		_flash_left = FLASH_TIME
-		sprite.texture = Art.tex(StringName("enemy_" + data.sprite_id + "_flash"))
-	_knock = dir * HIT_KNOCKBACK
+		# Con "reducir destellos" no se pone blanco: el golpe se nota en el aplastamiento.
+		if not Settings.reduce_flashes:
+			_flash_left = FLASH_TIME
+			sprite.texture = Art.tex(StringName("enemy_" + data.sprite_id + "_flash"))
+		# Aplastamiento breve: el golpe se nota en el cuerpo, no solo en el color.
+		_land_squash = maxf(_land_squash, 0.5)
+	_knock = dir * HIT_KNOCKBACK if champion != Champions.PLOMO else Vector2.ZERO
 	if hp <= 0.0:
 		die()
 
@@ -570,7 +603,89 @@ func die() -> void:
 		for i: int in data.spawn_count:
 			var offset: Vector2 = Vector2.from_angle(TAU * i / data.spawn_count + _rng.randf()) * 14.0
 			Events.enemy_spawn_requested.emit(data.spawn_child, global_position + offset, null)
+	if champion != &"":
+		_champion_death()
 	Audio.play(&"enemy_die", -8.0, _rng.randf_range(0.9, 1.2))
-	Fx.death(global_position, SpritesActors.gore_color(data.sprite_id), data.radius >= 12.0)
+	var big: bool = data.radius >= 12.0
+	Fx.death(global_position, SpritesActors.gore_color(data.sprite_id), big, Fx.remains_for(data.sprite_id))
+	Events.camera_shake_requested.emit(1.8 if big else 1.1)
+	Fx.hit_stop(KILL_STOP_BIG if big else KILL_STOP)
 	Events.enemy_died.emit(self, global_position)
 	queue_free()
+
+
+# ---------------------------------------------------------------- campeones
+
+## Convierte al enemigo en campeón del principio `kind` (antes o después de entrar al árbol).
+## Copia sus datos para cambiar velocidad e intervalo sin tocar el recurso compartido.
+func make_champion(kind: StringName) -> void:
+	var def: Dictionary = Champions.find(kind)
+	if def.is_empty() or champion != &"":
+		return
+	champion = kind
+	data = data.duplicate()
+	data.speed *= float(def["speed"])
+	data.attack_interval *= float(def["interval"])
+	hp *= float(def["hp"])
+	if is_node_ready():
+		_champion_visuals()
+
+
+func is_champion() -> bool:
+	return champion != &""
+
+
+func _champion_visuals() -> void:
+	if _aura != null:
+		return
+	var def: Dictionary = Champions.find(champion)
+	var col: Color = def["color"]
+	# Tinte suave: se mantiene el detalle del sprite.
+	sprite.modulate = Color(Color.WHITE.lerp(col, 0.45), sprite.modulate.a)
+	_aura = ChampionAura.new()
+	_aura.kind = champion
+	_aura.color = col
+	_aura.body_radius = data.radius
+	_aura.sprite_height = sprite.texture.get_height()
+	add_child(_aura)
+	move_child(_aura, shadow.get_index() + 1)
+
+
+## Efecto al morir según el principio.
+func _champion_death() -> void:
+	var room: Room = get_parent().get_parent() as Room
+	match champion:
+		Champions.AZUFRE:
+			if room != null:
+				for i: int in Champions.SULFUR_FLAMES:
+					var off: Vector2 = Vector2.ZERO if i == 0 else Vector2.from_angle(TAU * i / (Champions.SULFUR_FLAMES - 1) + _rng.randf()) * 16.0
+					var fire: FireHazard = FireHazard.new()
+					fire.lifetime = Champions.SULFUR_LIFETIME
+					room.hazards.add_child.call_deferred(fire)
+					fire.set_deferred(&"global_position", global_position + off)
+		Champions.SAL:
+			if room != null:
+				var base_hp: float = data.max_hp * Difficulty.enemy_hp_scale(_floor_number) * Champions.SALT_CHILD_HP
+				for i: int in 2:
+					var off2: Vector2 = Vector2(-12.0 if i == 0 else 12.0, _rng.randf_range(-4.0, 4.0))
+					_spawn_salt_child.call_deferred(room, data, global_position + off2, base_hp, _rng.randi())
+		Champions.VOLATIL:
+			if room != null:
+				var core: VolatileCore = VolatileCore.new()
+				core.damage = Difficulty.contact_damage(1, _floor_number)
+				core.color = Champions.find(champion)["color"]
+				core.position = room.hazards.to_local(global_position)
+				room.hazards.add_child.call_deferred(core)
+
+
+## Cría de un campeón de Sal: misma especie, sin campeón, más pequeña y con menos vida.
+static func _spawn_salt_child(room: Room, from_data: EnemyData, world_pos: Vector2, child_hp: float, rng_seed: int) -> void:
+	if not is_instance_valid(room):
+		return
+	var inner: Rect2 = Tiles.inner_rect().grow(-from_data.radius - 2.0)
+	var local: Vector2 = room.to_local(world_pos).clamp(inner.position, inner.end)
+	var base: EnemyData = ContentDB.enemy(from_data.id)
+	var e: Enemy = room.spawn_enemy(base if base != null else from_data, room.to_global(local), rng_seed)
+	e.hp = child_hp
+	e.body_scale = Champions.SALT_CHILD_SCALE
+	Fx.burst(e.global_position, Color("f4f0ea"), 8, 70.0, 2.0, 0.4)

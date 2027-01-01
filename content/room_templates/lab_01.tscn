@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_0os4o"]
+[ext_resource type="TileSet" path="res://art/tileset.tres" id="2_rkbdr"]
+
+[node name="RoomTemplate" type="Node2D" unique_id=1292787456]
+script = ExtResource("1_0os4o")
+template_id = "lab_01"
+kind = &"lab"
+difficulty = 0
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=1945528827]
+tile_map_data = PackedByteArray(0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+tile_set = ExtResource("2_rkbdr")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=803126506]
+
+[node name="Pedestal_1" type="Marker2D" parent="Spawns" unique_id=43084331]
+position = Vector2(112, 80)
+metadata/role = &"pedestal"
+metadata/tier = 1
+
+[node name="Pedestal_2" type="Marker2D" parent="Spawns" unique_id=847726156]
+position = Vector2(240, 80)
+metadata/role = &"pedestal"
+metadata/tier = 1
+
+[node name="Pedestal_3" type="Marker2D" parent="Spawns" unique_id=854753241]
+position = Vector2(368, 80)
+metadata/role = &"pedestal"
+metadata/tier = 1

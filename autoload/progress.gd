@@ -27,6 +27,9 @@ func _ready() -> void:
 	Events.floor_changed.connect(func(n: int) -> void: _notify(data.on_floor_reached(n)))
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.item_collected.connect(_on_item)
+	Events.reagent_identified.connect(func(id: StringName) -> void:
+		if data.in_run:
+			_notify(data.on_reagent_identified(id)))
 	Events.synergy_activated.connect(func(_n: String) -> void: _notify(data.on_synergy()))
 	Events.player_inventory_changed.connect(func(c: int, _b: int, _k: int) -> void: _notify(data.on_coins(c)))
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -78,6 +81,10 @@ func locked_item_ids() -> Array[StringName]:
 	return Unlocks.locked_items(data.achievements)
 
 
+func ash_mode_unlocked() -> bool:
+	return Unlocks.ash_mode_unlocked(data.achievements)
+
+
 func character_unlocked(id: StringName) -> bool:
 	return Unlocks.character_unlocked(id, data.achievements)
 
@@ -110,7 +117,7 @@ func _on_run_started(seed_value: int) -> void:
 
 
 func _on_run_ended(victory: bool) -> void:
-	_notify(data.on_run_ended(victory, Game.floor_number, Game.run_time))
+	_notify(data.on_run_ended(victory, Game.floor_number, Game.run_time, Difficulty.mode_id()))
 	if _run_date != "":
 		data.record_daily(_run_date, victory, Game.floor_number, Game.run_time, Game.character)
 		_run_date = ""
@@ -120,6 +127,10 @@ func _on_run_ended(victory: bool) -> void:
 func _on_enemy_died(enemy: Node2D, _pos: Vector2) -> void:
 	var is_boss: bool = is_instance_valid(enemy) and enemy.is_in_group(&"boss")
 	_notify(data.on_enemy_killed(is_boss, Game.floor_number))
+	if is_boss and enemy is Boss and (enemy as Boss).variant:
+		_notify(data.on_boss_variant_defeated((enemy as Boss).boss_name))
+	elif not is_boss and is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_champion():
+		_notify(data.on_champion_killed())
 
 
 func _on_item(item: Resource) -> void:

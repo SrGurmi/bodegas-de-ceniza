@@ -1,6 +1,7 @@
 extends Control
 ## Pantalla de título: sala de fondo con antorchas, el aprendiz elegido en grande, título y menú
-## principal (partida, desafío diario, aprendiz, estadísticas, logros, opciones...).
+## principal (partida, desafío diario, aprendiz, modo, estadísticas, logros, opciones...).
+## El modo Ceniza se desbloquea al ganar; el desafío diario se juega siempre en modo Normal.
 
 const GAME_SCENE: String = "res://scenes/main.tscn"
 const TITLE_FONT: FontFile = preload("res://art/fonts/kenpixel_square.ttf")
@@ -24,6 +25,9 @@ var _starting: bool = false
 ## BDC_DEMO=partida entra directo en una partida, solo la primera vez que se abre el título.
 ## Sirve para probar builds sin teclado (simulador de iOS); ver tools/ios_simulador.sh.
 static var _demo_done: bool = false
+## Modo elegido (se recuerda al volver al título): 0 Normal, 1 Ceniza.
+static var _mode: int = 0
+var _mode_info: Label
 
 
 func _ready() -> void:
@@ -72,6 +76,7 @@ func _ready() -> void:
 	_daily_row = _list.entries.size()
 	_list.add_button(_daily_text(), _start_daily)
 	_list.add_choice("MENU_CHARACTER", _character_names(), _character_index, _select_character)
+	_list.add_choice("MENU_MODE", _mode_names(), func() -> int: return _mode, _select_mode)
 	_list.add_button("MENU_STATS", _open_stats)
 	_list.add_button("MENU_ACHIEVEMENTS", _open_achievements)
 	_list.add_button("MENU_GALLERY", _open_gallery)
@@ -81,6 +86,15 @@ func _ready() -> void:
 	if not OS.has_feature("web") and not TouchInput.mobile:
 		_list.add_button("MENU_QUIT", Music.quit_game)
 	add_child(_list)
+	_mode_info = Label.new()
+	_mode_info.position = Vector2(340, 312)
+	_mode_info.size = Vector2(290, 24)
+	_mode_info.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_mode_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mode_info.add_theme_color_override("font_color", Color("e0a070"))
+	_mode_info.add_theme_constant_override("outline_size", 4)
+	add_child(_mode_info)
+	_refresh_mode()
 	var footer: Label = Label.new()
 	# Los Label traducen solos su texto al cambiar de idioma si es una clave.
 	footer.text = "TITLE_FOOTER"
@@ -184,10 +198,11 @@ func _process(delta: float) -> void:
 func _start() -> void:
 	if _starting:
 		return
-	if not Progress.character_unlocked(Game.character):
+	if not Progress.character_unlocked(Game.character) or (_mode == 1 and not Progress.ash_mode_unlocked()):
 		Audio.play(&"menu_move", -4.0, 0.6)
 		return
 	Progress.daily_mode = false
+	Difficulty.ash_mode = _mode == 1
 	_go()
 
 
@@ -198,6 +213,8 @@ func _start_daily() -> void:
 		Audio.play(&"menu_move", -4.0, 0.6)
 		return
 	Progress.daily_mode = true
+	# El diario es igual para todos: siempre en modo Normal.
+	Difficulty.ash_mode = false
 	_go()
 
 
@@ -247,7 +264,7 @@ func _add_hero_labels() -> void:
 	add_child(_hero_name)
 	_hero_info = Label.new()
 	_hero_info.position = Vector2(40, 264)
-	_hero_info.size = Vector2(320, 40)
+	_hero_info.size = Vector2(320, 52)
 	_hero_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hero_info.add_theme_color_override("font_color", Color("c8bce0"))
 	_hero_info.add_theme_constant_override("outline_size", 4)
@@ -264,10 +281,34 @@ func _refresh_hero() -> void:
 	if unlocked:
 		_hero_name.text = def["name"]
 		_hero_info.text = "%s\n%s" % [I18n.character_title(def), I18n.character_desc(def)]
+		var story: String = I18n.character_story(def)
+		if story != "":
+			_hero_info.text += "\n\"%s\"" % story
 	else:
 		var ach: Dictionary = Achievements.find(Unlocks.CHARACTERS[Game.character])
 		_hero_name.text = "???"
 		_hero_info.text = tr("HERO_LOCKED") % [I18n.achievement_name(ach), I18n.achievement_desc(ach).to_lower()]
+
+
+func _mode_names() -> Array:
+	return ["MODE_NORMAL", "MODE_ASH" if Progress.ash_mode_unlocked() else "MODE_ASH_LOCKED"]
+
+
+func _select_mode(index: int) -> void:
+	_mode = index
+	_refresh_mode()
+
+
+## Explicación del modo elegido (o cómo desbloquear Ceniza).
+func _refresh_mode() -> void:
+	if _mode_info == null:
+		return
+	if _mode == 0:
+		_mode_info.text = ""
+	elif Progress.ash_mode_unlocked():
+		_mode_info.text = tr("MODE_ASH_INFO")
+	else:
+		_mode_info.text = tr("MODE_ASH_LOCKED_INFO")
 
 
 func _character_names() -> Array:
@@ -294,6 +335,7 @@ func _notification(what: int) -> void:
 		_list.entries[_daily_row]["text"] = _daily_text()
 		_list.queue_redraw()
 	_refresh_hero()
+	_refresh_mode()
 
 
 func _daily_text() -> String:

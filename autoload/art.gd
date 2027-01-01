@@ -29,6 +29,17 @@ func _ready() -> void:
 		for f: int in 3:
 			_reg_canvas(StringName("%s_body_%d" % [pre, f]), SpritesActors.nix_body.bind(f, false, pal))
 			_reg_canvas(StringName("%s_body_side_%d" % [pre, f]), SpritesActors.nix_body.bind(f, true, pal))
+	# Aprendices con dibujo propio ("orso_head_0"...).
+	for def: Dictionary in Characters.LIST:
+		if not def.get("drawn", false):
+			continue
+		var art_id: String = def["art"]
+		for d: int in 3:
+			_reg_canvas(StringName("%s_head_%d" % [art_id, d]), SpritesActors.head_for.bind(art_id, d, false))
+			_reg_canvas(StringName("%s_head_%d_blink" % [art_id, d]), SpritesActors.head_for.bind(art_id, d, true))
+		for f: int in 3:
+			_reg_canvas(StringName("%s_body_%d" % [art_id, f]), SpritesActors.body_for.bind(art_id, f, false))
+			_reg_canvas(StringName("%s_body_side_%d" % [art_id, f]), SpritesActors.body_for.bind(art_id, f, true))
 	_reg_canvas(&"badge", SpritesProgress.badge.bind(false))
 	_reg_canvas(&"badge_locked", SpritesProgress.badge.bind(true))
 	_reg_canvas(&"padlock", SpritesProgress.padlock)
@@ -59,17 +70,25 @@ func _ready() -> void:
 		_reg_canvas(StringName("hud_heart_" + k), SpritesItems.heart_hud.bind(k))
 	for k: String in ["coin", "bomb", "key"]:
 		_reg_canvas(StringName("hud_" + k), SpritesItems.hud_icon.bind(k))
+	_reg_canvas(&"hud_reagent", SpritesItems.reagent_flask.bind(Color("5e5a74"), [], false))
 	_reg_canvas(&"stain", SpritesWorld.splat)
 	_reg_canvas(&"pedestal", SpritesItems.pedestal.bind(Color("c8a048")))
 	_reg_canvas(&"philosopher_stone", SpritesItems.philosopher_stone)
 	_reg_canvas(&"altar", SpritesItems.altar)
 	_reg_canvas(&"gamble_table", SpritesItems.gamble_table.bind(false))
 	_reg_canvas(&"gamble_table_broken", SpritesItems.gamble_table.bind(true))
+	_reg_canvas(&"crucible_pedestal", SpritesItems.crucible_pedestal)
+	_reg_canvas(&"transmute_pile", SpritesItems.transmute_pile.bind(false))
+	_reg_canvas(&"transmute_pile_broken", SpritesItems.transmute_pile.bind(true))
 	for f: int in 3:
 		_reg_canvas(StringName("torch_%d" % f), SpritesWorld.torch.bind(f))
 	_builders[&"pixel"] = func() -> Texture2D: return PixelArt.pixel(Color.WHITE)
 	_builders[&"glow"] = func() -> Texture2D: return _radial(32, Color.WHITE)
 	_builders[&"soft_dot"] = func() -> Texture2D: return _radial(4, Color.WHITE)
+	# Esquirla de 3x2 con la arista de arriba clara (las partículas la tiñen de su color).
+	_builders[&"shard"] = func() -> Texture2D: return PixelArt.from_stencil(
+		PackedStringArray(["WWL", "LMD"]), {"W": Color.WHITE, "L": Color(0.85, 0.85, 0.85), "M": Color(0.7, 0.7, 0.7), "D": Color(0.55, 0.55, 0.55)})
+	_builders[&"splat_ring"] = func() -> Texture2D: return _ring(8, 1.6)
 
 
 func _reg_canvas(id: StringName, builder: Callable) -> void:
@@ -130,6 +149,15 @@ func trapdoor(floor_number: int, open: bool) -> Texture2D:
 	return _cache[key]
 
 
+## Círculo pintado en el suelo de una sala de alquimia (ver SpritesWorld.alchemy_floor).
+func alchemy_floor(floor_number: int, kind: FloorLayout.RoomKind) -> Texture2D:
+	var th: Dictionary = SpritesWorld.theme(floor_number)
+	var key: StringName = StringName("alchemy_floor_%s_%d" % [th["name"], kind])
+	if not _cache.has(key):
+		_cache[key] = SpritesWorld.alchemy_floor(kind, th).texture()
+	return _cache[key]
+
+
 func decal(floor_number: int, kind: String, variant: int) -> Texture2D:
 	var th: Dictionary = SpritesWorld.theme(floor_number)
 	var key: StringName = StringName("decal_%s_%s_%d" % [th["name"], kind, variant])
@@ -161,6 +189,16 @@ func item_icon(item: ItemData) -> Texture2D:
 	return _cache[key]
 
 
+## Frasco de reactivo con el aspecto `look` (Reagents.LOOKS): pequeño (suelo, marcador) o
+## grande (pausa).
+func reagent_icon(look: int, big: bool = false) -> Texture2D:
+	var key: StringName = StringName("reagent_%d_%s" % [look, big])
+	if not _cache.has(key):
+		var def: Dictionary = Reagents.LOOKS[clampi(look, 0, Reagents.LOOKS.size() - 1)]
+		_cache[key] = SpritesItems.reagent_flask(Color(def["color"]), def["mark"], big).texture()
+	return _cache[key]
+
+
 ## Lágrima del jugador del color pedido (con caché por color).
 func tear(color: Color) -> Texture2D:
 	var key: StringName = StringName("tear_" + color.to_html(false))
@@ -170,6 +208,18 @@ func tear(color: Color) -> Texture2D:
 
 
 ## Círculo con degradado radial (destellos, luces, partículas).
+## Anillo blanco de `radius` px con un borde de `width` px (más denso por fuera).
+static func _ring(radius: int, width: float) -> ImageTexture:
+	var size: int = radius * 2
+	var img: Image = Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for y: int in size:
+		for x: int in size:
+			var d: float = Vector2(x + 0.5 - radius, y + 0.5 - radius).length()
+			var a: float = 1.0 if d <= radius - 0.5 and d >= radius - 0.5 - width else 0.0
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	return ImageTexture.create_from_image(img)
+
+
 static func _radial(radius: int, color: Color) -> ImageTexture:
 	var size: int = radius * 2
 	var img: Image = Image.create(size, size, false, Image.FORMAT_RGBA8)

@@ -3,7 +3,9 @@ extends RefCounted
 ## Resultado del generador de plantas: rejilla de salas conectadas.
 ## Lógica pura (sin nodos) para poder testearla con GUT.
 
-enum RoomKind { START, NORMAL, TREASURE, SHOP, BOSS, SECRET, CHALLENGE, ALTAR, GAMBLE }
+## CRUCIBLE (crisol maldito), LAB (laboratorio del maestro) y TRANSMUTE (pila de transmutación)
+## son las salas de alquimia opcionales.
+enum RoomKind { START, NORMAL, TREASURE, SHOP, BOSS, SECRET, CHALLENGE, ALTAR, GAMBLE, CRUCIBLE, LAB, TRANSMUTE }
 
 class RoomInfo:
 	var cell: Vector2i
@@ -99,4 +101,7 @@ static func kind_name(kind: RoomKind) -> StringName:
 		RoomKind.CHALLENGE: return &"challenge"
 		RoomKind.ALTAR: return &"altar"
 		RoomKind.GAMBLE: return &"gamble"
+		RoomKind.CRUCIBLE: return &"crucible"
+		RoomKind.LAB: return &"lab"
+		RoomKind.TRANSMUTE: return &"transmute"
 	return &"normal"

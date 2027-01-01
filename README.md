@@ -55,14 +55,19 @@ están firmadas ni notarizadas.
 
 - **4 plantas** generadas proceduralmente (10-15 salas cada una) con tesoro, tienda, sala
   secreta y desafío opcional, más una planta final con la Piedra Madre.
-- **4 jefes**, uno por planta, con dos fases.
-- **11 enemigos** con comportamientos distintos: perseguir, torreta, carga, salto, división…
-- **60 objetos pasivos, 11 activos y 15 sinergias.** El disparo se modifica con veneno, fuego,
+- **4 jefes**, uno por planta, con dos fases, y una variante rara de cada uno.
+- **14 enemigos** con comportamientos distintos (perseguir, torreta, carga, salto, división…) y
+  **6 tipos de campeón** con efectos propios.
+- **70 objetos pasivos, 12 activos y 18 sinergias**, y **12 reactivos** de un solo uso que hay que
+  identificar. El disparo se modifica con veneno, fuego,
   rebote, órbita, minas, Midas y más. La lista completa está en [docs/OBJETOS.md](docs/OBJETOS.md).
 - Monedas, bombas, llaves, cofres y tienda. Las llaves abren las puertas con candado (la tienda
   siempre; el tesoro desde la planta 3) y los cofres dorados: basta con tocarlos. Algunos cofres
   guardan un objeto.
-- Galería con todos los objetos descubiertos, logros y estadísticas, en español e inglés.
+- Salas de laboratorio, crisol maldito y pila de transmutación, además de altar y mesa de apuestas.
+- Tres aprendices: Nix, Vela y Orso, que carga sus disparos.
+- Modo Ceniza (difícil) tras vencer a la Piedra Madre.
+- Galería con todos los objetos y reactivos descubiertos, logros y estadísticas, en español e inglés.
 - Arte pixel generado por código, efectos de sonido y música CC0.
 - Partidas reproducibles por semilla.
 - Teclado, mando y pantalla táctil.
@@ -75,6 +80,7 @@ están firmadas ni notarizadas.
 | Disparar | Flechas | Stick derecho |
 | Bomba | E | A |
 | Objeto activo | Espacio | X |
+| Beber reactivo | Q | LB |
 | Mapa | Tab | Y |
 | Pausa | Esc | Start |
 | Reiniciar partida | Mantener R | — |

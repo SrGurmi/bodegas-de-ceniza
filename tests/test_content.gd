@@ -112,10 +112,15 @@ func test_new_items_exist_with_their_own_icon() -> void:
 		assert_ne(icon.get_data(), fallback.get_data(), "%s usa el icono por defecto" % id)
 
 
-func test_new_items_are_last_in_the_table() -> void:
-	var n: int = ItemTable.ITEMS.size()
+## Van juntos y en orden (detrás pueden venir otras ampliaciones, como los de reactivos).
+func test_new_items_are_together_in_the_table() -> void:
+	var first: int = -1
+	for i: int in ItemTable.ITEMS.size():
+		if StringName(ItemTable.ITEMS[i]["id"]) == NEW_ITEMS[0]:
+			first = i
+	assert_gt(first, 0)
 	for i: int in NEW_ITEMS.size():
-		assert_eq(StringName(ItemTable.ITEMS[n - NEW_ITEMS.size() + i]["id"]), NEW_ITEMS[i])
+		assert_eq(StringName(ItemTable.ITEMS[first + i]["id"]), NEW_ITEMS[i])
 
 
 func test_new_synergies_activate() -> void:

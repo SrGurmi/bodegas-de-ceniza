@@ -13,4 +13,4 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	for body: Node2D in get_overlapping_bodies():
 		if body is Player:
-			(body as Player).hurt(damage_halves, global_position + Vector2(0, 8))
+			(body as Player).hurt(damage_halves, global_position + Vector2(0, 8), &"spikes")

@@ -8,7 +8,7 @@ enum Slot { KEY, PAD }
 
 ## Acciones que se pueden cambiar desde Opciones › Controles, en el orden del panel.
 const ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-	&"shoot_up", &"shoot_down", &"shoot_left", &"shoot_right", &"bomb", &"use_item", &"pause", &"restart"]
+	&"shoot_up", &"shoot_down", &"shoot_left", &"shoot_right", &"bomb", &"use_item", &"use_consumable", &"pause", &"restart"]
 ## Teclas que el juego ya usa para otra cosa (pantalla completa, depuración).
 const RESERVED_KEYS: Array[int] = [KEY_F1, KEY_F11]
 ## Un eje de mando cuenta como pulsado al pasar de este valor.

@@ -4,7 +4,9 @@ extends GutTest
 const TEXTS_CSV: String = "res://i18n/textos.csv"
 const CONTENT_CSV: String = "res://i18n/contenido.csv"
 const BOSS_SCRIPTS: Array[String] = ["res://scenes/bosses/boss_barrica.gd", "res://scenes/bosses/boss_alambique.gd",
-	"res://scenes/bosses/boss_maestro.gd", "res://scenes/bosses/boss_atanor.gd"]
+	"res://scenes/bosses/boss_maestro.gd", "res://scenes/bosses/boss_atanor.gd",
+	"res://scenes/bosses/boss_barrica_agria.gd", "res://scenes/bosses/boss_alambique_verdete.gd",
+	"res://scenes/bosses/boss_maestro_aureo.gd", "res://scenes/bosses/boss_atanor_negro.gd"]
 
 var _locale: String
 

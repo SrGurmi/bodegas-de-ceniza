@@ -50,14 +50,15 @@ static func item(id: StringName) -> ItemData:
 ## Objeto aleatorio del grupo `pool`, sin repetir los de `exclude` (ids). La calidad alta
 ## pesa menos. Si el grupo se agota, cae al tesoro y luego a cualquiera.
 ## Aquí, y solo aquí, se quitan los objetos que aún no se han desbloqueado (ver Unlocks).
-static func random_item(pool: ItemData.Pool, rng: RandomNumberGenerator, exclude: Array) -> ItemData:
+## Con `min_quality` solo valen objetos de esa calidad o más (si no queda ninguno, cualquiera).
+static func random_item(pool: ItemData.Pool, rng: RandomNumberGenerator, exclude: Array, min_quality: int = 0) -> ItemData:
 	var locked: Array[StringName] = Unlocks.locked_now()
 	for attempt_pool: int in [pool, ItemData.Pool.TREASURE, -1]:
 		var options: Array[ItemData] = []
 		var weights: Array[float] = []
 		var total: float = 0.0
 		for it: ItemData in items():
-			if exclude.has(it.id) or locked.has(it.id):
+			if exclude.has(it.id) or locked.has(it.id) or it.quality < min_quality:
 				continue
 			if attempt_pool >= 0 and not it.pools.has(attempt_pool):
 				continue
@@ -73,6 +74,8 @@ static func random_item(pool: ItemData.Pool, rng: RandomNumberGenerator, exclude
 			if roll <= 0.0:
 				return options[i]
 		return options[-1]
+	if min_quality > 0:
+		return random_item(pool, rng, exclude)
 	return null
 
 

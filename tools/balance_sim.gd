@@ -14,7 +14,7 @@ const BOSS_SIM_TIME: float = 20.0
 const ACCURACY: float = 0.6
 const POOL_NAMES: Array[String] = ["Tesoro", "Jefe", "Tienda", "Secreta"]
 const KIND_NAMES: Dictionary = {Pickup.Kind.HEART_FULL: "corazón", Pickup.Kind.BOMB: "bomba",
-	Pickup.Kind.KEY: "llave", Pickup.Kind.CHEST: "cofre"}
+	Pickup.Kind.KEY: "llave", Pickup.Kind.CHEST: "cofre", Pickup.Kind.REAGENT: "reactivo"}
 const BEHAVIOR_NAMES: Array[String] = ["persigue", "deambula", "torreta", "carga", "salta",
 	"se divide", "abanico", "orbita", "se entierra", "invoca", "se desvanece", "se arrastra",
 	"deja brasas", "golpea al caer"]
@@ -40,6 +40,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	# El tiempo se mide en pasos de física: la micro pausa al golpear (que pausa el árbol)
+	# descontaría tiempo de simulación.
+	Settings.hit_stop = false
 	Game.new_run(4242)
 	_world = Node2D.new()
 	add_child(_world)
@@ -53,13 +56,17 @@ func _run() -> void:
 		_hits += 1)
 	var enemy_sim: Dictionary = {}
 	var boss_sim: Dictionary = {}
+	var variant_sim: Dictionary = {}
 	for f: int in range(1, BalanceModel.FLOORS + 1):
 		enemy_sim[f] = {}
 		for e: EnemyData in BalanceModel.room_enemies():
 			enemy_sim[f][e.id] = await _measure(f, e)
 		boss_sim[f] = await _measure_boss(f)
 		print("[equilibrio] planta %d simulada" % f)
-	var text: String = _report(enemy_sim, boss_sim)
+	# Las variantes, al final: así no cambian el azar de las mediciones de arriba.
+	for f: int in range(1, BalanceModel.FLOORS + 1):
+		variant_sim[f] = await _measure_boss(f, true)
+	var text: String = _report(enemy_sim, boss_sim, variant_sim)
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() >= 1 else OUT
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out).get_base_dir())
@@ -134,13 +141,18 @@ func _measure(floor_number: int, data: EnemyData) -> Dictionary:
 	return out
 
 
-func _measure_boss(floor_number: int) -> Dictionary:
+## Jefe de la planta (o su variante rara) frente a Nix quieto, 20 s por fase.
+func _measure_boss(floor_number: int, variant: bool = false) -> Dictionary:
 	var room: Room = _make_room(floor_number, FloorLayout.RoomKind.BOSS, "boss_01")
 	var player: Player = _make_player(room)
+	# Mismo azar y sitio que Room.spawn_enemies, pero eligiendo a mano el jefe o su variante.
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = floor_number
-	room.spawn_enemies(rng)
-	var boss: Boss = get_tree().get_first_node_in_group(&"boss") as Boss
+	rng.randf()
+	var boss: Boss = Room.boss_for_floor(floor_number, 0.0 if variant else 1.0)
+	boss.setup(floor_number, rng.randi())
+	room.enemies.add_child(boss)
+	boss.global_position = room.template.to_global(room.template.markers(&"boss")[0].position)
 	await _advance(Boss.INTRO_TIME + 0.1)
 	_reset_counters()
 	await _advance(BOSS_SIM_TIME)
@@ -156,7 +168,7 @@ func _measure_boss(floor_number: int) -> Dictionary:
 
 # ---------------------------------------------------------------- informe
 
-func _report(enemy_sim: Dictionary, boss_sim: Dictionary) -> String:
+func _report(enemy_sim: Dictionary, boss_sim: Dictionary, variant_sim: Dictionary) -> String:
 	var builds: Dictionary = {}
 	var economy: Dictionary = {}
 	for f: int in range(1, BalanceModel.FLOORS + 1):
@@ -177,7 +189,7 @@ func _report(enemy_sim: Dictionary, boss_sim: Dictionary) -> String:
 	l.append("- Escalado por planta (`game/difficulty.gd`): vida de enemigos ×%s en las plantas 1..%d, vida de jefes +%d %% por planta, contacto +½♥ desde la planta %d, disparos de 1 ♥ desde la planta %d (la 5 es El Pozo, sin enemigos)." % [
 		", ×".join(Difficulty.ENEMY_HP_BY_FLOOR.map(func(v: float) -> String: return "%.2f" % v)), Difficulty.ENEMY_HP_BY_FLOOR.size(),
 		roundi(Difficulty.BOSS_HP_PER_FLOOR * 100.0), Difficulty.CONTACT_BONUS_FROM_FLOOR, Difficulty.SHOT_BONUS_FROM_FLOOR])
-	l.append("- **Build típico**: mediana de %d partidas simuladas con el objeto del tesoro de cada planta hasta la actual y el del jefe de las anteriores (sinergias incluidas; sin tienda ni secreta)." % BalanceModel.SAMPLES)
+	l.append("- **Build típico**: mediana de %d partidas simuladas con el objeto del tesoro de cada planta hasta la actual, el del jefe de las anteriores y el del laboratorio o el crisol cuando salen (ver «Salas opcionales»; sinergias incluidas; sin tienda, secreta, altar ni pila)." % BalanceModel.SAMPLES)
 	l.append("- **DPS aprox.** de un enemigo: ½♥ por segundo que recibe un Nix quieto y sin disparar durante %d s de simulación (%d s por fase en los jefes). Mide la presión sobre un blanco fijo, no el daño de una partida real: moviéndose se recibe mucho menos y los patrones en espiral apenas tocan un punto fijo (por eso cuentan también los proyectiles por segundo). Los golpes dejan a Nix %.1f s invulnerable." % [
 		int(ENEMY_SIM_TIME), int(BOSS_SIM_TIME), Player.INVULN_TIME])
 	l.append("- **Duración** de un combate: vida ÷ (DPS del build × %d %% de acierto)." % roundi(ACCURACY * 100.0))
@@ -205,6 +217,40 @@ func _report(enemy_sim: Dictionary, boss_sim: Dictionary) -> String:
 			BalanceModel.boss_name(f), bhp, _fight_time(bhp, b["dps"]), _fight_time(bhp, base_dps)])
 	l.append("")
 	l.append("Objetivo: con el build típico, cada planta entre un 0 y un 30 % más larga que la anterior, tanto por sala como contra el jefe; los jefes de plantas más profundas tienen más vida; desde la planta 3 ningún enemigo muere de un disparo base. Lo vigila `tests/test_balance.gd`.")
+	l.append("")
+	l.append("### Variantes de jefe")
+	l.append("")
+	l.append("Cada jefe tiene una variante rara (%d %% por planta, `Room.BOSS_VARIANT_CHANCE`) con patrones propios y dos fases. Su combate debe durar como el del jefe normal (±15 %%), así no rompe la curva." % roundi(Room.BOSS_VARIANT_CHANCE * 100.0))
+	l.append("")
+	l.append("| Planta | Variante | Vida | s contra la variante (build típico) | vs. jefe normal | Proyectiles/s (fase 1 / fase 2) | DPS aprox. (fase 1 / fase 2) |")
+	l.append("|---|---|---|---|---|---|---|")
+	for f: int in range(1, BalanceModel.FLOORS + 1):
+		var vb: Dictionary = builds[f]
+		var vhp: float = BalanceModel.boss_hp(f, true)
+		var ratio: float = vhp / BalanceModel.boss_hp(f)
+		l.append("| %d | %s | %.0f | %.0f | %+d %% | %.2f / %.2f | %.2f / %.2f |" % [f, BalanceModel.boss_name(f, true), vhp,
+			_fight_time(vhp, vb["dps"]), roundi((ratio - 1.0) * 100.0), variant_sim[f][1]["shots"], variant_sim[f][2]["shots"],
+			variant_sim[f][1]["dps"], variant_sim[f][2]["dps"]])
+	l.append("")
+	l.append("### Campeones")
+	l.append("")
+	l.append("Un enemigo de sala sale como campeón con un %s de probabilidad en las plantas 1..%d (`Difficulty.CHAMPION_CHANCE_BY_FLOOR`); nunca los jefes ni lo que nace de otros enemigos. Más vida, un efecto propio y una recompensa extra garantizada al morir." % [
+		", ".join(Difficulty.CHAMPION_CHANCE_BY_FLOOR.map(func(v: float) -> String: return "%d %%" % roundi(v * 100.0))), Difficulty.CHAMPION_CHANCE_BY_FLOOR.size()])
+	l.append("")
+	l.append("| Campeón | Vida | Velocidad | Intervalo de ataque | Efecto |")
+	l.append("|---|---|---|---|---|")
+	for def: Dictionary in Champions.LIST:
+		l.append("| %s | ×%.2f | ×%.2f | ×%.2f | %s |" % ["Campeón " + String(def["name"]),
+			def["hp"], def["speed"], def["interval"], def["desc"]])
+	l.append("")
+	l.append("Campeones esperados por planta (combates × enemigos por sala × probabilidad):")
+	l.append("")
+	l.append("| Planta | Enemigos de sala | Campeones esperados |")
+	l.append("|---|---|---|")
+	for f: int in range(1, BalanceModel.FLOORS + 1):
+		var e2: Dictionary = economy[f]
+		var count: float = float(e2.get("room_enemies", 0.0)) * float(e2["fights"])
+		l.append("| %d | %.1f | %.2f |" % [f, count, count * Difficulty.champion_chance(f)])
 	l.append("")
 
 	for f: int in range(1, BalanceModel.FLOORS + 1):
@@ -248,6 +294,11 @@ func _report(enemy_sim: Dictionary, boss_sim: Dictionary) -> String:
 			e["coins"], int(e["coins_p10"]), int(e["coins_p90"]), e["coins_secret"], e["keys"],
 			BalanceModel.keys_needed(f), e["bombs"], e["hearts"]])
 	l.append("")
+	var reagent_line: PackedStringArray = PackedStringArray()
+	for f: int in range(1, BalanceModel.FLOORS + 1):
+		reagent_line.append("%.2f" % economy[f]["reagents"])
+	l.append("Reactivos que dan las recompensas y los cofres por planta (sin tienda ni secreta): %s." % ", ".join(reagent_line))
+	l.append("")
 	l.append("Partida completa (%d simulaciones, se arrastran monedas y llaves; llaves al empezar: %d). Nix abre primero el tesoro (con llave pasada la planta %d), luego la tienda si le queda llave, y compra el objeto si le llega. Los cofres traen un objeto del tesoro el %d %% de las veces. Sin sala secreta ni suerte." % [
 		BalanceModel.SAMPLES, Game.START_KEYS, Room.FREE_TREASURE_FLOORS, roundi(Room.CHEST_ITEM_CHANCE * 100)])
 	l.append("")
@@ -263,6 +314,29 @@ func _report(enemy_sim: Dictionary, boss_sim: Dictionary) -> String:
 	for entry: Array in Room.SHOP_STOCK:
 		l[l.size() - 1] += ", %s %d" % [KIND_NAMES.get(entry[0], String(Pickup.kind_name(entry[0]))), entry[1]]
 	l[l.size() - 1] += "."
+	l.append("")
+
+	l.append("## Salas opcionales")
+	l.append("")
+	l.append("Fracción de %d plantas generadas por planta que tienen cada sala opcional (todas van en callejones, fuera del camino al jefe). **Laboratorio del maestro** (puerta con llave): 1 de 3 objetos del tesoro. **Crisol maldito** (su puerta quema ½♥ al entrar mientras quede objeto): 1 de 2 objetos de calidad %d o más. **Pila de transmutación**: ½♥ por uso; premio de la escalera de la partida (%d monedas → llave → cofre → objeto) o nada el %d %% de las veces. Ninguna quita el último medio corazón." % [
+		BalanceModel.SAMPLES, Room.CRUCIBLE_MIN_QUALITY, TransmutePile.COINS_PRIZE, roundi(TransmutePile.FAIL_CHANCE * 100.0)])
+	l.append("")
+	l.append("| Planta | Altar | Mesa de apuestas | Laboratorio | Crisol maldito | Pila de transmutación | Objetos extra (laboratorio + crisol) |")
+	l.append("|---|---|---|---|---|---|---|")
+	for f: int in range(1, BalanceModel.FLOORS + 1):
+		var odds: Dictionary = BalanceModel.room_kind_odds(f)
+		var pct: Callable = func(k: FloorLayout.RoomKind) -> String: return "%d %%" % roundi(float(odds.get(k, 0.0)) * 100.0)
+		l.append("| %d | %s | %s | %s | %s | %s | %.2f |" % [f, pct.call(FloorLayout.RoomKind.ALTAR), pct.call(FloorLayout.RoomKind.GAMBLE),
+			pct.call(FloorLayout.RoomKind.LAB), pct.call(FloorLayout.RoomKind.CRUCIBLE), pct.call(FloorLayout.RoomKind.TRANSMUTE),
+			float(odds.get(FloorLayout.RoomKind.LAB, 0.0)) + float(odds.get(FloorLayout.RoomKind.CRUCIBLE, 0.0))])
+	l.append("")
+
+	l.append("## Modo Ceniza")
+	l.append("")
+	l.append("Se desbloquea al recuperar la Piedra Madre y se elige en el título (el desafío diario es siempre Normal). Respecto a Normal (`game/difficulty.gd`): vida de enemigos ×%.2f y de jefes ×%.2f, contacto +½♥ desde la planta %d, disparos de 1 ♥ desde la planta %d, %d corazón menos al empezar (%d ½♥) y recompensas al limpiar salas ×%.2f (%d %% en vez de %d %%). Las tablas de arriba son del modo Normal." % [
+		Difficulty.ASH_ENEMY_HP, Difficulty.ASH_BOSS_HP, Difficulty.ASH_CONTACT_BONUS_FROM_FLOOR, Difficulty.ASH_SHOT_BONUS_FROM_FLOOR,
+		Difficulty.ASH_HEART_PENALTY, base.max_halves - Difficulty.ASH_HEART_PENALTY * 2, Difficulty.ASH_REWARD_SCALE,
+		roundi(Room.CLEAR_REWARD_CHANCE * Difficulty.ASH_REWARD_SCALE * 100.0), roundi(Room.CLEAR_REWARD_CHANCE * 100.0)])
 	l.append("")
 
 	l.append("## Calidad de los objetos por grupo")

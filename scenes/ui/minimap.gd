@@ -74,6 +74,21 @@ func _draw() -> void:
 			draw_rect(Rect2(pos + Vector2(2, 1), Vector2(7, 4)), FRAME)
 			draw_rect(Rect2(pos + Vector2(3, 2), Vector2(2, 2)), icon)
 			draw_rect(Rect2(pos + Vector2(6, 2), Vector2(2, 2)), icon)
+		elif info.kind == FloorLayout.RoomKind.CRUCIBLE:
+			# Caldero
+			draw_rect(Rect2(pos + Vector2(2, 1), Vector2(6, 5)), FRAME)
+			draw_rect(Rect2(pos + Vector2(3, 2), Vector2(4, 2)), icon)
+			draw_rect(Rect2(pos + Vector2(4, 4), Vector2(2, 1)), icon)
+		elif info.kind == FloorLayout.RoomKind.LAB:
+			# Matraz
+			draw_rect(Rect2(pos + Vector2(3, 0), Vector2(4, 6)), FRAME)
+			draw_rect(Rect2(pos + Vector2(4, 1), Vector2(2, 2)), icon)
+			draw_rect(Rect2(pos + Vector2(3, 3), Vector2(4, 2)), icon)
+		elif info.kind == FloorLayout.RoomKind.TRANSMUTE:
+			# Anillo
+			draw_rect(Rect2(pos + Vector2(2, 0), Vector2(6, 6)), FRAME)
+			draw_rect(Rect2(pos + Vector2(3, 1), Vector2(4, 4)), icon)
+			draw_rect(Rect2(pos + Vector2(4, 2), Vector2(2, 2)), FRAME)
 		elif icon.a > 0.0:
 			draw_rect(Rect2(pos + Vector2(3, 1), Vector2(4, 4)), FRAME)
 			draw_rect(Rect2(pos + Vector2(4, 2), Vector2(2, 2)), icon)

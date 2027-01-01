@@ -13,8 +13,9 @@ Todos los recursos externos (efectos en `audio/sfx/`, música en `audio/music/`,
 | Archivo | Origen | Autor |
 |---|---|---|
 | floor_a, floor_b, boss | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure) | Juhani Junkala |
+| floor_c (planta 3), floor_d (planta 4), boss_b (jefes de las plantas 3 y 4), victory | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) ([zip](https://opengameart.org/sites/default/files/5%20Action%20Chiptunes%20By%20Juhani%20Junkala.zip): Level 1, Level 3, Level 2, Ending; convertidas a OGG) | Juhani Junkala |
 | title | [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience) | Creomoto |
-| ambient | [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience) | IgnasD |
+| ambient (planta 5, El Pozo) | [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience) | IgnasD |
 
 ## Fuentes
 

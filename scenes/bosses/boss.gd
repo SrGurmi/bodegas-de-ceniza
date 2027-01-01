@@ -13,6 +13,8 @@ const CONTACT_DAMAGE: int = 1
 const ACCEL: float = 900.0
 
 var boss_name: String = "Jefe"
+## Variante rara del jefe de su planta (cuenta para el logro de las cuatro variantes).
+var variant: bool = false
 var max_hp: float = 300.0
 var hp: float = 300.0
 var phase: int = 1

@@ -1,0 +1,26 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scenes/rooms/room_template.gd" id="1_1encs"]
+[ext_resource type="TileSet" path="res://art/tileset.tres" id="2_nfj2h"]
+
+[node name="RoomTemplate" type="Node2D" unique_id=141598197]
+script = ExtResource("1_1encs")
+template_id = "crucible_01"
+kind = &"crucible"
+difficulty = 0
+
+[node name="Tiles" type="TileMapLayer" parent="." unique_id=162540175]
+tile_map_data = PackedByteArray("AAACAAEAAAAAAAEAAAADAAEAAAAAAAEAAAALAAEAAAAAAAEAAAAMAAEAAAAAAAEAAAACAAUAAAAAAAEAAAADAAUAAAAAAAEAAAALAAUAAAAAAAEAAAAMAAUAAAAAAAEAAAA=")
+tile_set = ExtResource("2_nfj2h")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=2130296587]
+
+[node name="Pedestal_1" type="Marker2D" parent="Spawns" unique_id=586086799]
+position = Vector2(176, 80)
+metadata/role = &"pedestal"
+metadata/tier = 1
+
+[node name="Pedestal_2" type="Marker2D" parent="Spawns" unique_id=1520619101]
+position = Vector2(304, 80)
+metadata/role = &"pedestal"
+metadata/tier = 1

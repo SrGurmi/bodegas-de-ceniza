@@ -9,6 +9,8 @@ const PATH: String = "user://settings.cfg"
 
 ## Las pruebas automáticas cambian opciones, pero no deben pisar las del jugador.
 var _testing: bool = OS.get_cmdline_args().has("res://tools/playtest.gd") or DisplayServer.get_name() == "headless"
+## Fichero de ajustes; las pruebas lo cambian a una ruta temporal para comprobar el guardado.
+var path: String = PATH
 
 ## Volúmenes lineales 0..1.
 var master_volume: float = 0.8
@@ -19,6 +21,8 @@ var fullscreen: bool = true
 var window_scale: int = 2
 var eight_direction: bool = false
 var screen_shake: bool = true
+## Micro pausa de unos fotogramas al matar o al recibir daño (da peso a los golpes).
+var hit_stop: bool = true
 var particles: bool = true
 var show_fps: bool = false
 ## Idioma ("es", "en"); vacío = el del sistema.
@@ -66,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func load_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(PATH) != OK:
+	if cfg.load(path) != OK:
 		return
 	master_volume = float(cfg.get_value("audio", "master", master_volume))
 	sfx_volume = float(cfg.get_value("audio", "sfx", sfx_volume))
@@ -75,6 +79,7 @@ func load_settings() -> void:
 	window_scale = int(cfg.get_value("video", "window_scale", window_scale))
 	eight_direction = bool(cfg.get_value("game", "eight_direction", eight_direction))
 	screen_shake = bool(cfg.get_value("game", "screen_shake", screen_shake))
+	hit_stop = bool(cfg.get_value("game", "hit_stop", hit_stop))
 	particles = bool(cfg.get_value("video", "particles", particles))
 	show_fps = bool(cfg.get_value("video", "show_fps", show_fps))
 	language = str(cfg.get_value("game", "language", language))
@@ -95,7 +100,7 @@ func load_settings() -> void:
 
 
 func save_settings() -> void:
-	if _testing:
+	if _testing and path == PATH:
 		return
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("audio", "master", master_volume)
@@ -107,6 +112,7 @@ func save_settings() -> void:
 	cfg.set_value("video", "show_fps", show_fps)
 	cfg.set_value("game", "eight_direction", eight_direction)
 	cfg.set_value("game", "screen_shake", screen_shake)
+	cfg.set_value("game", "hit_stop", hit_stop)
 	cfg.set_value("game", "language", language)
 	cfg.set_value("access", "colorblind", colorblind)
 	cfg.set_value("access", "hud_text_scale", hud_text_scale)
@@ -119,7 +125,7 @@ func save_settings() -> void:
 	cfg.set_value("touch", "vibration", vibration)
 	cfg.set_value("touch", "aim_assist", aim_assist)
 	cfg.set_value("touch", "left_handed", left_handed)
-	cfg.save(PATH)
+	cfg.save(path)
 
 
 ## Aplica todo y guarda.

@@ -1,8 +1,13 @@
 class_name GameCamera
 extends Camera2D
 ## Cámara con temblor por ruido y desplazamiento con Tween entre salas.
+## El temblor crece menos que la fuerza pedida (raíz) y tiene tope: un golpe pequeño se nota y
+## una explosión no saca la sala de la pantalla. Con "reducir destellos" tiembla la mitad.
 
 const DECAY: float = 9.0
+## Desplazamiento máximo (px) y desplazamiento de un temblor de fuerza 1.
+const MAX_OFFSET: float = 9.0
+const BASE_OFFSET: float = 2.2
 const TRANSITION_TIME: float = 0.45
 
 var _strength: float = 0.0
@@ -27,8 +32,14 @@ func _process(delta: float) -> void:
 		offset = Vector2.ZERO
 		return
 	_t += delta * 60.0
-	offset = Vector2(_noise.get_noise_1d(_t), _noise.get_noise_1d(_t + 100.0)) * _strength * 2.0
+	offset = Vector2(_noise.get_noise_1d(_t), _noise.get_noise_1d(_t + 100.0)) * amplitude(_strength, Settings.reduce_flashes)
 	_strength = lerpf(_strength, 0.0, DECAY * delta)
+
+
+## Desplazamiento máximo (px) para una fuerza de temblor.
+static func amplitude(strength: float, reduced: bool) -> float:
+	var a: float = minf(MAX_OFFSET, BASE_OFFSET * sqrt(maxf(strength, 0.0)) * 1.6)
+	return a * (0.5 if reduced else 1.0)
 
 
 func slide_to(target: Vector2) -> Tween:

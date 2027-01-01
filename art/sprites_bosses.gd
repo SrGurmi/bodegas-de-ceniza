@@ -10,8 +10,11 @@ static func boss(id: String, phase: int) -> Canvas:
 		"barrica": return _barrica(phase)
 		"barrica_agria": return _barrica(phase, Color("8fc03a"), Color("5e4a3a"))
 		"alambique": return _alambique(phase)
+		"alambique_verdete": return _alambique(phase, true)
 		"maestro": return _maestro(phase)
+		"maestro_aureo": return _maestro(phase, true)
 		"atanor": return _atanor(phase)
+		"atanor_negro": return _atanor(phase, true)
 	return _barrica(phase)
 
 
@@ -61,10 +64,15 @@ static func _barrica(phase: int, slime: Color = Color("9b5cc4"), wood: Color = C
 
 
 ## Gran Alambique: caldera de vidrio enorme con cúpula de cobre y tubos. Fase 2: agrietado y hirviendo.
-static func _alambique(phase: int) -> Canvas:
+## La variante de verdete tiene el cobre cubierto de pátina, condensado amarillo y goteo.
+static func _alambique(phase: int, verdete: bool = false) -> Canvas:
 	var c: Canvas = Canvas.new(76, 80)
-	var copper: Color = Color("c2743a")
-	var potion: Color = Color("9b5cc4") if phase == 1 else Color("d9454f")
+	var copper: Color = Color("4f9a7a") if verdete else Color("c2743a")
+	var potion: Color
+	if verdete:
+		potion = Color("d8c040") if phase == 1 else Color("e06a2a")
+	else:
+		potion = Color("9b5cc4") if phase == 1 else Color("d9454f")
 	# Tubos
 	c.shaded_polygon(PackedVector2Array([Vector2(46, 12), Vector2(74, 22), Vector2(74, 28), Vector2(46, 18)]), copper)
 	c.shaded_polygon(PackedVector2Array([Vector2(30, 12), Vector2(2, 22), Vector2(2, 28), Vector2(30, 18)]), copper)
@@ -78,6 +86,16 @@ static func _alambique(phase: int) -> Canvas:
 	for b: Vector3 in [Vector3(26, 58, 3), Vector3(48, 62, 2), Vector3(44, 46, 2)]:
 		c.shaded_ellipse(b.x, b.y, b.z, b.z, Canvas.lighter(potion, 0.4), true)
 	_angry_eyes(c, 38, 50, 10, 4)
+	if verdete:
+		# Pátina: manchas y chorretones de cobre viejo en la cúpula y los tubos.
+		var old: Color = Color("c2743a")
+		for spot: Vector3 in [Vector3(32, 10, 2), Vector3(45, 16, 1.5), Vector3(14, 22, 1.5), Vector3(62, 22, 1.5)]:
+			c.shaded_ellipse(spot.x, spot.y, spot.z, spot.z, old, false)
+		for x4: int in [30, 38, 46]:
+			c.vline(x4, 20, 23 + (x4 % 5), Canvas.darker(copper, 0.35))
+		# Gotas de condensado colgando de los extremos de los tubos.
+		for drop: Vector2 in [Vector2(3, 31), Vector2(73, 31)]:
+			c.shaded_ellipse(drop.x, drop.y, 2, 3, potion, true)
 	if phase == 2:
 		c.line(52, 30, 58, 44, Color.WHITE)
 		c.line(58, 44, 54, 52, Color.WHITE)
@@ -91,11 +109,16 @@ static func _alambique(phase: int) -> Canvas:
 
 
 ## Maestro Hueco: alquimista esquelético encapuchado que flota. Fase 2: túnica en llamas.
-static func _maestro(phase: int) -> Canvas:
+## La variante áurea viste de oro, con halo de transmutación y un sol en el bastón.
+static func _maestro(phase: int, aureo: bool = false) -> Canvas:
 	var c: Canvas = Canvas.new(64, 80)
 	var robe: Color = Color("3a2f5a") if phase == 1 else Color("5a2030")
 	var bone: Color = Color("e8dcc8")
 	var glow: Color = Color("7ee08a") if phase == 1 else Color("ff7a3a")
+	if aureo:
+		robe = Color("b08a2a") if phase == 1 else Color("d8a030")
+		bone = Color("f4ecdf")
+		glow = Color("7fe0ff") if phase == 1 else Color("ffffff")
 	# Túnica flotante con jirones
 	c.shaded_polygon(PackedVector2Array([Vector2(18, 26), Vector2(46, 26), Vector2(58, 72), Vector2(50, 66), Vector2(42, 76), Vector2(32, 68), Vector2(22, 76), Vector2(14, 66), Vector2(6, 72)]), robe)
 	c.line(32, 30, 32, 66, Canvas.darker(robe, 0.4))
@@ -116,8 +139,21 @@ static func _maestro(phase: int) -> Canvas:
 	c.shaded_ellipse(54, 40, 4, 4, bone, false)
 	c.line(56, 10, 56, 74, Color("7a4a2a"))
 	c.line(57, 10, 57, 74, Color("5a3a20"))
-	c.shaded_ellipse(56, 8, 6, 6, Color("bfe9f0"), true)
-	c.shaded_ellipse(56, 10, 4.5, 3.5, glow, true)
+	if aureo:
+		# Sol en el bastón y halo sobre la capucha; ribete claro en la túnica.
+		c.shaded_ellipse(56, 8, 6, 6, Color("f0c548"), true)
+		for ray: Vector2 in [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]:
+			c.px(56 + int(ray.x * 8.0), 8 + int(ray.y * 8.0), Color("fff0a0"))
+		c.hline(22, 42, 3, Color("fff0a0"))
+		c.hline(20, 44, 4, Color("f0c548"))
+		c.px(21, 3, Color("f0c548"))
+		c.px(43, 3, Color("f0c548"))
+		c.line(14, 66, 50, 66, Canvas.lighter(robe, 0.35))
+		for y5: int in [40, 50, 60]:
+			c.px(32, y5, Color("f0c548"))
+	else:
+		c.shaded_ellipse(56, 8, 6, 6, Color("bfe9f0"), true)
+		c.shaded_ellipse(56, 10, 4.5, 3.5, glow, true)
 	if phase == 2:
 		for f: Vector2 in [Vector2(10, 68), Vector2(24, 74), Vector2(40, 74), Vector2(54, 68)]:
 			c.shaded_ellipse(f.x, f.y - 4, 3, 6, Color("ff8a3a"), false)
@@ -127,10 +163,13 @@ static func _maestro(phase: int) -> Canvas:
 
 
 ## Atanor: el horno alquímico hecho gólem. Fase 2: grietas al rojo vivo.
-static func _atanor(phase: int) -> Canvas:
+## La variante negra (nigredo) es de obsidiana, con fuego frío violeta y runas grabadas.
+static func _atanor(phase: int, negro: bool = false) -> Canvas:
 	var c: Canvas = Canvas.new(80, 80)
-	var brick: Color = Color("7a3e34")
-	var hot: Color = Color("ff8a3a")
+	var brick: Color = Color("2e2a36") if negro else Color("7a3e34")
+	var hot: Color = Color("8a6aff") if negro else Color("ff8a3a")
+	var core: Color = Color("d0c0ff") if negro else Color("ffd060")
+	var crack_hi: Color = Color("c0a0ff") if negro else Color("ffb03a")
 	# Brazos de piedra
 	c.shaded_ellipse(10, 46, 9, 14, Color("6e5a58"), false)
 	c.shaded_ellipse(70, 46, 9, 14, Color("6e5a58"), false)
@@ -149,17 +188,30 @@ static func _atanor(phase: int) -> Canvas:
 	# Rejilla-boca con fuego
 	c.shaded_box(24, 40, 32, 24, Color("2a1414"), 4)
 	c.shaded_ellipse(40, 56, 13, 8, hot, true)
-	c.shaded_ellipse(40, 58, 8, 5, Color("ffd060"), true)
+	c.shaded_ellipse(40, 58, 8, 5, core, true)
 	for x2: int in range(27, 56, 6):
 		c.vline(x2, 40, 63, Color("4f4857"))
 	# Ojos en la chimenea
-	c.rect(34, 8, 4, 4, Color("ffd060") if phase == 2 else hot)
-	c.rect(43, 8, 4, 4, Color("ffd060") if phase == 2 else hot)
+	c.rect(34, 8, 4, 4, core if phase == 2 else hot)
+	c.rect(43, 8, 4, 4, core if phase == 2 else hot)
+	if negro:
+		# Runas del nigredo grabadas en el ladrillo (círculo con cruz, triángulo, media luna).
+		c.ellipse(24, 30, 3, 3, hot)
+		c.ellipse(24, 30, 1.5, 1.5, brick)
+		c.vline(24, 26, 34, hot)
+		c.line(53, 33, 56, 27, hot)
+		c.line(56, 27, 59, 33, hot)
+		c.hline(53, 59, 33, hot)
+		c.ellipse(40, 32, 3, 3, hot)
+		c.ellipse(41, 31, 2.5, 2.5, brick)
+		# Ceniza en la boca de la chimenea.
+		for x6: int in [31, 36, 44, 49]:
+			c.px(x6, 1, Color("8a8292"))
 	c.px(34, 8, Color.WHITE)
 	c.px(43, 8, Color.WHITE)
 	if phase == 2:
 		for crack: Array in [[20, 24, 28, 34], [56, 22, 50, 32], [22, 66, 30, 72], [58, 64, 52, 72]]:
-			c.line(crack[0], crack[1], crack[2], crack[3], Color("ffb03a"))
+			c.line(crack[0], crack[1], crack[2], crack[3], crack_hi)
 			c.line(crack[0] + 1, crack[1], crack[2] + 1, crack[3], hot)
 	c.outline()
 	return c

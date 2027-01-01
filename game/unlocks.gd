@@ -21,7 +21,11 @@ const ITEMS: Dictionary = {
 ## id de aprendiz -> logro que lo desbloquea (los que no están, desde el principio).
 const CHARACTERS: Dictionary = {
 	&"vela": &"piedra_madre",
+	&"orso": &"cuaderno_de_campo",
 }
+
+## Logro que desbloquea el modo Ceniza.
+const ASH_MODE: StringName = &"piedra_madre"
 
 
 ## Objetos bloqueados ahora mismo, según el autoload Progress. Se busca en el árbol en vez de
@@ -42,6 +46,10 @@ static func locked_items(earned: Array) -> Array[StringName]:
 		if not earned.has(ITEMS[id]):
 			out.append(id)
 	return out
+
+
+static func ash_mode_unlocked(earned: Array) -> bool:
+	return earned.has(ASH_MODE)
 
 
 static func character_unlocked(id: StringName, earned: Array) -> bool:

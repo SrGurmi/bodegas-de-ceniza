@@ -7,7 +7,7 @@ extends Resource
 # --- Bases (sin objetos) ---
 const BASE_MAX_HEARTS: int = 3          # 3 corazones = 6 medios
 const BASE_DAMAGE: float = 3.5
-const BASE_FIRE_RATE: float = 2.6        # disparos por segundo
+const BASE_FIRE_RATE: float = 2.8        # disparos por segundo
 const BASE_SHOT_SPEED: float = 300.0     # px/s (casillas de 32 px)
 const BASE_RANGE: float = 250.0          # px recorridos antes de caer (~8 casillas)
 const BASE_MOVE_SPEED: float = 165.0     # px/s

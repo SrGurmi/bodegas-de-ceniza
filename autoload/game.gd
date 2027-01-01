@@ -35,6 +35,23 @@ var tear_color: Color = SpritesActors.ESSENCE
 var _flags: Dictionary = {}
 ## La Pluma de fénix ya se ha gastado en esta partida.
 var revive_used: bool = false
+## Peldaño de las pilas de transmutación en esta partida (ver TransmutePile).
+var transmute_level: int = 0
+
+# Reactivos (ver game/reagents.gd).
+## Frascos que se llevan, en orden (el primero es el que se bebe).
+var reagents: Array[StringName] = []
+## Aspecto de cada reactivo en esta partida (id -> índice de Reagents.LOOKS).
+var reagent_looks: Dictionary = {}
+## Reactivos identificados en esta partida.
+var identified_reagents: Array[StringName] = []
+## Bonos que duran hasta salir de la sala (Furia destilada, Lastre de plomo): campo -> valor.
+var _room_bonus: Dictionary = {}
+## Para el resumen final: enemigos derrotados, monedas gastadas y el último golpe recibido
+## (ver RunSummary.cause_from), que es la causa de la muerte.
+var run_kills: int = 0
+var run_coins_spent: int = 0
+var last_hit: Dictionary = {}
 
 # Inventario de consumibles.
 const START_BOMBS: int = 1
@@ -63,6 +80,7 @@ func spend_coins(n: int) -> bool:
 	if coins < n:
 		return false
 	coins -= n
+	run_coins_spent += n
 	_emit_inventory()
 	return true
 
@@ -81,6 +99,79 @@ func use_bomb() -> bool:
 	bombs -= 1
 	_emit_inventory()
 	return true
+
+
+# ---------------------------------------------------------------- reactivos
+
+## Frascos que caben: 1, o 2 con la Faltriquera de vidrio.
+func reagent_capacity() -> int:
+	return 2 if has_flag(&"reagent_pouch") else 1
+
+
+func can_take_reagent() -> bool:
+	return reagents.size() < reagent_capacity()
+
+
+## Guarda un frasco si cabe. Con la Tabla de afinidades se identifica al cogerlo.
+func add_reagent(id: StringName) -> bool:
+	if not can_take_reagent() or Reagents.find(id).is_empty():
+		return false
+	reagents.append(id)
+	if has_flag(&"identify_reagents"):
+		identify_reagent(id, false)
+	Events.reagents_changed.emit()
+	return true
+
+
+func reagent_look(id: StringName) -> int:
+	return int(reagent_looks.get(id, 0))
+
+
+func is_reagent_identified(id: StringName) -> bool:
+	return identified_reagents.has(id)
+
+
+## Marca un reactivo como conocido en esta partida. `drunk` = se ha bebido (cuenta para la
+## galería y el logro; identificarlo con un objeto no).
+func identify_reagent(id: StringName, drunk: bool = true) -> void:
+	if not identified_reagents.has(id):
+		identified_reagents.append(id)
+	if drunk:
+		Events.reagent_identified.emit(id)
+	else:
+		Events.reagents_changed.emit()
+
+
+## Bebe el primer frasco: aplica su efecto y lo identifica. Devuelve su id (&"" si no hay).
+func use_reagent(player: Player) -> StringName:
+	if reagents.is_empty():
+		return &""
+	var id: StringName = reagents.pop_front()
+	identify_reagent(id, true)
+	ReagentEffects.apply(id, player, 2 if has_flag(&"reagent_double") else 1)
+	Events.reagent_used.emit(id)
+	Events.reagents_changed.emit()
+	return id
+
+
+## Bono temporal hasta salir de la sala: un multiplicador o una suma de estadística.
+func set_room_bonus(field: StringName, value: float) -> void:
+	if field.ends_with("multiplier"):
+		_room_bonus[field] = float(_room_bonus.get(field, 1.0)) * value
+	else:
+		_room_bonus[field] = float(_room_bonus.get(field, 0.0)) + value
+	refresh_build()
+
+
+func clear_room_bonus() -> void:
+	if _room_bonus.is_empty():
+		return
+	_room_bonus.clear()
+	refresh_build()
+
+
+func room_bonus(field: StringName) -> float:
+	return float(_room_bonus.get(field, 1.0 if field.ends_with("multiplier") else 0.0))
 
 
 # ---------------------------------------------------------------- objetos
@@ -105,6 +196,10 @@ func add_item(item: ItemData) -> ItemData:
 	if item.give_keys > 0:
 		add_keys(item.give_keys)
 	refresh_build()
+	if has_flag(&"identify_reagents"):
+		for id: StringName in Reagents.ids():
+			if not identified_reagents.has(id):
+				identify_reagent(id, false)
 	if item.heal > 0:
 		stats.heal(item.heal)
 		Events.player_health_changed.emit(stats.halves, stats.max_halves)
@@ -122,6 +217,16 @@ func refresh_build() -> void:
 	var innate: ItemData = Characters.bonus_item(character)
 	if innate != null:
 		all.push_front(innate)
+	# Modo Ceniza: un corazón menos.
+	var ash: ItemData = Difficulty.ash_penalty_item()
+	if ash != null:
+		all.push_front(ash)
+	if not _room_bonus.is_empty():
+		var bonus: ItemData = ItemData.new()
+		bonus.id = &"room_bonus"
+		for field: StringName in _room_bonus:
+			bonus.set(field, _room_bonus[field])
+		all.append(bonus)
 	for def: Dictionary in Synergies.active_for(ids):
 		var sid: StringName = StringName(def["id"])
 		all.append(Synergies.bonus_item(def))
@@ -205,6 +310,13 @@ func _emit_inventory() -> void:
 	Events.player_inventory_changed.emit(coins, bombs, keys)
 
 
+func _ready() -> void:
+	Events.room_entered.connect(func(_c: Vector2i) -> void: clear_room_bonus())
+	Events.enemy_died.connect(func(_e: Node2D, _p: Vector2) -> void:
+		if run_active:
+			run_kills += 1)
+
+
 func _process(delta: float) -> void:
 	if run_active and not get_tree().paused:
 		run_time += delta
@@ -223,6 +335,13 @@ func new_run(requested_seed: int = 0) -> void:
 	synergy_ids.clear()
 	seen_item_ids.clear()
 	revive_used = false
+	transmute_level = 0
+	reagents.clear()
+	identified_reagents.clear()
+	_room_bonus.clear()
+	run_kills = 0
+	run_coins_spent = 0
+	last_hit = {}
 	_flags.clear()
 	tear_color = SpritesActors.ESSENCE
 	stats = PlayerStats.new()
@@ -231,6 +350,8 @@ func new_run(requested_seed: int = 0) -> void:
 	bombs = START_BOMBS
 	keys = START_KEYS
 	_seed_rngs()
+	reagent_looks = Reagents.looks_for_seed(seed_value)
+	Events.reagents_changed.emit()
 	# El marcador puede conservar el activo de la partida anterior (o de otro aprendiz).
 	Events.active_item_changed.emit(active_item, active_charge)
 	_apply_character()

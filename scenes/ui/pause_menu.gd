@@ -11,6 +11,8 @@ var _info: Label
 var _options: OptionsMenu
 var _controls: ControlsPanel
 var _strip: ItemStrip
+var _notebook: ReagentNotebook
+var _notebook_label: Label
 
 
 func _ready() -> void:
@@ -24,7 +26,7 @@ func _ready() -> void:
 	add_child(dim)
 	_panel = PixelPanel.new()
 	_panel.title = "PAUSE_TITLE"
-	_panel.size = Vector2(320, 250)
+	_panel.size = Vector2(320, 290)
 	_panel.position = (Vector2(640, 360) - _panel.size) * 0.5
 	add_child(_panel)
 	_info = Label.new()
@@ -47,6 +49,16 @@ func _ready() -> void:
 	_strip.position = Vector2(16, 170)
 	_strip.size = Vector2(288, 70)
 	_panel.add_child(_strip)
+	_notebook_label = Label.new()
+	_notebook_label.text = "PAUSE_NOTEBOOK"
+	_notebook_label.position = Vector2(16, 240)
+	_notebook_label.size = Vector2(288, 10)
+	_notebook_label.add_theme_color_override("font_color", Color("9a90b0"))
+	_panel.add_child(_notebook_label)
+	_notebook = ReagentNotebook.new()
+	_notebook.position = Vector2(16, 254)
+	_notebook.size = Vector2(288, 26)
+	_panel.add_child(_notebook)
 	_options = OptionsMenu.new()
 	_options.visible = false
 	_options.closed.connect(_on_sub_closed)
@@ -90,8 +102,9 @@ func open() -> void:
 	visible = true
 	_list.active = true
 	_list.selected = 0
-	_strip.hovered = -1
-	_strip.pinned = false
+	for strip: ItemStrip in [_strip, _notebook]:
+		strip.hovered = -1
+		strip.pinned = false
 	_refresh_info()
 	get_tree().paused = true
 	Audio.play(&"pause_in", -6.0)
@@ -125,16 +138,18 @@ func _on_sub_closed() -> void:
 func _refresh_info() -> void:
 	_info.text = tr("PAUSE_INFO") % [Game.floor_number, Game.formatted_time(), Game.seed_to_text()]
 	_strip.queue_redraw()
+	_notebook.queue_redraw()
 
 
-## Fila de iconos de los objetos recogidos. Al pasar el ratón (o tocar) por encima de uno sale
-## una ficha con lo que hace.
+## Fila de iconos de los objetos recogidos (y los reactivos que se llevan). Al pasar el ratón
+## (o tocar) por encima de uno sale una ficha con lo que hace.
 class ItemStrip extends Control:
-	const CELL: int = 28
 	const TIP_WIDTH: float = 230.0
 	const FONT_SIZE: int = 8
 	const OUTLINE: Color = Color("0c0812")
 
+	## Lado de cada casilla; los iconos (26 px) se encogen si es menor.
+	var cell: int = 28
 	var hovered: int = -1
 	## Elegido con un clic o un toque: la ficha se queda aunque el puntero salga (con el dedo,
 	## al levantarlo Godot avisa de que el ratón ha salido).
@@ -150,14 +165,41 @@ class ItemStrip extends Control:
 			all.push_front(Game.active_item)
 		return all
 
+	## Lo que se muestra: {icon, name, kind, kind_color, effect, desc}. Los reactivos que se
+	## llevan van detrás del activo.
+	func entries() -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for it: ItemData in items():
+			out.append({"icon": Art.item_icon(it), "name": I18n.item_name(it),
+				"kind": tr("GALLERY_ACTIVE") % it.charge if it.active else tr("GALLERY_PASSIVE"),
+				"kind_color": Color("9ad0ff") if it.active else Color("c8bce0"),
+				"effect": ItemEffects.summary(it.id), "desc": I18n.item_description(it)})
+		var at: int = 1 if Game.active_item != null else 0
+		for id: StringName in Game.reagents:
+			out.insert(at, reagent_entry(id))
+			at += 1
+		return out
+
+	## Ficha de un reactivo: lo que se sabe de él en esta partida.
+	static func reagent_entry(id: StringName) -> Dictionary:
+		var look: int = Game.reagent_look(id)
+		if Game.is_reagent_identified(id):
+			return {"icon": Art.reagent_icon(look, true), "name": Reagents.display_name(id),
+				"kind": TranslationServer.translate("PAUSE_REAGENT_KIND"),
+				"kind_color": Color("e07080") if Reagents.is_bad(id) else Color("f0a0d0"),
+				"effect": Reagents.effect_text(id), "desc": Reagents.description(id)}
+		return {"icon": Art.reagent_icon(look, true), "name": Reagents.unknown_name(look),
+			"kind": TranslationServer.translate("PAUSE_REAGENT_UNKNOWN"), "kind_color": Color("9a90b0"),
+			"effect": "???", "desc": TranslationServer.translate("PAUSE_REAGENT_UNKNOWN_DESC")}
+
 	func per_row() -> int:
-		return maxi(1, int(size.x / CELL))
+		return maxi(1, int(size.x / cell))
 
 	func index_at(pos: Vector2) -> int:
 		if pos.x < 0 or pos.y < 0:
 			return -1
-		var i: int = int(pos.y / CELL) * per_row() + int(pos.x / CELL)
-		return i if int(pos.x / CELL) < per_row() and i < items().size() else -1
+		var i: int = int(pos.y / cell) * per_row() + int(pos.x / cell)
+		return i if int(pos.x / cell) < per_row() and i < entries().size() else -1
 
 	func _gui_input(event: InputEvent) -> void:
 		var pos: Vector2 = Vector2(-1, -1)
@@ -185,48 +227,77 @@ class ItemStrip extends Control:
 
 	func icon_pos(i: int) -> Vector2:
 		@warning_ignore("integer_division")
-		return Vector2((i % per_row()) * CELL, (i / per_row()) * CELL)
+		return Vector2((i % per_row()) * cell, (i / per_row()) * cell)
+
+	func empty_text() -> String:
+		return tr("PAUSE_NO_ITEMS")
 
 	func _draw() -> void:
-		var all: Array[ItemData] = items()
+		var all: Array[Dictionary] = entries()
 		if all.is_empty():
 			var font: Font = get_theme_default_font()
-			draw_string(font, Vector2(0, 20), tr("PAUSE_NO_ITEMS"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
+			draw_string(font, Vector2(0, 20), empty_text(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8, Color("6a6080"))
 			return
 		for i: int in all.size():
 			if i == hovered:
-				draw_rect(Rect2(icon_pos(i) - Vector2.ONE, Vector2(CELL, CELL)), Color(1, 1, 1, 0.1))
-				draw_rect(Rect2(icon_pos(i) - Vector2.ONE, Vector2(CELL, CELL)), Color("f0c548"), false, 1.0)
-			draw_texture(Art.item_icon(all[i]), icon_pos(i))
+				draw_rect(Rect2(icon_pos(i) - Vector2.ONE, Vector2(cell, cell)), Color(1, 1, 1, 0.1))
+				draw_rect(Rect2(icon_pos(i) - Vector2.ONE, Vector2(cell, cell)), Color("f0c548"), false, 1.0)
+			_draw_icon(all[i], icon_pos(i))
 		if hovered >= 0 and hovered < all.size():
 			_draw_tip(all[hovered], icon_pos(hovered))
 
-	## Ficha encima del icono: nombre, tipo, qué hace y la descripción del objeto.
-	func _draw_tip(it: ItemData, at: Vector2) -> void:
+	func _draw_icon(e: Dictionary, at: Vector2) -> void:
+		var tex: Texture2D = e["icon"]
+		var side: float = minf(tex.get_width(), cell - 2.0)
+		draw_texture_rect(tex, Rect2(at, Vector2(side, side)), false, e.get("tint", Color.WHITE))
+
+	## Ficha encima del icono: nombre, tipo, qué hace y la descripción.
+	func _draw_tip(e: Dictionary, at: Vector2) -> void:
 		var font: Font = get_theme_default_font()
 		var inner: float = TIP_WIDTH - 12.0
-		var kind: String = tr("GALLERY_ACTIVE") % it.charge if it.active else tr("GALLERY_PASSIVE")
-		var effect: String = ItemEffects.summary(it.id)
-		var desc: String = I18n.item_description(it)
+		var effect: String = e["effect"]
 		var line_h: float = font.get_height(FONT_SIZE) + 2.0
 		var effect_h: float = font.get_multiline_string_size(effect, HORIZONTAL_ALIGNMENT_LEFT, inner, FONT_SIZE).y
 		var h: float = 8.0 + line_h * 2.0 + effect_h + 4.0 + line_h + 6.0
-		var x: float = clampf(at.x + CELL * 0.5 - TIP_WIDTH * 0.5, -12.0, size.x + 12.0 - TIP_WIDTH)
+		var x: float = clampf(at.x + cell * 0.5 - TIP_WIDTH * 0.5, -12.0, size.x + 12.0 - TIP_WIDTH)
 		var box: Rect2 = Rect2(x, at.y - h - 4.0, TIP_WIDTH, h)
 		draw_rect(box, OUTLINE)
 		draw_rect(box.grow(-1), Color("c8a048"))
 		draw_rect(box.grow(-2), Color(0.06, 0.04, 0.09, 0.97))
 		var y: float = box.position.y + 6.0 + font.get_ascent(FONT_SIZE)
 		var left: float = box.position.x + 6.0
-		_line(font, Vector2(left, y), I18n.item_name(it), Color("f0c548"), inner)
+		_line(font, Vector2(left, y), e["name"], Color("f0c548"), inner)
 		y += line_h
-		_line(font, Vector2(left, y), kind, Color("9ad0ff") if it.active else Color("c8bce0"), inner)
+		_line(font, Vector2(left, y), e["kind"], e["kind_color"], inner)
 		y += line_h
 		draw_multiline_string_outline(font, Vector2(left, y), effect, HORIZONTAL_ALIGNMENT_LEFT, inner, FONT_SIZE, -1, 4, OUTLINE)
 		draw_multiline_string(font, Vector2(left, y), effect, HORIZONTAL_ALIGNMENT_LEFT, inner, FONT_SIZE, -1, Color("7ee08a"))
 		y += effect_h + 4.0
-		_line(font, Vector2(left, y), desc, Color("9a90b0"), inner)
+		_line(font, Vector2(left, y), e["desc"], Color("9a90b0"), inner)
 
 	func _line(font: Font, pos: Vector2, text: String, col: Color, width: float) -> void:
 		draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, width, FONT_SIZE, 4, OUTLINE)
 		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, width, FONT_SIZE, col)
+
+
+## Cuaderno de reactivos de la partida: los 12 frascos con el color que tienen en esta partida,
+## en el orden de sus colores (la posición no delata qué son). Los identificados se ven con
+## brillo y su ficha dice qué hacen; los demás, apagados y con "???".
+class ReagentNotebook extends ItemStrip:
+	func _init() -> void:
+		cell = 24
+
+	## Ids de los reactivos ordenados por su aspecto en esta partida.
+	static func ordered_ids() -> Array[StringName]:
+		var list: Array[StringName] = Reagents.ids()
+		list.sort_custom(func(a: StringName, b: StringName) -> bool: return Game.reagent_look(a) < Game.reagent_look(b))
+		return list
+
+	func entries() -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for id: StringName in ordered_ids():
+			var e: Dictionary = ItemStrip.reagent_entry(id)
+			if not Game.is_reagent_identified(id):
+				e["tint"] = Color(0.45, 0.42, 0.5)
+			out.append(e)
+		return out

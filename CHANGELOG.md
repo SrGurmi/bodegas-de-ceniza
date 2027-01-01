@@ -1,5 +1,45 @@
 # Cambios
 
+## Sin publicar
+
+### Contenido
+- Enemigos campeón: cualquier enemigo de sala puede salir como campeón (5 % en la planta 1, hasta
+  15 % en la 4). Hay seis principios (Azufre, Mercurio, Plomo, Sal, Vítreo y Volátil), cada uno con
+  su efecto, su símbolo sobre la cabeza y una recompensa extra garantizada.
+- Una variante rara de jefe en las plantas 2, 3 y 4 (Alambique de Verdete, Maestro Áureo y Atanor
+  Negro), con patrones nuevos y dos fases.
+- Orso, aprendiz de destilador: carga cada gota manteniendo el disparo y la suelta al soltarlo; la
+  carga completa atraviesa enemigos. Se desbloquea con el logro «Cuaderno de campo».
+- Reactivos: 12 frascos de un solo uso que salen sin identificar (color y marca distintos en cada
+  partida) y se beben con Q o LB. Nueve ayudan y tres no. Los que ya has bebido quedan en el
+  cuaderno de la pausa y en la galería.
+- Tres objetos para los reactivos: Faltriquera de vidrio, Tabla de afinidades y Matraz de doble fondo.
+- Tres salas nuevas: Laboratorio del maestro (eliges 1 de 3 objetos), Crisol maldito (la puerta
+  quema medio corazón y eliges 1 de 2 objetos buenos) y Pila de transmutación (medio corazón a
+  cambio de un premio que mejora a lo largo de la partida).
+- Modo Ceniza, que se desbloquea al vencer a la Piedra Madre: enemigos y jefes más duros, un
+  corazón menos y menos recompensas. Mejor resultado por modo en las estadísticas.
+- Cuatro logros nuevos.
+
+### Sensación de juego
+- Micro pausa al golpear, al recibir daño y al vencer a un jefe (se puede quitar en Opciones).
+- Los enemigos se aplastan al recibir un golpe y dejan esquirlas, humo o gotas según su material;
+  rocas, barriles y cajas sueltan astillas. Temblor de cámara más contenido.
+- Pantalla de fin de partida nueva: planta, tiempo, enemigos, monedas gastadas, qué te mató, los
+  objetos recogidos, la semilla (se puede copiar) y aviso de récord.
+- Música propia para las plantas 3 y 4, para los jefes de las plantas 3 y 4 y para la victoria,
+  con fundidos más suaves.
+
+### Equilibrio
+- Se dispara algo más rápido desde el principio (+8 %).
+- Las lágrimas teledirigidas eligen el objetivo hacia donde apuntas, giran menos y ya no dan
+  vueltas alrededor de enemigos que saltan.
+- Para hacer sitio a los reactivos salen algo menos monedas y medios corazones al limpiar salas.
+
+### Otros
+- La misma semilla ya no da la misma planta que en versiones anteriores, tampoco en el desafío
+  diario, que se juega siempre en modo normal.
+
 ## v0.2.3 — 2026-12-29
 
 ### Equilibrio

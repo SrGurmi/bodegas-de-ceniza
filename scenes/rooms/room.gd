@@ -17,8 +17,9 @@ const BOMB_SCENE: PackedScene = preload("res://scenes/pickups/bomb.tscn")
 const CLEAR_REWARD_CHANCE: float = 0.55
 ## Probabilidad de cada recompensa (suman 1). Ver docs/EQUILIBRIO.md.
 const REWARD_TABLE: Array = [
-	[Pickup.Kind.COIN, 0.28], [Pickup.Kind.COIN_BIG, 0.08], [Pickup.Kind.HEART_HALF, 0.16],
+	[Pickup.Kind.COIN, 0.24], [Pickup.Kind.COIN_BIG, 0.08], [Pickup.Kind.HEART_HALF, 0.14],
 	[Pickup.Kind.BOMB, 0.12], [Pickup.Kind.KEY, 0.24], [Pickup.Kind.CHEST, 0.12],
+	[Pickup.Kind.REAGENT, 0.06],
 ]
 ## Precio del objeto de la tienda y consumibles a la venta [tipo, precio].
 const SHOP_ITEM_PRICE: int = 10
@@ -28,8 +29,13 @@ const FREE_TREASURE_FLOORS: int = 2
 const CHEST_ITEM_CHANCE: float = 0.2
 const SHOP_STOCK: Array = [
 	[Pickup.Kind.HEART_FULL, 3], [Pickup.Kind.BOMB, 5], [Pickup.Kind.KEY, 5], [Pickup.Kind.CHEST, 8],
+	[Pickup.Kind.REAGENT, 4],
 ]
 const BOSS_VARIANT_CHANCE: float = 0.15
+## Calidad mínima de los objetos del crisol maldito.
+const CRUCIBLE_MIN_QUALITY: int = 3
+## Lo que quema la puerta del crisol al entrar (medios corazones).
+const CRUCIBLE_TOLL: int = 1
 const SECRET_DOOR_REVEAL_RADIUS: float = 72.0
 ## Grosor del muro físico (más allá del borde interior).
 const WALL_THICKNESS: float = 40.0
@@ -85,6 +91,7 @@ func build(template_scene: PackedScene, rng: RandomNumberGenerator, floor_num: i
 	_place_torches(rng)
 	if kind == FloorLayout.RoomKind.START and floor_number == 1:
 		_paint_controls_hint()
+	_place_alchemy_floor()
 	_place_hazards()
 
 
@@ -106,6 +113,13 @@ func stock(rng: RandomNumberGenerator) -> void:
 		FloorLayout.RoomKind.GAMBLE:
 			for m: Marker2D in template.markers(&"pedestal"):
 				spawn_gamble_table(template.position + m.position + Vector2(0, 10))
+		FloorLayout.RoomKind.CRUCIBLE:
+			_stock_choice(rng, CRUCIBLE_MIN_QUALITY, &"crucible_pedestal")
+		FloorLayout.RoomKind.LAB:
+			_stock_choice(rng, 0, &"")
+		FloorLayout.RoomKind.TRANSMUTE:
+			for m: Marker2D in template.markers(&"pedestal"):
+				spawn_transmute_pile(template.position + m.position + Vector2(0, 10))
 		FloorLayout.RoomKind.START:
 			if template.kind == &"final":
 				for m: Marker2D in template.markers(&"pedestal"):
@@ -120,20 +134,26 @@ func capture_state() -> Dictionary:
 	var peds: Array = []
 	for p: Node in pickups.get_children():
 		var ped: Pedestal = p as Pedestal
-		if ped != null:
+		if ped != null and not ped.is_queued_for_deletion():
 			peds.append({"pos": ped.position, "id": ped.item.id if ped.item != null else &"",
-				"price": ped.price, "pool": ped.pool, "hearts": ped.heart_price})
+				"price": ped.price, "pool": ped.pool, "hearts": ped.heart_price,
+				"group": ped.choice_group, "base": ped.base_id})
 	var tables: Array = []
 	for p: Node in pickups.get_children():
 		var table: GambleTable = p as GambleTable
 		if table != null:
 			tables.append({"pos": table.position, "plays": table.plays, "broken": table.broken})
+	var piles: Array = []
+	for p: Node in pickups.get_children():
+		var pile: TransmutePile = p as TransmutePile
+		if pile != null:
+			piles.append({"pos": pile.position, "broken": pile.broken})
 	var items: Array = []
 	for p: Node in pickups.get_children():
 		var pk: Pickup = p as Pickup
 		if pk == null or pk.is_queued_for_deletion():
 			continue
-		items.append({"kind": pk.kind, "price": pk.price, "pos": pk.position})
+		items.append({"kind": pk.kind, "price": pk.price, "pos": pk.position, "reagent": pk.reagent})
 	return {
 		"pickups": items,
 		"rewarded": _rewarded,
@@ -141,6 +161,7 @@ func capture_state() -> Dictionary:
 		"broken_rocks": _broken_rocks.duplicate(),
 		"pedestals": peds,
 		"tables": tables,
+		"piles": piles,
 		"trapdoor": _has_trapdoor,
 	}
 
@@ -153,16 +174,19 @@ func restore_state(state: Dictionary) -> void:
 	for c: Variant in state.get("broken_rocks", []):
 		_break_rock(c as Vector2i)
 	for item: Dictionary in state.get("pickups", []):
-		var p: Pickup = spawn_pickup(item["kind"], item["pos"], item["price"])
+		var p: Pickup = spawn_pickup(item["kind"], item["pos"], item["price"], false, item.get("reagent", &""))
 		p.velocity = Vector2.ZERO
 	if bool(state.get("trapdoor", false)):
 		spawn_trapdoor()
 	for ped: Dictionary in state.get("pedestals", []):
 		var id: StringName = ped["id"]
-		spawn_pedestal(ContentDB.item(id) if id != &"" else null, ped["pos"], int(ped["price"]), ped["pool"],
-			int(ped.get("hearts", 0)))
+		var restored: Pedestal = spawn_pedestal(ContentDB.item(id) if id != &"" else null, ped["pos"], int(ped["price"]),
+			ped["pool"], int(ped.get("hearts", 0)), StringName(ped.get("base", &"")))
+		restored.choice_group = int(ped.get("group", 0))
 	for t: Dictionary in state.get("tables", []):
 		spawn_gamble_table(t["pos"], int(t["plays"]), bool(t["broken"]))
+	for pile: Dictionary in state.get("piles", []):
+		spawn_transmute_pile(pile["pos"], bool(pile["broken"]))
 
 
 # ---------------------------------------------------------------- puertas
@@ -252,20 +276,25 @@ func spawn_enemies(rng: RandomNumberGenerator) -> void:
 		if options.is_empty():
 			continue
 		var data: EnemyData = options[rng.randi_range(0, options.size() - 1)]
-		spawn_enemy(data, template.to_global(m.position), rng.randi())
+		var enemy_seed: int = rng.randi()
+		var e: Enemy = spawn_enemy(data, template.to_global(m.position), enemy_seed)
+		var champ: StringName = Champions.roll(data, floor_number, enemy_seed)
+		if champ != &"":
+			e.make_champion(champ)
 	_had_enemies = enemies.get_child_count() > 0
 	if not _had_enemies:
 		_mark_cleared()
 
 
 ## Jefe de cada planta (la 5, El Pozo, no tiene jefe). Con `variant_roll` bajo sale la
-## variante rara del jefe, si la tiene.
+## variante rara del jefe de la planta.
 static func boss_for_floor(n: int, variant_roll: float = 1.0) -> Boss:
+	var variant: bool = variant_roll < BOSS_VARIANT_CHANCE
 	match clampi(n, 1, 4):
-		1: return BossBarricaAgria.new() if variant_roll < BOSS_VARIANT_CHANCE else BossBarrica.new()
-		2: return BossAlambique.new()
-		3: return BossMaestro.new()
-	return BossAtanor.new()
+		1: return BossBarricaAgria.new() if variant else BossBarrica.new()
+		2: return BossAlambiqueVerdete.new() if variant else BossAlambique.new()
+		3: return BossMaestroAureo.new() if variant else BossMaestro.new()
+	return BossAtanorNegro.new() if variant else BossAtanor.new()
 
 
 func spawn_enemy(data: EnemyData, world_pos: Vector2, rng_seed: int) -> Enemy:
@@ -295,6 +324,9 @@ func _on_enemy_died(enemy: Node2D, pos: Vector2) -> void:
 	if enemy != null and enemy.has_meta(&"midas") and enemy.get_parent() == enemies \
 			and Game.rng_loot.randf() < 0.35 + Game.stats.luck * 0.03:
 		spawn_pickup.call_deferred(Pickup.Kind.COIN, to_local(pos), 0, true)
+	# Los campeones sueltan siempre una recompensa extra.
+	if enemy is Enemy and (enemy as Enemy).is_champion() and enemy.get_parent() == enemies:
+		spawn_pickup.call_deferred(random_reward(Game.rng_loot), to_local(pos), 0, true)
 	_check_cleared.call_deferred()
 
 
@@ -391,9 +423,13 @@ func reachable_point(local_pos: Vector2) -> Vector2:
 	return best
 
 
-func spawn_pickup(pickup_kind: Pickup.Kind, local_pos: Vector2, price: int = 0, scatter: bool = false) -> Pickup:
+## Un reactivo sin `reagent` elige cuál con rng_loot.
+func spawn_pickup(pickup_kind: Pickup.Kind, local_pos: Vector2, price: int = 0, scatter: bool = false,
+		reagent: StringName = &"") -> Pickup:
 	var p: Pickup = PICKUP_SCENE.instantiate()
 	p.setup(pickup_kind, price)
+	if pickup_kind == Pickup.Kind.REAGENT:
+		p.reagent = reagent if reagent != &"" else Reagents.random_id(Game.rng_loot)
 	p.position = reachable_point(local_pos)
 	if scatter:
 		p.velocity = Vector2.from_angle(Game.rng_loot.randf_range(0.0, TAU)) * Game.rng_loot.randf_range(40.0, 90.0)
@@ -433,10 +469,15 @@ func _drop_clear_reward() -> void:
 		return
 	_rewarded = true
 	var rng: RandomNumberGenerator = Game.rng_loot
-	var chance: float = CLEAR_REWARD_CHANCE + Game.stats.luck * 0.05 + (0.2 if Game.has_flag(&"more_drops") else 0.0)
+	var chance: float = clear_reward_chance(Game.stats.luck, Game.has_flag(&"more_drops"))
 	if rng.randf() > chance:
 		return
 	spawn_pickup(random_reward(rng), center(), 0, true)
+
+
+## Probabilidad de recompensa al limpiar una sala (en modo Ceniza, menor; ver Difficulty).
+static func clear_reward_chance(luck: float = 0.0, more_drops: bool = false) -> float:
+	return (CLEAR_REWARD_CHANCE + luck * 0.05 + (0.2 if more_drops else 0.0)) * Difficulty.reward_scale()
 
 
 static func random_reward(rng: RandomNumberGenerator) -> Pickup.Kind:
@@ -464,12 +505,51 @@ func _on_chest_opened(world_pos: Vector2) -> void:
 
 
 func spawn_pedestal(item: ItemData, local_pos: Vector2, price: int = 0, pool: ItemData.Pool = ItemData.Pool.TREASURE,
-		heart_price: int = 0) -> Pedestal:
+		heart_price: int = 0, base_id: StringName = &"") -> Pedestal:
 	var ped: Pedestal = Pedestal.new()
 	ped.setup(item, price, pool, heart_price)
+	ped.base_id = base_id
 	ped.position = reachable_point(local_pos)
+	ped.collected.connect(_on_pedestal_collected.bind(ped))
 	pickups.add_child(ped)
 	return ped
+
+
+## Sala de elección (crisol, laboratorio): un objeto por pedestal, todos del mismo grupo.
+func _stock_choice(rng: RandomNumberGenerator, min_quality: int, base_id: StringName) -> void:
+	for m: Marker2D in template.markers(&"pedestal"):
+		var exclude: Array = Game.collected_item_ids.duplicate()
+		exclude.append_array(Game.seen_item_ids)
+		var it: ItemData = ContentDB.random_item(ItemData.Pool.TREASURE, rng, exclude, min_quality)
+		if it == null:
+			continue
+		Game.seen_item_ids.append(it.id)
+		var ped: Pedestal = spawn_pedestal(it, template.position + m.position + Vector2(0, 10), 0,
+			ItemData.Pool.TREASURE, 0, base_id)
+		ped.choice_group = 1
+
+
+## Al coger un objeto de una elección, los demás pedestales del grupo se desvanecen.
+func _on_pedestal_collected(_item: ItemData, ped: Pedestal) -> void:
+	var group: int = ped.choice_group
+	if group <= 0:
+		return
+	ped.choice_group = 0
+	for p: Node in pickups.get_children():
+		var other: Pedestal = p as Pedestal
+		if other == null or other == ped or other.choice_group != group or other.is_queued_for_deletion():
+			continue
+		Fx.burst(other.global_position + Vector2(0, -30), Color("8a8292"), 14, 60.0, 2.5, 0.7, -50.0)
+		other.queue_free()
+
+
+## ¿Quedan objetos por elegir? (el crisol deja de quemar al entrar cuando ya no).
+func has_choice_left() -> bool:
+	for p: Node in pickups.get_children():
+		var ped: Pedestal = p as Pedestal
+		if ped != null and ped.choice_group > 0 and ped.item != null and not ped.is_queued_for_deletion():
+			return true
+	return false
 
 
 func _stock_pedestals(rng: RandomNumberGenerator, pool: ItemData.Pool) -> void:
@@ -495,6 +575,14 @@ func spawn_gamble_table(local_pos: Vector2, plays: int = 0, broken: bool = false
 	table.broken = broken
 	pickups.add_child(table)
 	return table
+
+
+func spawn_transmute_pile(local_pos: Vector2, broken: bool = false) -> TransmutePile:
+	var pile: TransmutePile = TransmutePile.new()
+	pile.position = local_pos
+	pile.broken = broken
+	pickups.add_child(pile)
+	return pile
 
 
 func _stock_shop(rng: RandomNumberGenerator) -> void:
@@ -558,8 +646,8 @@ func _break_rock(inner_cell: Vector2i) -> void:
 		return
 	if template.tiles.get_cell_source_id(inner_cell) != -1 and is_inside_tree():
 		var pos: Vector2 = template.to_global(Tiles.cell_to_world(inner_cell))
-		Fx.burst(pos, SpritesWorld.theme(floor_number)["rock"], 16, 150.0, 3.0, 0.6, 60.0)
-		Fx.stain(pos, Color(0.1, 0.08, 0.08), 0.9)
+		var th: Dictionary = SpritesWorld.theme(floor_number)
+		Fx.debris(pos, th["rock"], th["rock_style"])
 	template.tiles.erase_cell(inner_cell)
 	_reachable = null
 	if not _broken_rocks.has(inner_cell):
@@ -588,6 +676,23 @@ func _paint_controls_hint() -> void:
 		l.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8, 0.28))
 		decals.add_child(l)
 		y += 18.0
+
+
+## Salas de alquimia: dibujo en el suelo centrado bajo sus pedestales (o su pila).
+func _place_alchemy_floor() -> void:
+	if kind != FloorLayout.RoomKind.CRUCIBLE and kind != FloorLayout.RoomKind.LAB \
+			and kind != FloorLayout.RoomKind.TRANSMUTE:
+		return
+	var spots: Array[Marker2D] = template.markers(&"pedestal")
+	if spots.is_empty():
+		return
+	var at: Vector2 = Vector2.ZERO
+	for m: Marker2D in spots:
+		at += m.position
+	var spr: Sprite2D = Sprite2D.new()
+	spr.texture = Art.alchemy_floor(floor_number, kind)
+	spr.position = template.position + at / spots.size() + Vector2(0, 4)
+	decals.add_child(spr)
 
 
 ## Antorchas en el muro superior (y a veces en los laterales), lejos de las puertas.

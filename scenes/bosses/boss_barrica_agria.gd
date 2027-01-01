@@ -8,6 +8,7 @@ extends BossBarrica
 func _init() -> void:
 	super()
 	boss_name = "Barrica Agria"
+	variant = true
 	max_hp = 260.0
 	gore = Color("8fc03a")
 

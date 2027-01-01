@@ -25,6 +25,7 @@ func setup(world: Node2D, player: Player, camera: GameCamera) -> void:
 	_world = world
 	_player = player
 	_camera = camera
+	Events.return_to_start_requested.connect(return_to_start)
 
 
 func start_floor() -> void:
@@ -103,14 +104,14 @@ func _build_room(cell: Vector2i) -> Room:
 
 
 ## Estado inicial de la puerta entre dos salas: oculta (secreta sin revelar), con llave
-## (tienda siempre; tesoro pasada la planta Room.FREE_TREASURE_FLOORS) o abierta.
+## (tienda y laboratorio siempre; tesoro pasada la planta Room.FREE_TREASURE_FLOORS) o abierta.
 func _door_state_for(from: FloorLayout.RoomInfo, to: FloorLayout.RoomInfo) -> Door.DoorState:
 	var secret: bool = from.kind == FloorLayout.RoomKind.SECRET or to.kind == FloorLayout.RoomKind.SECRET
 	if secret and not layout.secret_revealed:
 		return Door.DoorState.HIDDEN
 	if layout.is_edge_open(from.cell, to.cell):
 		return Door.DoorState.OPEN
-	var needs_key: bool = to.kind == FloorLayout.RoomKind.SHOP \
+	var needs_key: bool = to.kind == FloorLayout.RoomKind.SHOP or to.kind == FloorLayout.RoomKind.LAB \
 		or (to.kind == FloorLayout.RoomKind.TREASURE and Game.floor_number > Room.FREE_TREASURE_FLOORS)
 	return Door.DoorState.LOCKED if needs_key else Door.DoorState.OPEN
 
@@ -160,11 +161,31 @@ func _enter_room(cell: Vector2i, from_dir: Vector2i) -> void:
 
 
 func _after_transition(room: Room) -> void:
+	if room.kind == FloorLayout.RoomKind.CRUCIBLE and room.has_choice_left():
+		_crucible_toll(room)
 	room.spawn_enemies(Game.rng_enemies)
 	if room.alive_enemies() > 0:
 		room.set_doors_closed(true)
 		Audio.play(&"door_close", -6.0)
 	transition_finished.emit(room.cell)
+
+
+## Crisol maldito: cruzar su puerta quema medio corazón mientras quede algo que elegir.
+## Nunca quita el último medio corazón.
+func _crucible_toll(room: Room) -> void:
+	var top: Vector2 = _player.global_position + Vector2(0, -48)
+	if Game.god_mode or Game.stats.halves <= Room.CRUCIBLE_TOLL:
+		Fx.float_text(top, tr("FLOAT_CRUCIBLE_SPARED"), Color("aab4c8"))
+		return
+	var from: Vector2 = _player.global_position + Vector2.UP
+	var best: float = INF
+	for door: Door in room.doors.values():
+		var d: float = door.global_position.distance_squared_to(_player.global_position)
+		if d < best:
+			best = d
+			from = door.global_position
+	_player.hurt(Room.CRUCIBLE_TOLL, from)
+	Fx.float_text(top, tr("FLOAT_CRUCIBLE_TOLL"), Color("e0404f"))
 
 
 func _on_door_entered(dir: Vector2i) -> void:
@@ -182,6 +203,17 @@ func _on_room_cleared(cell: Vector2i) -> void:
 	var info: FloorLayout.RoomInfo = layout.get_room(cell)
 	if info != null:
 		info.cleared = true
+
+
+## Esencia de retorno: vuelve a la sala inicial de la planta (sin transición de puerta).
+func return_to_start() -> void:
+	if transitioning or layout == null or current == null or current_cell == layout.start_cell:
+		return
+	var old: Room = current
+	layout.get_room(old.cell).state = old.capture_state()
+	old.queue_free()
+	current = null
+	_enter_room(layout.start_cell, Vector2i.ZERO)
 
 
 ## Atajo de depuración: salta a la siguiente sala no visitada (o al jefe si ya están todas).
@@ -234,6 +266,18 @@ func debug_goto_altar() -> void:
 
 func debug_goto_gamble() -> void:
 	debug_goto("gamble")
+
+
+func debug_goto_crucible() -> void:
+	debug_goto("crucible")
+
+
+func debug_goto_lab() -> void:
+	debug_goto("lab")
+
+
+func debug_goto_transmute() -> void:
+	debug_goto("transmute")
 
 
 ## Atajo de depuración: mata a todos los enemigos de la sala (incluidos los que nacen al morir otros).

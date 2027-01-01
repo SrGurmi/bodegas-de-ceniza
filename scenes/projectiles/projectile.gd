@@ -16,6 +16,8 @@ var lifetime: float = 0.0
 var data: Dictionary = {}
 ## Color base de la lágrima (para salpicaduras y esquirlas).
 var sprite_color: Color = SpritesActors.ESSENCE
+## Quién disparó (EnemyData en los disparos enemigos), para la causa de la muerte del resumen.
+var source: Variant = null
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var shadow: Sprite2D = $Shadow
@@ -38,6 +40,7 @@ func launch(pos: Vector2, vel: Vector2, dmg: float, shot_range: float, size: flo
 	from_player = player_shot
 	lifetime = 0.0
 	data = {}
+	source = null
 	active = true
 	visible = true
 	scale = Vector2.ONE * size
@@ -93,7 +96,7 @@ func strike(body: Node2D) -> void:
 		if from_player and body.is_in_group(&"enemies"):
 			body.hurt(damage, velocity.normalized())
 		elif not from_player and body.is_in_group(&"player"):
-			body.hurt(maxi(1, int(damage)), global_position)
+			body.hurt(maxi(1, int(damage)), global_position, source)
 		else:
 			return
 	hit(body)

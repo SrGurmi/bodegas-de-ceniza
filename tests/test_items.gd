@@ -6,7 +6,7 @@ func before_each() -> void:
 	Game.new_run(12345)
 
 
-func test_catalog_has_67_passives_and_12_actives() -> void:
+func test_catalog_has_70_passives_and_12_actives() -> void:
 	var passives: int = 0
 	var actives: int = 0
 	var ids: Array[StringName] = []
@@ -21,7 +21,7 @@ func test_catalog_has_67_passives_and_12_actives() -> void:
 			assert_gt(it.charge, 0, "%s activo sin carga" % it.id)
 		else:
 			passives += 1
-	assert_eq(passives, 67)
+	assert_eq(passives, 70)
 	assert_eq(actives, 12)
 
 
@@ -80,7 +80,7 @@ func test_random_item_respects_pool_and_exclusions() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 99
 	var exclude: Array = []
-	for i: int in 30:
+	for i: int in 40:
 		var it: ItemData = ContentDB.random_item(ItemData.Pool.SHOP, rng, exclude)
 		if it == null:
 			break

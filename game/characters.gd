@@ -1,8 +1,11 @@
 class_name Characters
 extends RefCounted
 ## Aprendices jugables. Cada uno cambia las estadísticas con un ItemData "virtual" (como las
-## sinergias), el aspecto con una paleta (ver `SpritesActors.nix_head`) y puede empezar con
-## un objeto del catálogo.
+## sinergias), el aspecto con una paleta (ver `SpritesActors.nix_head`) o un dibujo propio
+## (`"drawn": true`, ver `SpritesActors.head_for`), puede empezar con un objeto del catálogo y
+## puede tener reglas propias (`"rules"`):
+## - "charge_shot": no dispara en ráfaga; mantener el disparo carga una sola gota y soltarlo
+##   la lanza (ver `Player._shoot_charged`).
 
 const LIST: Array[Dictionary] = [
 	{"id": "nix", "name": "Nix", "title": "Aprendiz de alquimista",
@@ -14,6 +17,10 @@ const LIST: Array[Dictionary] = [
 		"shot_size_multiplier": 1.15,
 		"palette": {"skin": "c98a64", "hair": "e8dcc8", "hood": "8f2731", "robe": "a8582a",
 			"belt": "3a2a26", "flask": "ffa040", "goggles": false}},
+	{"id": "orso", "name": "Orso", "title": "Aprendiz de destilador",
+		"desc": "Mantén el disparo para cargar y suéltalo",
+		"story": "Bajó al pozo con el serpentín de su padre", "art": "orso", "drawn": true,
+		"rules": ["charge_shot"], "tear_color": "e8b860", "shot_range": 40.0, "move_speed": 10.0},
 ]
 
 const DEFAULT: StringName = &"nix"
@@ -31,6 +38,11 @@ static func find(id: StringName) -> Dictionary:
 		if StringName(def["id"]) == id:
 			return def
 	return LIST[0]
+
+
+## ¿Tiene el aprendiz esta regla propia? (ver la cabecera).
+static func has_rule(id: StringName, rule: String) -> bool:
+	return (find(id).get("rules", []) as Array).has(rule)
 
 
 ## Prefijo de las texturas del aprendiz en `Art` ("player_head_0", "vela_body_1"...).

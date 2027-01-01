@@ -86,19 +86,47 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
 - Grupos (tesoro, jefe, tienda, secreta) con peso por calidad; nunca se repite un objeto visto.
 - Activos con carga por sala limpiada (`game/active_items.gd`). Familiares en `scenes/items/familiar.gd`.
 
+### Reactivos y aprendices
+- **Reactivos** (`game/reagents.gd` datos y textos, `game/reagent_effects.gd` efectos): 12 frascos de
+  un solo uso que se beben con `use_consumable` (Q / LB, botón táctil al llevar uno). `Game` guarda
+  los que se llevan (1, o 2 con la bandera `reagent_pouch`), el aspecto de cada uno en la partida
+  (`Reagents.looks_for_seed`: color + marca 5x5 por semilla, la marca sirve sin color) y los
+  identificados. Salen como `Pickup.Kind.REAGENT` (recompensas, cofres, tienda, secreta); la
+  pausa muestra los que se llevan y el cuaderno de la partida, y la galería los bebidos alguna vez
+  (`ProgressData.reagents_known`). Furia y Lastre son bonos de sala (`Game.set_room_bonus`) que se
+  borran en `room_entered`.
+- **Aprendices** (`game/characters.gd`): Nix, Vela (paleta) y Orso (dibujo propio, regla
+  `charge_shot`: mantener el disparo carga una gota; daño x3·f², la llena atraviesa; ver
+  `Player._shoot_charged`). Orso se desbloquea bebiendo 6 reactivos distintos.
+
 ### Jefes
 - `scenes/bosses/boss.gd` (base): vida, fase 2 al 50 %, invulnerable en la presentación, estados
   resistidos, contacto, muerte con secuencia (mata a los esbirros), barra en el HUD.
 - Planta 1 Barrica Madre (saltos + anillos), 2 Gran Alambique (abanicos + espirales),
   3 Maestro Hueco (teletransporte + calaveras que persiguen), 4 Atanor (embestidas con rastro de
   fuego + lluvia de brasas). Al vencer: objeto de jefe, corazón y trampilla.
+- Cada jefe tiene una variante rara (`Room.BOSS_VARIANT_CHANCE`, elegida en `Room.boss_for_floor`)
+  con patrones propios: Barrica Agria (chorros en cruz), Alambique de Verdete (gotas que revientan
+  en anillos + cortinas desde el muro), Maestro Áureo (círculos de transmutación + lanzas) y Atanor
+  Negro (géiseres de fuego frío + pisotones con doble anillo). Los avisos en el suelo son
+  `scenes/bosses/boss_mark.gd`.
+- Campeones (`game/champions.gd`): un enemigo de sala puede salir como campeón (probabilidad por
+  planta en `Difficulty.CHAMPION_CHANCE_BY_FLOOR`; nunca jefes ni lo que nace de otros enemigos).
+  Seis principios (Azufre, Mercurio, Plomo, Sal, Vítreo, Volátil) con efecto propio, más vida, tinte,
+  aura con partículas de forma distinta y su símbolo sobre la cabeza (`champion_aura.gd`), y una
+  recompensa extra garantizada. La tirada sale de la semilla de cada enemigo: no altera el resto.
 - Planta 5, El Pozo: una sala con la Piedra Madre; tocarla gana la partida.
 
 ### Menús y ajustes
 - Título (`scenes/ui/title_screen.tscn`, escena principal), pausa (Esc/Start), opciones y controles.
 - `Settings` guarda en `user://settings.cfg`: volúmenes (buses Master/SFX/Music), pantalla completa,
-  tamaño de ventana, disparo en 8 direcciones, temblor, partículas, FPS.
-- `Music` hace fundidos entre pistas (título, plantas alternas, jefe).
+  tamaño de ventana, disparo en 8 direcciones, temblor, micro pausa al golpear, partículas, FPS.
+- `Music` hace fundidos de potencia constante entre pistas: título, una por planta (la 5 es solo
+  ambiente), jefe de las plantas 1-2, jefe de las plantas 3-4 y victoria. Al jefe se entra rápido,
+  de él se sale despacio y la pista de la planta sigue por donde iba.
+- Fin de partida (`scenes/ui/game_over.gd`): planta y tiempo, último golpe (`Game.last_hit`, que
+  rellena `Player.hurt` con `RunSummary.cause_from`), enemigos derrotados, monedas gastadas,
+  objetos, semilla copiable y aviso de récord (`ProgressData.run_record`).
 
 ### Táctil y móvil
 - `TouchInput` (autoload) recuerda el último dispositivo usado (toque → táctil; tecla o mando → no)
@@ -109,6 +137,14 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
 - En móvil: pantalla completa y escala fraccional siempre, horizontal por sensor, efectos más
   ligeros (`Fx.amount_scale`, `Fx.max_stains`) y 60 Hz en iPhone. La pausa se abre con
   `NOTIFICATION_APPLICATION_FOCUS_OUT`/`_PAUSED` y el progreso se guarda con `_PAUSED`.
+
+### Sensación de golpe
+- Micro pausa (`Fx.hit_stop`): al matar (35-60 ms), al recibir daño (70 ms o más) y al vencer a un
+  jefe. Pausa el árbol entero, física incluida, así que la lógica solo se retrasa: la misma semilla
+  da la misma partida (`tests/test_sensacion.gd`). No se encadena ni levanta otra pausa.
+- Temblor de cámara con raíz y tope (`GameCamera.amplitude`); la mitad con "reducir destellos".
+- Restos por material (`Fx.remains_for`): esquirlas (vidrio, piedra, corcho), humo (ceniza,
+  espíritus) o gotas; rocas, barriles y cajas sueltan astillas o piedras (`Fx.debris`).
 
 ### Impactos
 - Cuerpo del enemigo/jefe = círculo en los pies (movimiento, muros, contacto). Las lágrimas del
@@ -131,6 +167,16 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
   `ENEMY_<ID>_NAME` en `i18n/contenido.csv`); `test_every_tr_key_in_code_exists` vigila que toda
   clave de `tr("...")` exista.
 
+### Modo Ceniza
+- Se desbloquea con el logro `piedra_madre` (`Unlocks.ASH_MODE`) y se elige en el título
+  (fila «Modo»). Lo guarda `Difficulty.ash_mode`; el resto del juego pregunta con
+  `Difficulty.is_ash_mode()` / `Difficulty.ash_scale()`. Más vida de enemigos (×1,3) y jefes
+  (×1,25), más daño (contacto desde la planta 2, disparos de 1 ♥ desde la 3), un corazón menos
+  (`Difficulty.ash_penalty_item()` en `Game.refresh_build`) y recompensas ×0,7.
+- El desafío diario se juega siempre en Normal, para que el resultado sea comparable entre
+  jugadores. Logro `corazon_de_ceniza` al ganar en Ceniza; `ProgressData.best_by_mode` guarda el
+  mejor resultado de cada modo (se ve en Estadísticas). `BDC_CENIZA=1` lo activa sin título.
+
 ### Estadísticas
 - `PlayerStats` (Resource) guarda bases como constantes y recalcula los finales desde la lista de
   objetos (`recalculate(items)`). Vida en medios corazones.
@@ -142,6 +188,18 @@ Constantes en `game/layers.gd`; nunca números sueltos en escenas de código.
   (nunca junto al jefe) y no cuenta como atajo para las distancias.
 - Tienda y tesoro (con llave) nunca caen en el camino inicio→jefe; si la planta es una cadena sin
   otra opción, se añade un callejón nuevo.
+- Salas opcionales en callejones que sobren: altar, mesa de apuestas y las de alquimia
+  (`FloorGenerator.ALCHEMY_ROOMS`, una por planta a veces y una segunda desde la planta 3; si no
+  sobra callejón se crea uno sin pasar la distancia del jefe ni MAX_ROOMS):
+  - **Laboratorio del maestro** (plantas 1-3, puerta con llave): 1 de 3 objetos del tesoro.
+  - **Crisol maldito** (plantas 2-4): su puerta quema ½♥ al entrar mientras quede objeto; 1 de 2
+    objetos de calidad 3 o más. Los pedestales con el mismo `choice_group` son una elección: al
+    coger uno, `Room` hace desaparecer los demás.
+  - **Pila de transmutación** (plantas 1-4, `scenes/items/transmute_pile.gd`): ½♥ por uso y un
+    premio de la escalera de la partida (`Game.transmute_level`: monedas → llave → cofre →
+    objeto), con un 25 % de fallo; al dar el objeto se agrieta y la escalera vuelve a empezar.
+  Ninguna quita el último medio corazón. Cada una tiene icono en el minimapa, puerta decorada,
+  emblema en modo daltonismo y un dibujo en el suelo (`SpritesWorld.alchemy_floor`).
 - Solo hay una `Room` instanciada; `FloorLayout.RoomInfo` guarda lo persistente (visitada, limpia,
   estado). Las salas se colocan en coordenadas de mundo `celda × 640×360` y la cámara se desliza
   con `Tween` entre ellas.
@@ -170,7 +228,7 @@ SHEET=items godot --headless -s res://tools/sprite_sheet.gd -- hoja.png   # revi
 ```
 Acciones extra de `playtest.gd`: `give:<id_objeto>`, `god`, `floor:N`, `stress`, `info`,
 `warp_trapdoor`, `tap:<acción>`, `call:Main/FloorManager.debug_goto_boss` (también `_treasure`,
-`_shop`), y en táctil `touch:N:x:y`, `drag:N:x:y`, `lift:N`. `PLAYTEST_SCENE=res://scenes/ui/title_screen.tscn` prueba otra escena.
+`_shop`, `_altar`, `_gamble`, `_crucible`, `_lab`, `_transmute`), y en táctil `touch:N:x:y`, `drag:N:x:y`, `lift:N`. `PLAYTEST_SCENE=res://scenes/ui/title_screen.tscn` prueba otra escena.
 
 ### Exportación
 Presets en `export_presets.cfg`: macOS universal, Web sin hilos, Windows y Linux (x86_64 y arm64),

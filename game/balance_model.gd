@@ -49,22 +49,56 @@ static func extra_shots_for(items: Array[ItemData]) -> int:
 
 
 ## Objetos con los que se llega a pelear en la planta `floor_number`: el tesoro de cada planta
-## hasta esta y el objeto de jefe de las anteriores. Los activos ocupan su sitio pero no suman.
+## hasta esta, el objeto de jefe de las anteriores y el de las salas de elección (laboratorio y
+## crisol) cuando salen, con la frecuencia con que las pone el generador (se supone que hay llave
+## para el laboratorio y vida para el crisol). Los activos ocupan su sitio pero no suman.
 static func sample_build(floor_number: int, rng: RandomNumberGenerator) -> Array[ItemData]:
 	var items: Array[ItemData] = []
 	var seen: Array = []
 	for f: int in range(1, floor_number + 1):
-		var pools: Array[ItemData.Pool] = [ItemData.Pool.TREASURE]
+		# [grupo, calidad mínima]
+		var picks: Array = [[ItemData.Pool.TREASURE, 0]]
+		var odds: Dictionary = room_kind_odds(f)
+		if rng.randf() < float(odds.get(FloorLayout.RoomKind.LAB, 0.0)):
+			picks.append([ItemData.Pool.TREASURE, 0])
+		if rng.randf() < float(odds.get(FloorLayout.RoomKind.CRUCIBLE, 0.0)):
+			picks.append([ItemData.Pool.TREASURE, Room.CRUCIBLE_MIN_QUALITY])
 		if f < floor_number:
-			pools.append(ItemData.Pool.BOSS)
-		for pool: ItemData.Pool in pools:
-			var it: ItemData = ContentDB.random_item(pool, rng, seen)
+			picks.append([ItemData.Pool.BOSS, 0])
+		for pick: Array in picks:
+			var it: ItemData = ContentDB.random_item(pick[0], rng, seen, int(pick[1]))
 			if it == null:
 				continue
 			seen.append(it.id)
 			if not it.active:
 				items.append(it)
 	return items
+
+
+static var _odds_cache: Dictionary = {}
+
+
+## Fracción de plantas generadas que tienen cada tipo de sala: {RoomKind: 0..1}. Se calcula una
+## vez por planta con semillas fijas.
+static func room_kind_odds(floor_number: int, samples: int = SAMPLES) -> Dictionary:
+	var key: Vector2i = Vector2i(floor_number, samples)
+	if _odds_cache.has(key):
+		return _odds_cache[key]
+	var counts: Dictionary = {}
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	for s: int in samples:
+		rng.seed = hash([s, floor_number, 0x0DD5])
+		var layout: FloorLayout = FloorGenerator.generate(rng, floor_number)
+		var kinds: Dictionary = {}
+		for info: FloorLayout.RoomInfo in layout.rooms.values():
+			kinds[info.kind] = true
+		for k: int in kinds:
+			counts[k] = int(counts.get(k, 0)) + 1
+	var out: Dictionary = {}
+	for k: int in counts:
+		out[k] = float(counts[k]) / samples
+	_odds_cache[key] = out
+	return out
 
 
 ## Build típico de la planta: medianas de daño, cadencia y DPS de `samples` partidas.
@@ -139,24 +173,24 @@ static func tier_mean_hp(tier: int, floor_number: int) -> float:
 	return total / maxf(1.0, options.size())
 
 
-## Vida base de cada jefe (planta 1..4) antes del escalado.
-static func boss_base_hp(floor_number: int) -> float:
-	var b: Boss = Room.boss_for_floor(floor_number)
+## Vida base de cada jefe (planta 1..4) antes del escalado. `variant`: su variante rara.
+static func boss_base_hp(floor_number: int, variant: bool = false) -> float:
+	var b: Boss = Room.boss_for_floor(floor_number, 0.0 if variant else 1.0)
 	var hp: float = b.max_hp
 	b.free()
 	return hp
 
 
-static func boss_name(floor_number: int) -> String:
-	var b: Boss = Room.boss_for_floor(floor_number)
+static func boss_name(floor_number: int, variant: bool = false) -> String:
+	var b: Boss = Room.boss_for_floor(floor_number, 0.0 if variant else 1.0)
 	var n: String = b.boss_name
 	b.free()
 	return n
 
 
 ## Vida real del jefe de la planta (con el escalado de Difficulty). Cada fase es la mitad.
-static func boss_hp(floor_number: int) -> float:
-	return boss_base_hp(floor_number) * Difficulty.boss_hp_scale(floor_number)
+static func boss_hp(floor_number: int, variant: bool = false) -> float:
+	return boss_base_hp(floor_number, variant) * Difficulty.boss_hp_scale(floor_number)
 
 
 ## Vida de una fase concreta (la fase 2 empieza al PHASE_TWO_AT de la vida).
@@ -185,18 +219,19 @@ static func floor_economy(floor_number: int, samples: int = SAMPLES) -> Dictiona
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var coins: Array[float] = []
 	var sums: Dictionary = {"rooms": 0.0, "fights": 0.0, "room_hp": 0.0, "keys": 0.0, "bombs": 0.0,
-		"hearts": 0.0, "coins_secret": 0.0}
+		"hearts": 0.0, "coins_secret": 0.0, "reagents": 0.0, "enemies": 0.0}
 	for s: int in samples:
 		rng.seed = hash([s, floor_number, 0xF100])
 		var loot: Dictionary = floor_loot(floor_number, rng)
 		coins.append(loot["coins"])
-		for k: String in ["rooms", "fights", "room_hp", "keys", "bombs", "hearts"]:
+		for k: String in ["rooms", "fights", "room_hp", "keys", "bombs", "hearts", "reagents", "enemies"]:
 			sums[k] += loot[k]
 		sums["coins_secret"] += loot["coins"] + secret_loot(rng)["coins"]
 	var out: Dictionary = {}
 	for k: String in sums.keys():
 		out[k] = sums[k] / samples
 	out["room_hp"] = sums["room_hp"] / maxf(1.0, sums["fights"])
+	out["room_enemies"] = sums["enemies"] / maxf(1.0, sums["fights"])
 	out["coins"] = _mean(coins)
 	out["coins_p10"] = _percentile(coins, 0.1)
 	out["coins_p90"] = _percentile(coins, 0.9)
@@ -209,7 +244,7 @@ static func floor_economy(floor_number: int, samples: int = SAMPLES) -> Dictiona
 static func floor_loot(floor_number: int, rng: RandomNumberGenerator) -> Dictionary:
 	var layout: FloorLayout = FloorGenerator.generate(rng, floor_number)
 	var loot: Dictionary = {"rooms": layout.room_count(), "fights": 0, "room_hp": 0.0,
-		"coins": 0, "keys": 0, "bombs": 0, "hearts": 0, "items": 0}
+		"coins": 0, "keys": 0, "bombs": 0, "hearts": 0, "items": 0, "reagents": 0, "enemies": 0}
 	var mean1: float = tier_mean_hp(1, floor_number)
 	var mean2: float = tier_mean_hp(2, floor_number)
 	for info: FloorLayout.RoomInfo in layout.rooms.values():
@@ -220,6 +255,7 @@ static func floor_loot(floor_number: int, rng: RandomNumberGenerator) -> Diction
 			continue
 		loot["fights"] += 1
 		loot["room_hp"] += count[1] * mean1 + count[2] * mean2
+		loot["enemies"] += count[1] + count[2]
 		if rng.randf() <= Room.CLEAR_REWARD_CHANCE:
 			_add_reward(loot, Room.random_reward(rng), rng)
 	return loot
@@ -290,6 +326,8 @@ static func _add_reward(loot: Dictionary, kind: Pickup.Kind, rng: RandomNumberGe
 			loot["hearts"] += 1
 		Pickup.Kind.HEART_FULL:
 			loot["hearts"] += 2
+		Pickup.Kind.REAGENT:
+			loot["reagents"] = int(loot.get("reagents", 0)) + 1
 		Pickup.Kind.CHEST:
 			# Igual que Room._on_chest_opened: a veces un objeto; si no, 2-3 recompensas y los
 			# cofres pasan a moneda grande.
