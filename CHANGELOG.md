@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## v0.3.0 — 2027-01-01
 
 ### Contenido
 - Enemigos campeón: cualquier enemigo de sala puede salir como campeón (5 % en la planta 1, hasta
